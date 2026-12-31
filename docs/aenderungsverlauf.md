@@ -2,7 +2,7 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
-- 2026-12-31: **Maschinen und Sensoren in der App einrichten.**
+- 2027-01-01: **0.27.0, Maschinen und Sensoren in der App einrichten.**
   - Unter „Einstellungen › Maschinen“ kannst du Waschmaschine, Trockner und Spülmaschine hinzufügen, ändern und entfernen. Deine Mitteilungen bleiben im Konto.
   - Du kannst die Messsteckdose wechseln oder den Status der Maschine wählen. Meldet sie eine Endzeit, zeigt Hus diese auch bei einer Messsteckdose an.
   - Backofen, Dampfgarer, Kaffeemaschine, Gartenpumpe und USV lassen sich direkt in Hus einrichten.
