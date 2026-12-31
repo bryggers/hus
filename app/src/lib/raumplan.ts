@@ -2,8 +2,8 @@
  * Das Stück vom Grundriss oben auf der Seite eines Raums (components/Raumplan.svelte): was
  * davon zu sehen ist und was darauf anzutippen ist.
  */
-import type { Punkt, Rechteck } from './flaechen';
-import { blaetter, um_zimmer, type Blatt, type Zimmer } from './grundriss';
+import { mehr, type Punkt, type Rechteck } from './flaechen';
+import { blaetter, mit_aussentueren, um_zimmer, type Blatt, type Zimmer } from './grundriss';
 import type { Haus } from './haus';
 import { quellen, type Quelle } from './leuchten';
 import type { Stelle } from './licht';
@@ -11,11 +11,10 @@ import type { Stelle } from './licht';
 /** Ein Zimmer mit etwas Rand, nie über das Blatt hinaus. Eher breit als hoch, dafür mit den Zimmern daneben: Darunter kommt noch, womit man schaltet. */
 export function sicht_auf(blatt: Blatt, x: Zimmer): Rechteck {
 	const [bx, by, bb, bt] = blatt.rahmen;
-	const [zx, zy, zb, zt] = um_zimmer(x);
-	const [breit, hoch] = [zb + 0.6, zt + 0.6];
+	const [zx, zy, breit, hoch] = mit_aussentueren(mehr(um_zimmer(x), 0.3), [x]);
 	const b = Math.min(bb, Math.max(breit, 3, hoch * 1.4));
 	const t = Math.min(bt, Math.max(hoch, b * 0.5));
-	return [einpassen(zx + zb / 2 - b / 2, b, bx, bb), einpassen(zy + zt / 2 - t / 2, t, by, bt), b, t];
+	return [einpassen(zx + breit / 2 - b / 2, b, bx, bb), einpassen(zy + hoch / 2 - t / 2, t, by, bt), b, t];
 }
 /** Zum Einstellen: um eine Stelle herum, höchstens halb so breit wie das Blatt und so geformt wie dieses. Beim Heranholen springt dann nichts, und auch in großen Räumen liegen die Lampen weit genug auseinander. */
 export function sicht_um(blatt: Blatt, x: Zimmer, [px, py]: Punkt): Rechteck {

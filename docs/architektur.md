@@ -725,9 +725,12 @@ In Programmen (`GET /api/v1/haus`) fehlt ein stummer Mäher unter `stumm`: Er is
 - **Ob die Alarmanlage scharf ist, verlässt den Server nicht.** Hus kennt von ihr nur `pending` und `triggered`, sonst fehlt auch das „seit“.
 - **Schweigt einer,** steht er weder im Satz noch unter `stumm`. Die Batterie überwacht Home Assistant.
 - **Einen Raum bringt er nicht in die App,** und in einem ausgeblendeten schlägt er trotzdem an.
-- **Hängt an einer Gruppe,** zählen die einzelnen Melder: Nur sie wissen, wo es ist.
-- **Sagt einer nur weiter, dass ein anderer anschlägt** (`weitergesagt`), heißt es „Rauch im Haus“, und nur, solange keiner weiß, wo. Ganz fehlen darf er nicht: Der
-  andere ist vielleicht gar nicht in Home Assistant, und dann stünde „Alles zu, alles aus“ da.
+- **Bei Gruppen** zählen die einzelnen Melder.
+- **Weiterleitungen** (`weitergesagt`) fallen weg, sobald eine direkte Meldung derselben Art vorliegt. Kennt Home Assistant nur die Weiterleitung,
+  zeigt Hus den Alarm ohne Raum.
+- **Rauchmelder** zählen je Raumkennung einmal. Ohne Raum zählt jeder direkte Melder einzeln. Bleiben mehrere Meldungen, fasst `alarme()` sie im Satz
+  und an der Wand zu „Rauchalarm, Ort unbekannt“ zusammen. Die früheste Meldung bestimmt die Uhrzeit. Fehlt eine Zeit, entfällt das „seit“.
+  Die einzelnen Zeilen und die Raumansicht zeigen weiterhin, welche Melder anschlagen.
 
 ## Sonne (`lib/sonne.ts`)
 

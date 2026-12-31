@@ -29,6 +29,13 @@ describe('Der Plan auf der Seite eines Raums', () => {
 	it('zeigt nie nur ein Dach, und einen Raum, den es nicht gibt, auch nicht', () => {
 		expect([plan_im_raum(l, 'boden'), plan_im_raum(l, 'nirgends')]).toEqual([null, null]);
 	});
+	it('zeigt die nach außen geöffnete Haustür auch im Ausschnitt des Flurs', () => {
+		const grundriss: Grundriss = { etagen: { eg: { raeume: { flur: { feld: [[0.3, 0.3, 2, 4]] }, bad: { feld: [[2.5, -2, 3, 7]] } }, tueren: [{ feld: [0.8, 0, 1, 0.3], auf: 'n' }] } } };
+		const b = blatt_mit({ ...l, grundriss }, 'flur')!;
+		const [, y, , hoch] = sicht_auf(b, b.zimmer.find((z) => z.id === 'flur')!);
+		expect(y).toBeLessThan(-1.04);
+		expect(y + hoch).toBeGreaterThanOrEqual(4.59);
+	});
 	it('bleibt im Blatt', () => {
 		const b = blatt_mit(l, 'flur')!;
 		const [x, y, breit, hoch] = sicht_auf(b, b.zimmer.find((z) => z.raum?.id === 'flur')!);

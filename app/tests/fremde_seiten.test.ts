@@ -58,6 +58,31 @@ describe('Ein Raum', () => {
 
 describe('„Jetzt“', () => {
 	const jetzt = (l: Geraet[], schritte: Schritt[] | null = null) => zu_lesen(zeichnen('jetzt', h(l, [flur, keller]), { data: { benutzer: ANNA, schritte, gesichter: {} } }));
+	const lader = g('switch.lader', 'schalter', { name: 'Ladegerät' });
+	const mit_schalter = (schalter: Geraet, rolle = 'alles', nur_zeigen: Haus['nur_zeigen'] = []) =>
+		zeichnen('jetzt', h([schalter], [flur, keller], { nur_zeigen }), { data: { benutzer: { rolle }, schritte: null, gesichter: {} } });
+	it('führt vom Namen eines Schalters ohne Raum zu „Was war“, nur rechts wird geschaltet', () => {
+		const html = mit_schalter(lader);
+		const name = /<a\b[^>]*href="\/geraet\/switch\.lader"[^>]*>[^]*?<\/a>/.exec(html)?.[0] ?? '';
+		expect(zu_lesen(name)).toBe('Ladegerät');
+		expect(name).not.toContain('<input');
+		expect(zu_lesen(/<label\b[^]*?role="switch"[^]*?<\/label>/.exec(html)![0])).toBe('');
+		expect(html).toMatch(/<input\b[^>]*aria-label="Ladegerät"/);
+	});
+	it('auch unter „Haus“ führt der Name weiter und der Stand der Kameras bleibt zu sehen', () => {
+		const kamera = g('input_boolean.kameras', 'schalter', { name: 'Kameras', zweck: 'kameras', an: true });
+		const html = mit_schalter(kamera, 'alles', ['schalter']);
+		expect(html).toContain('href="/geraet/input_boolean.kameras"');
+		expect(zu_lesen(html)).toContain('Kameras an');
+		expect(html).toMatch(/<input\b[^>]*\bdisabled\b/);
+		expect(zu_lesen(mit_schalter({ ...kamera, weg: true }))).toContain('Kameras meldet sich nicht');
+	});
+	it('Kinder können weder schalten noch den Verlauf öffnen', () => {
+		const html = mit_schalter(lader, 'kind');
+		expect(html).not.toContain('/geraet/switch.lader');
+		expect(html).toMatch(/<input\b[^>]*\bdisabled\b/);
+		expect(zu_lesen(html)).toContain('Ladegerät');
+	});
 	it('nennt einen Saugroboter ohne Raum unter „Geräte“, sonst stünde er nirgends. Saugt er, steht er schon oben', () => {
 		expect(jetzt([robi({ raum: null })])).toMatch(/Geräte Robi in der Station/);
 		expect(jetzt([robi()])).not.toContain('Robi');

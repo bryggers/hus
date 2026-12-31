@@ -263,6 +263,32 @@ describe('Mit Grundriss', () => {
 		expect(zimmer(alle, 'bad').oeffnungen.map((o) => o.art).sort()).toEqual(['fenster', 'tuer']);
 		expect(zimmer(alle, 'bad').fliesen).not.toBe('');
 	});
+	it('auf allen Etagen bleibt Platz für die Haustüren an allen vier Rändern, auch wenn sie zu sind', () => {
+		const grundriss: Grundriss = {
+			etagen: {
+				eg: {
+					raeume: { flur: { feld: [[0.3, 0.3, 5, 4]] } },
+					tueren: [
+						{ feld: [2, 0, 1, 0.3], auf: 'n', id: 'binary_sensor.haustuer' },
+						{ feld: [2, 4.3, 1.6, 0.3], auf: 's', fluegel: 2 },
+						{ feld: [0, 1, 0.3, 0.9], auf: 'w' },
+						{ feld: [5.3, 2, 0.3, 1.1], auf: 'o' }
+					]
+				},
+				og: { raeume: { bad: { feld: [[0.3, 0.3, 5, 4]] } } }
+			}
+		};
+		const rahmen = (stand: 'zu' | 'offen') => zeichne([EG, OG], [...raeume('eg', 'Flur'), ...raeume('og', 'Bad')], grundriss, [g('binary_sensor.haustuer', 'oeffnung', { raum: 'flur', form: 'tuer', stand })]).map((b) => b.rahmen);
+		const [eg, og] = rahmen('zu');
+		// Mit den runden Strichenden. Unten reicht die halbe Türbreite.
+		expect(eg).toEqual([-0.95, -1.05, 7.7, 6.5]);
+		expect(og).toEqual(eg);
+		expect(rahmen('offen')).toEqual([eg, og]);
+	});
+	it('eine Schiebetür außen braucht Platz neben der Öffnung und nur eine Handbreit davor', () => {
+		const [b] = zeichne([EG], raeume('eg', 'Flur'), { etagen: { eg: { raeume: { flur: { feld: [[0.3, 0.3, 5, 4]] } }, tueren: [{ feld: [0.5, 0, 1, 0.3], auf: 'n', schiebt: 'w' }] } } });
+		expect(b.rahmen).toEqual([-0.55, -0.12, 6.15, 4.72]);
+	});
 	it('eine Schiebetür gehört dem Raum, vor dessen Wand sie läuft, und dort steht kein Möbel', () => {
 		const mit = (tuer: object) => zimmer(zeichne([EG], raeume('eg', 'Ankleide', 'Flur'), { etagen: { eg: { raeume: { ankleide: { feld: [[0.3, 0.3, 4, 3.4]] }, flur: { feld: [[0.3, 3.85, 4, 2]] } }, tueren: [{ feld: [2, 3.7, 0.9, 0.15], ...tuer }] } } }), 'ankleide');
 		const im_weg = (x: Zimmer) => x.moebel.filter((m) => schneidet(m.feld, [1.1, 3.6, 1.8, 0.1])).map((m) => m.was);

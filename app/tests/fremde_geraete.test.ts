@@ -332,9 +332,9 @@ describe('Ein Melder', () => {
 				expect(x.satz).not.toMatch(/im Haus|mehr/);
 			}
 		});
-		it('weiß es keiner, brennt es irgendwo im Haus, und in keinem Raum steht etwas Falsches', () => {
+		it('kennt Hus nur die Weiterleitung, bleibt der Ort unbekannt', () => {
 			const x = vernetzt('off', 'off', 'on');
-			expect(x.satz).toMatch(/^Rauch im Haus/);
+			expect(x.satz).toMatch(/^Rauchalarm, Ort unbekannt/);
 			expect(x.satz).not.toMatch(/mehr|Küche|Keller/);
 			expect([x.da['binary_sensor.kueche_2'].raum, x.k('binary_sensor.kueche_2')?.raum], 'In den Einstellungen steht er, wo er hängt').toEqual([null, 'kueche']);
 			expect(vernetzt('off', 'off', 'on', 'carbon_monoxide', 'interconnected_co_alarm').satz).toMatch(/^Kohlenmonoxid im Haus/);

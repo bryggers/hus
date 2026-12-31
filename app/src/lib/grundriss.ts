@@ -271,6 +271,23 @@ function bahn({ feld: [x, y, b, t], quer, band, fluegel: n }: Oeffnung): Rechtec
 	return quer ? [x - vorn, y, b + vorn + hinten, t] : [x, y - vorn, b, t + vorn + hinten];
 }
 
+/** Eine Schiebetür läuft eine Handbreit vor der Wand. */
+const VOR_DER_WAND = 0.07;
+
+/** Das ganze Türblatt muss auch mit rundem Strichende ins Bild passen. Der Ausschnitt bleibt beim Öffnen stehen. */
+export function mit_aussentueren(rahmen: Rechteck, zimmer: Zimmer[]): Rechteck {
+	const platz = [rahmen];
+	for (const x of zimmer) {
+		for (const o of x.oeffnungen) {
+			if (o.art !== 'tuer' || !o.hinaus) continue;
+			const [vx, vy] = RICHTUNG[o.auf];
+			const weit = o.schiebt ? VOR_DER_WAND : (o.quer ? o.feld[2] : o.feld[3]) / o.fluegel;
+			platz.push(mehr(verschoben(o.schiebt ? bahn(o) : o.feld, [vx * weit, vy * weit]), 0.05));
+		}
+	}
+	return huelle(platz);
+}
+
 /** Wo die Flügel eines offenen Fensters stehen: schmale Streifen ins Zimmer, dort, wo das Band ist. */
 function streifen(o: Oeffnung): Rechteck[] {
 	const [x, y, b, t] = o.feld;
@@ -371,7 +388,7 @@ function blatt_bauen(h: Quelle, { id, name, schluessel }: Pick<Blatt, 'id' | 'na
 		id,
 		name,
 		schluessel,
-		rahmen,
+		rahmen: mit_aussentueren(rahmen, zimmer),
 		waende: mauern.map(kasten).join(''),
 		leer: (plan.leer ?? []).map(kasten).join(''),
 		naehte: naehte.join(''),
@@ -521,8 +538,7 @@ export function fluegel(o: Oeffnung): Fluegel[] {
 		const ab = Math.min(h, c);
 		const feld: Rechteck = o.quer ? [z(x + ab), y, z(je), t] : [x, z(y + ab), b, z(je)];
 		if (o.schiebt) {
-			// Eine Handbreit vor der Wand.
-			const [weg, da, zu] = [2 * h - c, h, c].map((l) => p(l, 0.07).join(' '));
+			const [weg, da, zu] = [2 * h - c, h, c].map((l) => p(l, VOR_DER_WAND).join(' '));
 			return { feld, blatt: `M${da}L${weg}`, zu: `M${da}L${zu}`, bogen: `M${da}L${zu}`, gekippt: '' };
 		}
 		const [angel, zu, auf] = [p(h, 0), p(c, 0), p(h, je)];

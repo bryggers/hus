@@ -5,7 +5,7 @@
 import { etagen_folge } from './etagen';
 import { auffaellig, nach_aussen, oeffnung_symbol, offene, von_art, type Geraet, type Haus } from './haus';
 import { mit_stand, taub } from './jetzt';
-import { anschlagende, MELDER } from './melder';
+import { alarme, anschlagende, MELDER } from './melder';
 import type { Kurve } from './strom';
 import type { Symbolname } from './symbole';
 import { abstand_utc, in_ruhe, seit_wann, stunde_jetzt, tag_plus, uhrzeit } from './zeit';
@@ -256,7 +256,7 @@ function alltag(h: Haus, muell: Tonne[], jetzt: Date): Zeilen {
 /** Schlägt ein Melder an, steht er ganz oben. Darunter bleibt Platz für eins: die Klingel, einen zweiten Melder oder was sonst jemanden braucht. */
 export function zeilen(h: Haus, muell: Tonne[], jetzt: Date): Zeilen {
 	const sonst = alltag(h, muell, jetzt);
-	const alarm = anschlagende(h).map((g): Zeile => ({ art: 'alarm', symbol: MELDER[g.melder!].symbol, text: g.lang, rechts: seit_wann(g.seit, jetzt) }));
+	const alarm = alarme(anschlagende(h)).map((g): Zeile => ({ art: 'alarm', symbol: MELDER[g.melder!].symbol, text: g.lang, rechts: seit_wann(g.seit, jetzt) }));
 	if (!alarm.length) return sonst;
 	const klingel = sonst.gross.filter((z) => z.art === 'klingel');
 	const gross = [alarm[0], ...klingel, ...alarm.slice(1), ...sonst.gross.filter((z) => z.art !== 'klingel' && z.art !== 'ruhig')].slice(0, GROSSE);

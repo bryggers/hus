@@ -2,6 +2,12 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2026-12-31: **Rauchalarm, Schalter und Haustüren.**
+  - Schlagen Rauchmelder in mehreren Räumen an, steht auf „Jetzt“ und an der Wand „Rauchalarm, Ort unbekannt“. Auf „Jetzt“ siehst du darunter, welche Melder anschlagen. Erkennt ein Melder den Rauch selbst und geben die anderen den Alarm nur weiter, nennt Hus den Raum.
+  - Auf „Jetzt“ öffnet ein Tipp auf den Namen eines Schalters die Seite mit „Was war“, auch bei Schaltern ohne Raum. Geschaltet wird rechts.
+  - Haustüren, die nach außen öffnen, bleiben auch am Rand des Grundrisses ganz im Bild. Beim Öffnen bleibt der Plan an seinem Platz.
+  - Das Entwicklungswerkzeug für Datenbankänderungen nutzt jetzt esbuild 0.28.2. Die Datenbank bleibt unverändert.
+
 - 2026-12-31: **0.22.0, Licht nach Ecken, Sortieren und Wandbildschirm.**
   - Unter „Bearbeiten › Licht nach Ecken“ lassen sich Lampen gemeinsam dimmen und zu einem Regler zusammenfassen.
   - Räume und Geräte lassen sich in den Einstellungen sortieren. Im Geräteblatt kannst du ein Symbol wählen oder Hus auswählen lassen.

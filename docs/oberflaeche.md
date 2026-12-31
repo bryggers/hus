@@ -65,7 +65,8 @@ jemand im Dunkeln.
   Ein Rollladen hält sie auf, so weit er unten ist. Zieht eine Wolke davor, blendet sie aus. Sie ist blasser als eine Lampe,
   damit beides zugleich lesbar bleibt. Nachbarhäuser und Bäume kennt Hus nicht.
 - **Offen:** Fenster, Türen und Tor sind an ihrer Stelle aufgeschlagen oder gekippt, in
-  Orange, und im Schild steht das Wort dazu.
+  Orange, und im Schild steht das Wort dazu. Für Außentüren bleibt im Grundriss, im Raum und im Planer Platz für den offenen Flügel.
+  So bleibt die Tür ganz im Bild und beim Öffnen rückt der Plan nicht zur Seite.
 - **Rollläden** sind Striche vor dem Glas, je dichter, desto weiter unten. Stehen an einem Raffstore unten die Lamellen offen, sieht er aus wie einer, der halb oben ist, und lässt auch so viel Sonne herein.
 - **Was läuft, ist kräftiger gezeichnet:** Waschmaschine, Trockner, Spülmaschine, und eine Kaffeemaschine, solange sie brüht.
   Steht die Maschine nicht im Plan, kommt ihr Symbol ins Schild.
@@ -266,8 +267,11 @@ Schlägt einer an, steht er überall zuerst, in Rot:
 
 - **„Jetzt“ beginnt damit:** „Wasser im Keller, seit 14:12.“ Mehr sagt der Satz dann nicht, kein „Alles zu“ und keine Lichter. Darunter steht jeder in einer Zeile, noch vor dem
   Stromausfall.
-- **Zwei nennt der Satz, bei mehr nur den ersten:** Vernetzte Rauchmelder schlagen im ganzen Haus an. Zuerst kommt Rauch, dann Kohlenmonoxid, Gas, die Alarmanlage, Wasser.
-  Bei Matter weiß Hus, welcher es nur weitersagt, und nennt den anderen. Kennt es den nicht, steht „Rauch im Haus“ da.
+- **Bei Rauchalarm in mehreren Räumen** steht auf „Jetzt“ und an der Wand „Rauchalarm, Ort unbekannt“. Darunter steht auf „Jetzt“, welche Melder anschlagen,
+  etwa „Rauchmelder im Flur“. Wer zuerst meldet, sagt nichts darüber, wo es brennt. Geben die Melder den Alarm nur weiter, bleibt der Ort ebenfalls unbekannt.
+  Erkennt nur ein Melder selbst Rauch und geben die anderen den Alarm weiter, nennt Hus den Raum, in dem der Melder den Rauch erkannt hat.
+- **Zwei Alarme nennt der Satz**, bei mehr nur den ersten und die Anzahl der übrigen. Ein gemeinsamer Rauchalarm zählt einmal.
+  Zuerst kommt Rauch, dann Kohlenmonoxid, Gas, die Alarmanlage, Wasser.
 - **Im Raum** steht es vorn im Satz, in der Liste der Räume und mit Zeichen im Grundriss.
 - **Die Alarmanlage** zählt nur, wenn sie auslöst oder gleich auslöst. Ob sie scharf ist, steht nirgends: Das ginge niemanden etwas an, der vor dem Bildschirm steht.
 - **Schweigt ein Melder, sagt Hus nichts.** Dass eine Batterie leer ist, meldet Home Assistant, und Hus ersetzt keinen Rauchmelder.
@@ -336,9 +340,10 @@ Er ist gebaut wie der Mähroboter, nur ohne Karte: Wo er gerade ist, weiß Hus n
 Änderungen, die neueste zuerst.
 
 - **Hin führt der Name,** wo ein Gerät als Zeile steht, unter „Türen“, im Raum und auf „Jetzt“. Einen Winkel hat
-  die Zeile nur, wenn rechts sonst nichts steht: Neben „Schließen“ bräche sie um.
-- **An einem Schalter im Raum** wird rechts geschaltet, und der Winkel steht gleich hinter dem Namen: Ohne ihn sähe die ganze Zeile nach einem Schalter aus. Was dicht um
-  den Schalter herum liegt, bis an den Rand der Karte, zählt noch zu ihm. Kinder haben die Seite nicht, bei ihnen gibt es nur den Schalter.
+  die Zeile am rechten Rand nur, wenn dort sonst nichts steht. Neben „Schließen“ bräche sie um.
+- **Bei Schaltern** führt der Name mit dem Winkel zu „Was war“. Das gilt im Raum und auf „Jetzt“ unter „Haus“ und „Geräte“, auch für Schalter ohne Raum.
+  Geschaltet wird rechts. Was dicht um den Schalter herum liegt, bis an den Rand der Zeile, zählt noch zu ihm.
+  Bei „Nur zeigen“ bleibt der Verlauf erreichbar. Kinder sehen nur den gesperrten Schalter.
 - **Lampen und Rollläden sind selbst der Knopf.** Deshalb steht unten in jedem Raum **Was war?**, eingeklappt, und darin jedes
   Gerät noch einmal als Zeile. Schalten geht überall wie vorher.
 - **Eine Fahrt ist eine Zeile:** „ging auf“, „ging zu“. Fing das Tor an zu schließen und blieb offen, sind es zwei, und der Satz oben sagt es auch.
@@ -354,7 +359,7 @@ Er ist gebaut wie der Mähroboter, nur ohne Karte: Wo er gerade ist, weiß Hus n
 |---|---|
 | `routes/geraet/[id]` | die Seite |
 | `components/WasWar.svelte` | „Was war?“ unten im Raum |
-| `components/Schalterzeile.svelte` | ein Schalter im Raum: rechts schalten, der Name führt weiter |
+| `components/Schalterzeile.svelte` | Schalter im Raum und auf „Jetzt“, rechts schalten, der Name führt weiter |
 | `lib/was_war.ts` | der Satz, die Zeiten, die Farbe |
 
 ## Pflege
@@ -679,7 +684,7 @@ Sonst gilt:
   beginnt wieder oben. Der zweite Tipp muss dann im Code abgefangen sein.
 - **„Wirklich?“ liest der Knopf selbst vor** (`aria-live`). Beim Ausführen heißt er wieder wie zuvor, dann steht es auf `off`.
 - **Die Leiste steht im Dokument nach dem Inhalt.** So liest VoiceOver von oben nach unten. Ab 768 px rückt `grid-area` sie nach links.
-- **Ein Schalter im Raum sind zwei Halte:** erst der Name als Verweis, mit dem, was das Gerät gerade tut, dann der Schalter, der nur noch seinen Namen nennt.
+- **Am Schalter gibt es für Erwachsene zwei Halte.** Erst den Namen als Verweis mit dem, was das Gerät gerade tut, dann den Schalter, der nur noch seinen Namen nennt.
 - **Steht ein Knopf neben einer Überschrift,** gehört er nicht hinein: `div.kopf > h2`, daneben der Knopf. Sonst liest VoiceOver ihn
   als Teil des Namens.
 - **Beim Aufräumen eines Effekts** zeigt Svelte noch die alten Werte. Was danach gilt, liest man einen Augenblick später.

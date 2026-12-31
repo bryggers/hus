@@ -9,7 +9,7 @@
 	import { prefersReducedMotion, Tween } from 'svelte/motion';
 	import Planausschnitt from './Planausschnitt.svelte';
 	import { huelle, mehr, RICHTUNG, verschoben, type Himmel, type Punkt, type Rechteck } from '#lib/flaechen';
-	import { lage, type Blatt } from '#lib/grundriss';
+	import { lage, mit_aussentueren, type Blatt } from '#lib/grundriss';
 	import type { Haus } from '#lib/haus';
 	import { tick } from '#lib/haptik';
 	import { absetzen, gerutscht, in_ruhe, LEERER_PLATZ, wand_ziehen, ziel_bei, zimmer_bei, type Anordnung } from '#lib/planer';
@@ -73,7 +73,7 @@
 	const da = $derived<Anordnung>(zug?.p ?? p ?? Object.fromEntries(blatt.zimmer.filter((x) => x.raum).map((x) => [x.id, x.bezug])));
 
 	/* ---------- Der Ausschnitt ---------- */
-	const ziel = $derived(mehr(huelle(Object.values(da)), WAND + RAND));
+	const ziel = $derived(mit_aussentueren(mehr(huelle(Object.values(da)), WAND + RAND), blatt.zimmer));
 	const fahrt = new Tween(untrack(() => ziel), { duration: () => (prefersReducedMotion.current ? 0 : 320), easing: cubicOut });
 	const sicht = $derived(fahrt.current);
 	let zuletzt = untrack(() => da);

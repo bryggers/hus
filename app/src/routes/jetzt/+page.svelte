@@ -18,7 +18,7 @@
 	import Hausbild from '#lib/components/Hausbild.svelte';
 	import Leitungsband from '#lib/components/Leitungsband.svelte';
 	import Plakette from '#lib/components/Plakette.svelte';
-	import Schalter from '#lib/components/Schalter.svelte';
+	import Schalterzeile from '#lib/components/Schalterzeile.svelte';
 	import Seite from '#lib/components/Seite.svelte';
 	import Symbol from '#lib/components/Symbol.svelte';
 	import Szenen from '#lib/components/Szenen.svelte';
@@ -130,19 +130,6 @@
 			</ul>
 		</section>
 	{/if}
-{/snippet}
-
-{#snippet schaltzeile(g: Geraet)}
-	<li style:--trenner-links="56px">
-		<Schalter
-			text={g.name}
-			symbol={g.zweck === 'kameras' ? (g.an ? 'kamera' : 'kamera-aus') : g.symbol}
-			neben={g.weg ? 'meldet sich nicht' : g.zweck === 'kameras' ? `${g.an ? 'an' : 'aus'} ${seit(g)}` : undefined}
-			checked={g.an}
-			disabled={g.weg || !darf_schalten(rolle, 'schalter', h.nur_zeigen)}
-			onchange={(an) => live.tun({ id: g.id, was: an ? 'an' : 'aus' })}
-		/>
-	</li>
 {/snippet}
 
 {#snippet fernseher(l: Geraet[])}
@@ -258,7 +245,7 @@
 							{#each abgeschlossen as { g, sicher } (g.id)}
 								<Zeile symbol="schloss" gefuellt ton={!live.geprueft ? 'ungewiss' : sicher ? 'gut' : 'ruhig'} titel={live.geprueft ? `${g.lang} abgeschlossen` : g.lang} neben={!live.geprueft ? 'wird geprüft …' : sicher ? seit(g) : NIEMAND_MELDET} href={darf_was_war(rolle) ? geraet_pfad(g.id) : undefined} vorladen={false} />
 							{/each}
-							{#each schalter as g (g.id)}{@render schaltzeile(g)}{/each}
+							{#each schalter as g (g.id)}<Schalterzeile {g} {live} {rolle} />{/each}
 						</ul>
 					</section>
 				{/if}
@@ -268,7 +255,7 @@
 						<h2 class="kopf">Geräte</h2>
 						<ul class="liste">
 							{#each sauger as g (g.id)}<Zeile symbol={g.symbol} titel={g.name} neben={sauger_text(g, live.jetzt)} href={sauger_pfad(g.id)} />{/each}
-							{#each sonstige as g (g.id)}{@render schaltzeile(g)}{/each}
+							{#each sonstige as g (g.id)}<Schalterzeile {g} {live} {rolle} />{/each}
 						</ul>
 					</section>
 				{/if}

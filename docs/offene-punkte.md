@@ -7,11 +7,8 @@
   einer Störung meldet und wie dicht seine Spur kommt, muss die Saison zeigen.
 - [ ] **Face ID in Home Assistant** ist nicht geprüft. In der Seitenleiste im Browser sollte es gehen, in der App von Home Assistant vermutlich nicht. Dann hilft
   die eigene Adresse von Hus.
-- [ ] **„Was war“ für Schalter ohne Raum.** Sie stehen nur auf „Jetzt“, und dort schaltet ein Tipp auf den Namen. Ihre Seite gibt es, nur führt noch nichts hin.
-- [ ] **Eine Haustür, die nach außen aufschlägt, ist am Telefon abgeschnitten,** wenn sie oben oder unten am Grundriss liegt. Dass sie offen steht, sagen Schild und Satz.
 - [ ] **Bild des laufenden Titels** in der Fernbedienung fehlt. Home Assistant gibt es nur mit Token heraus.
 - [ ] **Symbole in einer Textzeile** sitzen etwas zu hoch (`Symbol.svelte` rechnet mit `--g`, das niemand setzt). Wer es behebt, rückt sie an vielen Stellen.
-- [ ] **Vernetzte Rauchmelder** schlagen in jedem Raum an, und Hus nennt den zuerst, der es als Erster meldete. Wo es wirklich brennt, sagen die meisten nicht, nur bei Matter weiß Hus es.
 - [ ] **Zwei Fernseher in einem Raum** aus verschiedenen Integrationen hält Hus für denselben und zeigt einen. Den anderen blendet man ein.
 - [ ] **Vorhänge, Jalousien und Plissees heißen Rollladen.** Home Assistant kennt dafür eigene Klassen (`curtain`, `blind`, `shade`). In Hus stehen sie unter „Rollläden“ und sehen auch so aus. Lamellen lassen sich dort stellen und sind gezeichnet.
 - [ ] **Ein Tor ohne Rückmeldung bleibt „offen“,** wenn es zuletzt über Home Assistant aufging und jemand es am Handsender schloss. Hus kann es nicht wissen. Ein Knopf
