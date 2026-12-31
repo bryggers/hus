@@ -1,6 +1,6 @@
 /**
  * Woran sich Waschmaschine, Trockner und Spülmaschine erkennen lassen: an einer Steckdose, die misst, oder an dem, was die Maschine selbst meldet.
- * Hier entsteht die Auswahl für „Maschine hinzufügen“ (components/MaschineBlatt.svelte). Rein und getestet.
+ * Hier entsteht die Auswahl für „Maschine hinzufügen“ (routes/einstellungen/maschinen). Rein und getestet.
  */
 import type { Sorte } from './durchgang';
 import { in_watt } from './einheit';
@@ -28,7 +28,7 @@ export type Quelle = {
 	fertig_um?: string;
 };
 type Zustand = { state: string; attributes: Record<string, unknown> };
-type Eintrag = { entity_id: string; area_id?: string | null; device_id?: string | null; hidden_by?: string | null; disabled_by?: string | null };
+type Eintrag = { entity_id: string; platform?: string; area_id?: string | null; device_id?: string | null; hidden_by?: string | null; disabled_by?: string | null };
 type Geraet = { id: string; area_id?: string | null; name?: string | null; name_by_user?: string | null; model?: string | null };
 
 const text = (w: unknown) => (typeof w === 'string' && w ? w : null);
@@ -37,13 +37,13 @@ const FERTIG_UM = /finish|end|fertig|ende|complet/i;
 const ohne_watt = (name: string) => name.replace(/[\s:,–-]+((aktuelle |momentane |active |current )?(wirk)?leistung|(active |current )?power|stromverbrauch|verbrauch)$/i, '') || name;
 
 /** `ohne`: was schon einer Maschine gehört oder das ganze Haus misst. */
-export function quellen_suchen(zustaende: ReadonlyMap<string, Zustand>, entities: Eintrag[], geraete: Geraet[], ohne: ReadonlySet<string>): Quelle[] {
+export function quellen_suchen(zustaende: ReadonlyMap<string, Zustand>, entities: Eintrag[], geraete: Geraet[], ohne: ReadonlySet<string>, auch_unbenannte = false): Quelle[] {
 	const eintrag = new Map(entities.map((e) => [e.entity_id, e]));
 	const geraet = new Map(geraete.map((g) => [g.id, g]));
 	const l: Quelle[] = [];
 	for (const [id, z] of zustaende) {
 		const e = eintrag.get(id);
-		if (ohne.has(id) || e?.hidden_by || e?.disabled_by) continue;
+		if (ohne.has(id) || e?.platform === 'hus' || e?.hidden_by || e?.disabled_by) continue;
 		const g = geraet.get(e?.device_id ?? '');
 		const name = text(z.attributes.friendly_name) ?? id;
 		const passt = sorte_von(name) ?? sorte_von([g?.name_by_user, g?.name, g?.model].filter(Boolean).join(' '));
@@ -52,14 +52,19 @@ export function quellen_suchen(zustaende: ReadonlyMap<string, Zustand>, entities
 			l.push({ id, name: ohne_watt(name), raum, wie: 'strom', passt });
 			continue;
 		}
-		// Was selbst meldet, erkennt Hus an seinen Wörtern. Das tut auch mancher Staubsauger: Es zählt nur, was nach einer der drei klingt.
-		if (!passt) continue;
+		// Was selbst meldet, erkennt Hus an seinen Wörtern. Für „Erste Schritte“ zählt nur, was nach einer der drei klingt.
+		if (!passt && !auch_unbenannte) continue;
 		const worte = z.attributes.options;
 		const kennt = (w: unknown, ...l: ReturnType<typeof lage>[]) => l.includes(lage(id, String(w)));
 		// Nicht jede Integration sagt, welche Wörter es gibt. Dann muss sie gerade eins davon sagen.
-		const meldet = id.startsWith('binary_sensor.') ? z.attributes.device_class === 'running' : id.startsWith('sensor.') && (Array.isArray(worte) ? worte.some((w) => kennt(w, 'laeuft')) && worte.some((w) => kennt(w, 'ruht', 'fertig')) : !z.attributes.device_class && kennt(z.state, 'laeuft', 'fertig'));
+		const klasse = z.attributes.device_class;
+		const meldet = id.startsWith('binary_sensor.')
+			? klasse === 'running' || (auch_unbenannte && (!klasse || klasse === 'heat'))
+			: id.startsWith('sensor.') && !z.attributes.unit_of_measurement && (!klasse || klasse === 'enum') && (Array.isArray(worte)
+				? worte.some((w) => kennt(w, 'laeuft')) && worte.some((w) => kennt(w, 'ruht', 'fertig'))
+				: kennt(z.state, 'laeuft', 'fertig'));
 		if (!meldet) continue;
-		const ende = e?.device_id ? entities.find((x) => x.device_id === e.device_id && x.entity_id.startsWith('sensor.') && FERTIG_UM.test(x.entity_id) && zustaende.get(x.entity_id)?.attributes.device_class === 'timestamp') : undefined;
+		const ende = e?.device_id ? entities.find((x) => x.platform !== 'hus' && !x.hidden_by && !x.disabled_by && x.device_id === e.device_id && x.entity_id.startsWith('sensor.') && FERTIG_UM.test(x.entity_id) && zustaende.get(x.entity_id)?.attributes.device_class === 'timestamp') : undefined;
 		l.push({ id, name, raum, wie: 'selbst', passt, ...(ende ? { fertig_um: ende.entity_id } : {}) });
 	}
 	return l.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));

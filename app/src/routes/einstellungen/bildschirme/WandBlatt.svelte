@@ -7,7 +7,7 @@
 	import { oeffnungen } from '#lib/oeffnung';
 	import { autolaenge, ORTSLAENGE } from '#lib/wandwahl';
 	import Bild from './Bild.svelte';
-	import Quelle from './Quelle.svelte';
+	import Quelle from '#lib/components/Quelle.svelte';
 	import type { PageData } from './$types';
 
 	type Art = 'auto' | 'muell' | 'unterwegs' | 'ort';

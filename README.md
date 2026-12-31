@@ -62,6 +62,7 @@ Bei uns läuft die App seit Dezember 2026. Ein fertiges Produkt ist sie nicht, u
 - Kameras stehen in ihrem Raum und unter „Türen“. Ein Tipp zeigt sie groß und live. Kinder sehen sie nicht.
 - Kinder schalten Licht, Rollläden und Szenen, sonst nichts.
 - [Gäste](docs/installation.md#gäste) kommen nur herein, solange der Gäste-Modus in Home Assistant an ist.
+- Hus meldet, wenn die Wäsche oder das Geschirr fertig ist. Unter [Maschinen](docs/einrichtung.md#maschinen) wählst du den Status des Geräts oder eine Steckdose, die den Stromverbrauch misst.
 - Die Stromkurve zeigt auch kurze Spitzen, keine Mittelwerte. Darunter steht, welches Gerät wann lief.
 - Apple TV wecken, schlafen legen und steuern, mit Wischen, Tastatur und den Apps, die man ausgesucht hat. Andere Fernseher gehen an und aus.
 - Der Saugroboter fährt los und zurück zur Station. Karte und Saugstufen bleiben in seiner eigenen App.

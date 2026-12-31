@@ -310,14 +310,13 @@ Einstellungen“ oder „Erweiterte Netzwerkeinstellungen ändern“.
 
 Hus meldet sich,
 
-- **wenn Spülmaschine, Waschmaschine oder Trockner fertig sind.** Dafür braucht es eine Steckdose, die
-  misst, oder eine Maschine, die selbst sagt, was sie tut ([einrichtung.md](einrichtung.md#geraete)).
-- **wenn es klingelt oder eine Kamera eine Person sieht**, die Kamera [nicht immer](einrichtung.md#klingel-und-kamera). Beides trägst du in der Einrichtung ein, die
-  [Klingel](einrichtung.md#klingel) und an der Kamera `angaben.person`.
+- **wenn Spülmaschine, Waschmaschine oder Trockner fertig sind.** Wähle unter [Einstellungen › Maschinen](einrichtung.md#maschinen)
+  den Status der Maschine oder die Leistung der Steckdose.
+- **wenn es klingelt oder eine Kamera eine Person sieht**, die Kamera [nicht immer](einrichtung.md#klingel-und-kamera). Den Taster und den Personensensor wählst du unter [Einstellungen › Klingel und Kamera](einrichtung.md#klingel-und-kamera).
 - **wenn eine Tür oder ein Fenster aufgeht, während niemand zu Hause ist.** Dafür braucht Home Assistant
   Personen, deren Ort bekannt ist. Tore und Fenster mit Antrieb melden sich nicht.
 - **wenn eine Pumpe Hilfe braucht,** die an einem Schalter hängt: wenn sie sich selbst abschaltet oder zu lange läuft
-  ([`angaben.stoerung`, `angaben.dauerlauf`](einrichtung.md#geraete)).
+  ([Einstellungen › Maschinen › Gartenpumpe](einrichtung.md#maschinen)).
 - **wenn eine Heizung an- oder ausgeht.** Dafür trägst du einen [Sensor am Thermostat](einrichtung.md#geraete) ein.
 
 Jede Person schaltet es auf ihrem Gerät selbst ein, unter **Einstellungen › Konto**, und wählt dort, was

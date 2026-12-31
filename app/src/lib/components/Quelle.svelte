@@ -1,7 +1,7 @@
 <script lang="ts">
 	type Eintrag = { id: string; name: string };
-	let { titel, liste, wert = $bindable(''), optional = false, passend, onwechsel }: {
-		titel: string; liste: Eintrag[]; wert: string; optional?: boolean; passend?: RegExp; onwechsel?: () => void;
+	let { titel, liste, wert = $bindable(''), optional = false, passend, onwechsel, leer = 'kein Sensor' }: {
+		titel: string; liste: Eintrag[]; wert: string; optional?: boolean; passend?: RegExp; onwechsel?: (id: string) => void; leer?: string;
 	} = $props();
 
 	const passt = (q: Eintrag) => passend?.test(q.name + ' ' + q.id);
@@ -25,8 +25,8 @@
 
 <label class="blatt-zeile">
 	<span>{titel}</span>
-	<select onchange={onwechsel} bind:value={wert} disabled={!liste.length && !wert}>
-		<option value="" disabled={!optional}>{!liste.length && !wert ? 'kein Sensor' : optional ? 'ohne' : 'bitte wählen'}</option>
+	<select onchange={(e) => onwechsel?.(e.currentTarget.value)} bind:value={wert} disabled={!liste.length && !wert}>
+		<option value="" disabled={!optional}>{!liste.length && !wert ? leer : optional ? 'ohne' : 'bitte wählen'}</option>
 		{#if wert && !liste.some((q) => q.id === wert)}<option value={wert} disabled>{wert} (fehlt)</option>{/if}
 		{#if zuerst.length && andere.length}
 			<optgroup label="Passt dem Namen nach">{@render optionen(zuerst)}</optgroup>

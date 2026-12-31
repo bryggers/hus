@@ -7,7 +7,6 @@ import { bestaetigen } from '#lib/server/bestaetigen';
 import { einrichtung_ansehen, einrichtung_laden, einrichtung_zuruecknehmen } from '#lib/server/einrichtung';
 import { EingabeFehler, als_aktion, mit_wort_des_geraets } from '#lib/server/fehler';
 import { licht_anpassen, ordnen } from '#lib/server/raum_einrichten';
-import { maschine_anlegen } from '#lib/server/maschine_anlegen';
 import { erwachsen, pfleger, text_feld } from '#lib/server/formular';
 import { ist_antriebsart } from '#lib/server/ha/erkennen';
 import { gibt_es_dort, nummer_in_pleje } from '#lib/server/pflege';
@@ -77,12 +76,6 @@ export const actions: Actions = {
 		const ist = f.form.get('ist') ?? undefined;
 		if (ist !== undefined && !ist_antriebsart(ist)) throw new EingabeFehler('Das versteht Hus nicht.');
 		await geraet_anpassen(f.id, { symbol: f.wort('symbol', 60), platz, radius, pflege, ist, meldetage, sichtbar: f.ja('sichtbar'), name: f.wort('name', 60), raum: f.wort('raum', 80), tuer: f.wort('tuer', 255), torkontakt: f.wort('torkontakt', 255), behang: f.wort('behang', 20), schalter: f.wort('schalter', 255), innen: f.ja('innen'), nur_weg: f.ja('nur_weg'), freigabe: f.ja('freigabe') }, () => bestaetigen(e, f.form, `geraet:${f.id}`, { kuerzlich: true }));
-		return { ok: true };
-	}),
-	/** Aus „Maschine hinzufügen“ (components/MaschineBlatt.svelte). */
-	maschine: als_aktion(async (e) => {
-		const f = await formular(e);
-		await maschine_anlegen({ id: f.id, sorte: String(f.form.get('sorte') ?? ''), name: f.wort('name', 60) ?? null, raum: f.wort('raum', 80) ?? null });
 		return { ok: true };
 	}),
 	/** Aus der Fernbedienung (components/AppBlatt.svelte). */

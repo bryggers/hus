@@ -15,6 +15,7 @@ import { in_watt } from '#lib/einheit';
 import { appwahl_lesbar, bereinigt, gleich, type Apps, type Appwahl } from '#lib/apps';
 import type { Grundriss } from '#lib/grundriss';
 import { quellen_suchen, type Quelle } from '#lib/maschinenquelle';
+import { maschinenwahl } from './ha/maschinenwahl';
 import { HOECHSTENS as REGNER_HOECHSTENS, regner_fehler, type Regner } from '#lib/regner';
 import { alle_teile, type Lampenteil, type Leuchte, type Leuchtenplan } from '#lib/leuchten';
 import { tuername } from '#lib/riegel';
@@ -29,7 +30,7 @@ import { abwesend_melden, klingel_erledigt, klingel_verwerfen, maschine_erledigt
 import { apps_lesen, apps_neu_fragen, aufgeloest, bekannte_apps, bilder_holen, kennungen_lesen } from './apps';
 import { fahrten, reihenfolge } from './auftraege';
 import { db } from './db';
-import { ablauf, geraet, raum, type Ablauf } from './db/schema';
+import { ablauf, geraet, raum, type Ablauf, type GeraetAbweichung } from './db/schema';
 import { einstellung_ersetzen, einstellung_lesen } from './einstellung';
 import { ereignis, geaendert } from './ereignisse';
 import { erkanntes, erkanntes_lesen, erkanntes_merken } from './erkannt';
@@ -294,7 +295,7 @@ export function wandquellen() {
 	const kalender = Object.values(geraete).some((g) => g.art === 'kalender' && g.symbol === 'muell');
 	return { tank, reichweite, stand, preis, muell, personen, zonen: [...zonen].sort((a, b) => a.localeCompare(b, 'de')), kalender };
 }
-/** Woran sich eine Maschine erkennen ließe, für „Maschine hinzufügen“ (maschine_anlegen.ts). Was schon einer gehört oder das ganze Haus misst, fehlt. */
+/** Woran sich eine Maschine erkennen ließe, für „Erste Schritte“. Was schon einer gehört oder das ganze Haus misst, fehlt. */
 export function maschinenquellen(jetzt: ReadonlyMap<string, Pick<HaZustand, 'state' | 'attributes'>> = zustaende): Quelle[] {
 	if (!register) return [];
 	const maschinen = [...(plan?.geraete.values() ?? [])].filter((d) => d.art === 'maschine' || d.begleiter);
@@ -307,9 +308,9 @@ export function maschinenquellen(jetzt: ReadonlyMap<string, Pick<HaZustand, 'sta
 	);
 }
 /** Dasselbe, frisch gefragt: Auf diese Entities hört Hus nicht, und manche Maschine erkennt es nur an dem, was sie gerade sagt. */
-export async function maschinenquellen_frisch(): Promise<Quelle[]> {
+export async function maschinenquellen_frisch(geraete: GeraetAbweichung[]) {
 	const roh = await wenn_da()?.frage<RohZustand[]>({ type: 'get_states' }).catch(() => null);
-	return maschinenquellen(roh ? new Map(roh.map((z) => [z.entity_id, z])) : undefined);
+	return maschinenwahl(register, roh ? new Map(roh.map((z) => [z.entity_id, z])) : zustaende, kandidaten(), geraete, new Set([...strom.netz, ...strom.sonne, ...strom.speicher, strom.haus ?? '']));
 }
 /** Kontakte, von denen niemand sagt, was sie sind. Hus zeigt sie nicht, hört aber darauf: Unter „Türen durchgehen“ springt ihr Stand mit, und so findet man heraus, welche Tür das ist. */
 const raetsel = () => vermutete_oeffnungen(plan?.kandidaten ?? []).map((k) => k.id);
@@ -578,7 +579,7 @@ function lesen(d: Def): Geraet {
 	const g = ablesen(d, zustaende, name_von, gehoert);
 	if (d.art === 'maeher') return ergaenzen(g, jetzt_s(), (seit) => vom_neustart(seit));
 	// Ihr Strom sagt genau, seit wann. Lief gleich danach die nächste Ladung, gälte sonst noch die Zeit der ersten.
-	if (strom_sagt_es(d)) return mit_strom(g, zustaende.get(d.begleiter!.leistung!));
+	if (strom_sagt_es(d)) return mit_strom(g, zustaende.get(d.begleiter!.leistung!), zustaende.get(d.begleiter?.fertig_um ?? ''));
 	if (selbst_von(d)) return mit_eigener_angabe(mit_gedaechtnis(g), jetzt_s());
 	if (d.art === 'tv') return mit_gedaechtnis(mit_lauf(g));
 	const einzeln = ANTRIEB.has(d.art) ? einzelne(d.id, zustaende) : [];

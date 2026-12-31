@@ -1267,6 +1267,12 @@ function programm_lesen(b: Begleiter, zustaende: Sicht): Pick<Geraet, 'programm'
 	return programm ? { programm, ...(Number.isFinite(um) ? { fertig_um: Math.round(um) } : {}), ...(wartet ? { wartet } : {}) } : {};
 }
 
+/** Auf fünf Minuten gerundet. Eine Endzeit von vor dem laufenden Durchgang gehört zum letzten Mal. */
+export function maschinenende(seit: number, zustand: string | undefined): number | undefined {
+	const um = Date.parse(zustand ?? '') / 1000;
+	return um > seit ? Math.round(um / 300) * 300 : undefined;
+}
+
 /**
  * Ein Gerät mit allem, was sein Zustand bedeutet. `gehoert`: wovon Hus gerade Meldungen bekommt. Bei Kontakten und in Gruppen
  * zählt nur das: Was niemand gemeldet hat, ist nicht zu, auch wenn es das heute Morgen einmal war.
@@ -1289,9 +1295,10 @@ export function ablesen(d: Def, zustaende: Sicht, name: (id: string) => string =
 	}
 	if (d.art === 'maschine' && d.begleiter && !g.weg) {
 		const [ladung, rest] = [d.begleiter.ladung, d.begleiter.rest].map((x) => (x ? zahl(zustaende.get(x)?.state) : null));
-		const [aus_um, fertig_um] = [d.begleiter.aus_um, d.begleiter.fertig_um].map((x) => (g.an && x ? Date.parse(zustaende.get(x)?.state ?? '') / 1000 : NaN));
-		// Auf fünf Minuten: Manche rechnet sie jede Minute neu. Vom letzten Mal steht oft noch eine alte da.
-		return { ...g, ...(fertig_um > g.seit ? { fertig_um: Math.round(fertig_um / 300) * 300 } : {}), ...(ladung !== null ? { ladung: Math.round(ladung) } : {}), ...(rest !== null ? { rest: Math.round(rest) } : {}), ...(Number.isFinite(aus_um) ? { aus_um: Math.round(aus_um) } : {}) };
+		const { aus_um: aus, fertig_um: ende } = d.begleiter;
+		const aus_um = g.an && aus ? Date.parse(zustaende.get(aus)?.state ?? '') / 1000 : NaN;
+		const fertig_um = g.an && ende ? maschinenende(g.seit, zustaende.get(ende)?.state) : undefined;
+		return { ...g, ...(fertig_um !== undefined ? { fertig_um } : {}), ...(ladung !== null ? { ladung: Math.round(ladung) } : {}), ...(rest !== null ? { rest: Math.round(rest) } : {}), ...(Number.isFinite(aus_um) ? { aus_um: Math.round(aus_um) } : {}) };
 	}
 	if (d.art === 'ventil') {
 		const { fertig_um, stoerung, zuletzt, liter } = d.begleiter ?? {};

@@ -73,7 +73,7 @@ afterAll(async () => {
 
 describe('Jede Seite', () => {
 	it('gibt es, und die Liste hier ist vollständig', () => {
-		expect(seiten.sort()).toEqual(['', '/ablaeufe', '/bildschirme', '/grundriss', '/klingel', '/konto', '/leuchten', '/personen', '/raeume/[id]', '/regner', '/technik', '/tueren'].map((x) => `/einstellungen${x}`));
+		expect(seiten.sort()).toEqual(['', '/ablaeufe', '/bildschirme', '/grundriss', '/klingel', '/konto', '/leuchten', '/maschinen', '/personen', '/raeume/[id]', '/regner', '/technik', '/tueren'].map((x) => `/einstellungen${x}`));
 	});
 	it.each(seiten)('%s: Erwachsene sehen sie, Kinder nur ihr Konto, und ohne Anmeldung geht es dorthin', async (w) => {
 		expect((await holen(adresse(w), 'anna')).status).toBe(200);
@@ -232,9 +232,9 @@ describe('Suche', () => {
 		expect(text('token')).toContain('Schlüssel für Programme');
 		// Hier heißt es, wie das Gerät es nennt, gefunden wird es unter jedem der Wörter.
 		for (const w of ['Face ID', 'Touch ID', 'Fingerabdruck', 'Windows Hello', 'Passkey']) expect(finden(w, daten, new Set(), { passkey_wort: 'Windows Hello' })!.ziele, w).toEqual([expect.objectContaining({ text: 'Windows Hello', wo: 'Konto', href: '/einstellungen/konto' })]);
-		expect(text('hinzufügen')).toEqual(['Person einladen', 'Maschine hinzufügen']);
+		expect(text('hinzufügen')).toEqual(['Person einladen', 'Maschinen']);
 		for (const w of ['push', 'Benachrichtigung', 'Nachtruhe']) expect(text(w), w).toEqual(['Mitteilungen']);
-		for (const w of ['Spülmaschine', 'Trockner', 'fertig']) expect(text(w).sort(), w).toEqual(['Maschine hinzufügen', 'Mitteilungen']);
+		for (const w of ['Spülmaschine', 'Trockner', 'fertig']) expect(text(w).sort(), w).toEqual(['Maschinen', 'Mitteilungen']);
 		expect(text('gute nacht')[0]).toBe('Ins Bett gehen');
 		expect(text('anna')).toEqual(['Anna']);
 		// Auch wer nur in Home Assistant steht.

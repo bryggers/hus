@@ -5,8 +5,6 @@
 	 * (lib/push.ts › stand_lesen) und noch einmal, wenn man aus den Einstellungen des Geräts zurückkommt.
 	 */
 	import { onMount, untrack } from 'svelte';
-	import { afterNavigate, replaceState } from '$app/navigation';
-	import { page } from '$app/state';
 	import { WARTEN_S } from '#lib/abwesend';
 	import { aktion } from '#lib/aktion';
 	import { neues_ansagen } from '#lib/neues.svelte';
@@ -15,17 +13,9 @@
 	import { neu_laden } from '#lib/netz';
 	import { pfad } from '#lib/pfad';
 	import { abmelden, anmelden, probe_schicken, stand_lesen, vermutlich_an, vom_home_bildschirm, type Lage, type Stand } from '#lib/push';
-	import MaschineBlatt from './MaschineBlatt.svelte';
 	import Schalter from './Schalter.svelte';
 
 	let { data, erwachsen = false }: { data: EinstellungenDaten; /** Darf Maschinen eintragen. */ erwachsen?: boolean } = $props();
-	let maschine_offen = $state(false);
-	/** Aus „Erste Schritte“ und der Suche hierher: gleich das Blatt. Danach steht nur noch die Seite in der Adresse, sonst ginge es beim Neuladen wieder auf. */
-	afterNavigate(({ type }) => {
-		if (type === 'popstate' || !erwachsen || !page.url.searchParams.has('maschine')) return;
-		maschine_offen = true;
-		replaceState(pfad('/einstellungen/konto'), {});
-	});
 	const { maschinen, ruhe, klingel, person, stoerung, heizung, abwesend } = $derived(data.mitteilungen);
 	/** Unter dem letzten Abschnitt steht, für wen das alles gilt. */
 	const letzter = $derived(abwesend.length ? 'abwesend' : heizung.length ? 'heizung' : stoerung.length ? 'stoerung' : person ? 'person' : klingel ? 'klingel' : 'ruhe');
@@ -149,7 +139,7 @@
 <svelte:document onvisibilitychange={zurueck} />
 
 {#if meldet_sich_etwas(data.mitteilungen)}
-<section class="gruppe">
+<section class="gruppe" id="mitteilungen">
 	<h2>Mitteilungen</h2>
 	<ul class="liste">
 		<li class={{ ungewiss: !lage && !data.im_ingress }}>
@@ -170,7 +160,7 @@
 			{#each maschinen as m (m.id)}
 				<li style:--trenner-links="58px"><Schalter symbol={m.symbol} text={m.name} checked={m.an} onchange={(an) => waehlen(m.id, an)} /></li>
 			{/each}
-			{#if erwachsen}<li><button class="zeile knopf" type="button" onclick={() => (maschine_offen = true)}>Maschine hinzufügen</button></li>{/if}
+			{#if erwachsen}<li><a class="zeile knopf" href={pfad('/einstellungen/maschinen')}>Maschinen einrichten</a></li>{/if}
 		</ul>
 	</section>
 {/if}
@@ -199,8 +189,8 @@
 {:else if erwachsen}
 	<section class="gruppe">
 		<h2>{meldet_sich_etwas(data.mitteilungen) ? 'Melden, wenn fertig' : 'Mitteilungen'}</h2>
-		<ul class="liste"><li><button class="zeile knopf" type="button" onclick={() => (maschine_offen = true)}>Maschine hinzufügen</button></li></ul>
-		<p class="fuss">Hus meldet sich, wenn Waschmaschine, Trockner oder Spülmaschine fertig sind. Dafür muss es wissen, woran es sie erkennt.</p>
+		<ul class="liste"><li><a class="zeile knopf" href={pfad('/einstellungen/maschinen')}>Maschinen einrichten</a></li></ul>
+		<p class="fuss">Richte zuerst die Maschine ein. Hier wählst du dann, ob Hus dir Bescheid gibt, wenn sie fertig ist.</p>
 	</section>
 {/if}
 
@@ -279,7 +269,6 @@
 
 {#if erwachsen}
 	<div class="gruppe"><ul class="liste"><li><a class="zeile knopf" href={pfad('/einstellungen/klingel')}>Klingel, Kamera und Paketablage einrichten</a></li></ul></div>
-	<MaschineBlatt offen={maschine_offen} daten={data} onschliessen={() => (maschine_offen = false)} />
 {/if}
 
 <style>

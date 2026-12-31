@@ -527,12 +527,13 @@ nichts wechselt sich ab, und alles steht immer an derselben Stelle.
 
 ## Bis wann eine Maschine läuft
 
-Spülmaschine, Waschmaschine und Trockner sagen es nicht, aber ihr Strom verrät es. Dasselbe Programm sieht jedes Mal fast gleich aus, also vergleicht Hus, was seit dem Start
-geschah, mit früheren Durchgängen: Die ähnlichsten sagen, wann Schluss ist. Dafür braucht es eine Steckdose, die misst ([eintragen](einrichtung.md#geraete)). Weiß es die Maschine doch selbst, gilt ihre eigene Endzeit, auf fünf Minuten gerundet.
+Meldet die Maschine unter [„Fertig um“](einrichtung.md#maschinen) eine Uhrzeit für den laufenden Durchgang, zeigt Hus sie auf fünf Minuten gerundet.
+Das gilt auch, wenn Hus an der Steckdose erkennt, dass die Maschine läuft. Fehlt die Uhrzeit, vergleicht Hus den Stromverbrauch seit dem Start mit früheren Durchgängen.
+Die ähnlichsten sagen, wann Schluss ist.
 
 Die [Integration für Home Assistant](einrichtung.md#geraete) stellt diese Zeit auch für Dashboards, Automationen und Assist bereit.
 
-- **Eine genaue Uhrzeit steht nur da, wenn sich die Vorbilder einig sind,** und das fünf Minuten lang. Vorher heißt es „läuft“, bei der Spülmaschine ab der zehnten Minute meist „bis ca.“. Bei der Waschmaschine dürfen die fünf ähnlichsten
+- **Für eine genaue Schätzung müssen sich die Vorbilder einig sein,** und das fünf Minuten lang. Vorher heißt es „läuft“, bei der Spülmaschine ab der zehnten Minute meist „bis ca.“. Bei der Waschmaschine dürfen die fünf ähnlichsten
   zwanzig Minuten auseinander liegen. Beim Trockner hängt alles an der Wäsche, da sind es acht, und das ist meist erst so, wenn er abkühlt. Bei der Spülmaschine müssen drei
   von vieren dasselbe sagen, auf zehn Minuten genau. Ist es noch lange hin, reicht ein Achtel der Restzeit.
 - **Eine Spülmaschine entscheidet oft unterwegs,** je nach Schmutz, wie lange sie wäscht und wie oft sie spült. Dann steht das Ende erst fest, wenn sie zum letzten Mal heizt, bei
@@ -591,7 +592,9 @@ der Inhalt. Nur „Leuchten“ bekommt die ganze Breite.
   An der Art liegt es nicht immer. Eine Waschmaschine muss man eintragen, ein Zähler gehört ins Energie-Dashboard, und eine Lampe ist dort vielleicht nur deaktiviert.
 - **[Klingel und Kamera](einrichtung.md#klingel-und-kamera)** steht unter den vier Bereichen. Hier ordnen Erwachsene der Klingel einen Taster und auf Wunsch die Haustür zu,
   jeder Kamera einen Personensensor und jeder Paketablage einen Außenkontakt. Die Suche findet die Seite auch unter „Paket“. Wer welche Mitteilungen bekommt, steht im Konto.
-- **[Bildschirme](einrichtung.md#nur-für-einen-bildschirm-an-der-wand)** steht unter „Klingel und Kamera“. Hier wählst du die Sensoren fürs Auto
+- **[Maschinen](einrichtung.md#maschinen)** zeigt alle eingerichteten Maschinen. Hier fügst du eine hinzu, tauschst Sensoren aus oder entfernst die Maschine.
+  Im Raum führt „Sensoren zuordnen“ direkt zur Maschine. „Meine Mitteilungen“ öffnet die Auswahl im eigenen Konto.
+- **[Bildschirme](einrichtung.md#nur-für-einen-bildschirm-an-der-wand)** steht unter „Maschinen“. Hier wählst du die Sensoren fürs Auto
   und woran Hus erkennt, dass die Tonnen draußen stehen. „Unterwegs“ zeigt erst nach deiner Auswahl Personen an der Wand.
   In der runden Vorschau siehst du, wie sich Ausschnitt und Helligkeit ändern. Unter „Ortsnamen“ gibst du Zonen einen kurzen Namen.
 - **Sortieren** steht neben einer Etage oder einer Gerätegruppe, sobald es dort mehr als einen Eintrag gibt. Die Pfeile verschieben jeweils eine Zeile. Erst „Sichern“ übernimmt die Reihenfolge.

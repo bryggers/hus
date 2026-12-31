@@ -918,7 +918,13 @@ eine Zone selbst und keiner formatiert ohne sie, beides ginge am Mac in Berlin g
 
 ## Durchgänge (`lib/durchgang.ts`, `lib/server/durchgaenge.ts`)
 
-Ob Spülmaschine, Waschmaschine und Trockner laufen und bis wann, rechnet Hus aus der Leistung an ihrer Steckdose (`angaben.leistung`).
+Unter [Einstellungen › Maschinen](einrichtung.md#maschinen) wählt man Status, Leistung und Endzeit. Beim Wechsel der Hauptkennung zieht
+`lib/server/maschinen.ts` die persönlichen Mitteilungen und die Prüfungen in Abläufen in derselben Transaktion um.
+Bei Kaffeemaschinen und Pumpen bleibt der Schalter mit seiner Freigabe bestehen, auch wenn man die Zuordnung entfernt.
+
+Ob Spülmaschine, Waschmaschine und Trockner laufen, erkennt Hus an der Leistung ihrer Steckdose (`angaben.leistung`) oder am Status der Maschine.
+Eine Endzeit (`angaben.fertig_um`) nach dem Beginn des laufenden Durchgangs hat Vorrang vor der Schätzung. Auch wenn die Steckdose die Hauptkennung ist,
+zählt der Beginn des Durchgangs. Der Zeitpunkt der letzten Änderung der Leistung wäre dafür zu spät.
 
 - **Die letzten zehn Stunden** hält es im Speicher: nach jedem Verbinden aus dem Verlauf von Home Assistant, danach aus den Meldungen. Einmal in der Minute rechnet es daraus neu, und von
   vorn. Nur die Uhrzeit, die dasteht, merkt es sich. Nach einem Neustart spielt es dafür die letzten acht Minuten nach. Waren sich die Vorbilder

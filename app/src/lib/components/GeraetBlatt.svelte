@@ -16,6 +16,7 @@
 	import Schalter from './Schalter.svelte';
 	import Symbol from './Symbol.svelte';
 	import Symbolwahl from './Symbolwahl.svelte';
+	import { MASCHINEN, mit_schalter } from '#lib/maschinen';
 	import { geraetesymbole } from '#lib/geraetesymbole';
 	import { BEHAENGE } from '#lib/behang';
 	import { antrieb_stimmt, antrieb_text, antrieb_wert, antriebsart, antrieb_felder, TORKONTAKT, gewaehlter_behang, eintrag_art, tuer_wert, type EinstellungenDaten, type Eintrag } from '#lib/einstellungen';
@@ -302,6 +303,14 @@
 
 			{#if g.art === 'homepod' && sichtbar && raum}
 				<Musikplatz haus={live.haus} {raum} {platz} bind:radius setzen={(p) => { platz = p; versetzt = true; }} />
+			{/if}
+			{#if MASCHINEN.some((s) => s.sorte === symbol && (g.art === 'maschine' || (g.art === 'schalter' && mit_schalter(s.sorte))))}
+				<div class="blatt-karte">
+					<button type="button" class="blatt-zeile weiter" aria-disabled={sendet} onclick={() => void weiter_nach(`/einstellungen/maschinen?maschine=${encodeURIComponent(g.id)}`)}>
+						<span>Sensoren zuordnen</span>
+						<span class="winkel"><Symbol name="winkel-rechts" groesse="1em" /></span>
+					</button>
+				</div>
 			{/if}
 			{#if im_plan && sichtbar}
 				<div class="blatt-karte">

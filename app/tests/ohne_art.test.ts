@@ -88,7 +88,7 @@ it('und sagt, woran es liegt', () => {
 	expect([[mit('Fühler Bad', 'misst')], [mit('Fühler Bad', 'misst'), mit('Fühler Flur', 'misst')], [mit('Trockner', 'maschine')], [mit('Stromzähler', 'strom')], [mit('Tischlampe', 'aus')], [mit('Klingel', 'genutzt')]].map((l) => ohne_art_text(l).split('Home Assistant. ')[1])).toEqual([
 		'Hus nimmt davon nur Temperatur und Feuchte für seinen Raum.',
 		'Hus nimmt davon nur Temperatur und Feuchte für ihre Räume.',
-		'Trag die Maschine unter Konto mit „Maschine hinzufügen“ ein, dann zeigt Hus sie.',
+		'Trag die Maschine unter „Maschinen“ ein, dann zeigt Hus sie.',
 		'Hus zeigt davon nur, was dort im Energie-Dashboard steht.',
 		'Dort ist die Entität dazu deaktiviert, deshalb fehlt es hier.',
 		'Hus nimmt davon schon, was es braucht.'
@@ -97,5 +97,5 @@ it('und sagt, woran es liegt', () => {
 it('liegt es an Verschiedenem, steht beides da, und was Hus schon nimmt, nur für sich allein', () => {
 	const [soundbar, wasch, fuehler] = [{ name: 'Soundbar', worte: '', raum: null }, { name: 'Waschmaschine', worte: '', raum: null, weil: 'maschine' as const }, { name: 'Fühler Bad', worte: '', raum: null, weil: 'misst' as const }];
 	expect(ohne_art_text([fuehler, soundbar])).toBe('„Soundbar“ gibt es in Home Assistant. Diese Art Gerät zeigt Hus nicht.');
-	expect(ohne_art_text([soundbar, wasch])).toBe('„Soundbar“ gibt es in Home Assistant. Diese Art Gerät zeigt Hus nicht. „Waschmaschine“ gibt es in Home Assistant. Trag die Maschine unter Konto mit „Maschine hinzufügen“ ein, dann zeigt Hus sie.');
+	expect(ohne_art_text([soundbar, wasch])).toBe('„Soundbar“ gibt es in Home Assistant. Diese Art Gerät zeigt Hus nicht. „Waschmaschine“ gibt es in Home Assistant. Trag die Maschine unter „Maschinen“ ein, dann zeigt Hus sie.');
 });

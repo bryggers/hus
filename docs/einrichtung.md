@@ -9,6 +9,7 @@ das Dach darüber, solange dort nur ein Dachboden liegt. Mit mehreren Räumen od
 | | |
 |---|---|
 | [In der App](#in-der-app) | fast alles |
+| [Maschinen](#maschinen) | Geräte einrichten oder eine Messsteckdose austauschen |
 | [Türen zuordnen](#türen-zuordnen) | damit „Alles zu“ stimmt und kein Rollladen jemanden aussperrt |
 | [Als Datei](#als-datei) | für das, was es in der App nicht gibt, zum Aufheben und für ein anderes Hus |
 | [Räume](#raeume), [Geräte](#geraete), [Abläufe](#ablaeufe), [Einstellungen](#einstellungen) | was in der Datei stehen kann, mit allen [Symbolen](#symbole) |
@@ -70,8 +71,7 @@ Zeigst du dasselbe Skript als Knopf in einem Raum, gilt dort dasselbe, und Kinde
 **Tauschst du einen Türkontakt, ein Schloss oder ein Tor** und gibst dem neuen in Home Assistant den alten Namen, zählt es wieder für
 „Alles zu“, auch wenn das alte ausgeblendet oder eine Innentür war. Alles andere bleibt eingestellt.
 
-**Einstellungen › Konto › Maschine hinzufügen:** Waschmaschine, Trockner und Spülmaschine. Hus bietet an, was in Home Assistant dem Namen nach
-passt, eine Steckdose, die misst, oder die Maschine selbst.
+**Einstellungen › Maschinen.** Erwachsene richten die [Maschinen](#maschinen) für alle im Haus ein. Wer wann eine Mitteilung bekommt, wählt jede Person unter **Einstellungen › Konto**.
 
 **Was ein Schalter tut, weiß Hus nicht, und bei einem Skript sieht es nicht alles.** Öffnet eins davon eine Tür, such es
 in den Einstellungen und schalte „Nur mit Face ID“ ein. Dann geht es nur noch damit, auch in
@@ -89,6 +89,29 @@ sind gleich da. Eine Szene ohne Raum steht auf „Jetzt“, bis du sie ausblende
 „Bist du es?“ fragt Hus beim Einrichten, wenn danach etwas Neues ohne Face ID zu schalten
 wäre, ein Tor keins mehr bräuchte oder „Alles zu“ eine Tür nicht mehr sähe. Das gilt auch, wenn
 du die Türzuordnung änderst oder entfernst, die Warnfrist verlängerst oder die Warnung ausschaltest.
+
+## Maschinen
+
+Tippe unter **Einstellungen › Maschinen** auf **Maschine hinzufügen**. Wähle das Gerät, gib ihm einen Namen und wähle den Raum.
+„Automatisch“ übernimmt den Raum aus Home Assistant. Sieh dir die vorgeschlagenen Sensoren an, bevor du auf **Sichern** tippst.
+
+- **Waschmaschine, Trockner und Spülmaschine.** Wähle unter **Status** die Meldung der Maschine oder unter **Leistung** die Messsteckdose.
+  Bei beidem zählt der Stromverbrauch, solange die Steckdose Werte liefert. Fehlt der Status in der Auswahl, öffne die Seite noch einmal, während die Maschine läuft.
+  Kennt sie die Endzeit, wähle unter **Fertig um** den Sensor mit der Uhrzeit. Sonst kann Hus die Zeit [am Stromverbrauch schätzen](oberflaeche.md#bis-wann-eine-maschine-läuft).
+- **Backofen und Dampfgarer.** Wähle unter **Heizt** den Betriebszustand oder einen Sensor, der „an“ meldet, solange das Gerät heizt.
+- **Kaffeemaschine.** Soll Hus nur anzeigen, wann sie läuft, genügt ihr Status. Zum Schalten wähle den Schalter.
+  Meldet die Maschine etwa, dass sie entkalkt, wähle unter **Programm** den Text dafür.
+  Dazu kannst du die Endzeit und unter **Wartet auf** den nächsten Handgriff auswählen.
+- **Gartenpumpe.** Wähle den Schalter. Unter **Läuft** gehört der Sensor hin, der meldet, dass der Motor arbeitet. Dann kannst du die Leistung
+  anzeigen und dich nach 1 bis 48 Stunden ohne Pause warnen lassen. **Not-Aus** meldet, wenn die Pumpe sich selbst abschaltet.
+  Ist der Schalter unter **Saison** aus, blendet Hus die Pumpe aus.
+- **USV.** Wähle unter **Auf Akku** einen Sensor, der bei Stromausfall „an“ meldet. Dazu passen die Ladung in Prozent, die Restzeit in Minuten
+  und die Uhrzeit, zu der das angeschlossene Gerät herunterfährt.
+
+**Eine neue Messsteckdose** wählst du an der vorhandenen Maschine unter **Leistung**. So behalten alle ihre Mitteilungen und die Maschine bleibt in den Abläufen.
+Zum Entfernen tippe auf die Maschine und dann auf **Maschine entfernen**. Prüft ein Ablauf die Maschine, nimm sie zuerst aus dem Ablauf.
+Bei Kaffeemaschine und Pumpe löst **Zuordnung entfernen** die Verbindung zu den Sensoren. Der Schalter bleibt in Hus.
+Mit **Rückgängig** holst du den Eintrag zurück. In Home Assistant ändert sich dabei nichts.
 
 ## Türen zuordnen
 
@@ -165,13 +188,13 @@ für zu. Eine Bedingung direkt vor `lock.lock` verhindert das.
 | Mähroboter | von selbst, nur zum Ansehen |
 | Schalter, Steckdosen, Ventilatoren, Luftbefeuchter | wenn du sie einblendest: an und aus |
 | Kameras, Skripte, Kalender | wenn du sie einblendest |
-| Waschmaschine, Trockner, Spülmaschine | mit „Maschine hinzufügen“ unter Einstellungen › Konto |
+| Waschmaschine, Trockner, Spülmaschine | unter [Einstellungen › Maschinen](#maschinen) |
 | Temperatur und Luftfeuchte | je Raum ein Wert |
 | Wetter | von selbst aus dem Wetterdienst, an der Wand und als Sonne im Grundriss |
 | Strom, Sonne, Speicher | aus dem Energie-Dashboard, unter „Energie“ |
 | Klingel, Personensensor der Kamera, Paketablage | unter [Einstellungen › Klingel und Kamera](#klingel-und-kamera) |
 | Tank oder Akku, Müllabfuhr und wer unterwegs ist | unter [Einstellungen › Bildschirme](#nur-für-einen-bildschirm-an-der-wand) |
-| USV, Backofen und andere Maschinen | nur über die [Datei](#als-datei) |
+| Backofen, Dampfgarer, Kaffeemaschine, Gartenpumpe und USV | unter [Einstellungen › Maschinen](#maschinen) |
 | Lautsprecher, Bewegungsmelder, andere Taster, Luftqualität und alles andere | nein |
 
 **Eine Lampe an Zwischenstecker oder Relais** ist in Home Assistant ein Schalter. Dann fehlt sie im Grundriss, in der Zahl der Lichter und bei „Alle aus“,
@@ -332,7 +355,7 @@ Schlüssel ist die Entity.
 | `angaben.laeuft`, `angaben.leistung`, `angaben.stoerung` | bei einem Schalter, an dem eine Maschine hängt: woran man sieht, ob sie arbeitet (`binary_sensor.…`), was sie zieht (in W, kW oder MW) und ob sie sich selbst abgeschaltet hat. Mit `stoerung` kommt dann auch eine Mitteilung: „Gartenpumpe: Not-Aus“ |
 | `angaben.heizt`, `angaben.heizt_ab` | bei einem Thermostat (`climate.…`): woran Hus merkt, dass es heizt, wenn das Thermostat es nicht sagt. Ein Sensor (`binary_sensor.…`), der `on` ist, oder zusammen mit `heizt_ab` (Watt, 1 bis 10000) die Leistung am Stecker. Hus rechnet kW und MW in Watt um. Fehlt die Einheit, nimmt Hus Watt an. Dann kommt eine Mitteilung beim Anlaufen und beim Ende, und unter „Jetzt“ steht es, solange es läuft. Mit `ort` („im Büro“) heißt sie „Heizung im Büro ist an“ |
 | `angaben.dauerlauf` | dazu: Nach so vielen vollen Stunden ohne Pause (1 bis 48) läuft sie zu lange. Dann kommt eine Mitteilung, und auf „Jetzt“ steht „Ausschalten“ daneben. Braucht `laeuft` |
-| `angaben.leistung` | bei Spülmaschine, Waschmaschine und Trockner (`art: maschine`, `symbol` `spuelmaschine`, `waschmaschine` oder `trockner`): was die Steckdose misst, in W, kW oder MW. Daran sieht Hus, ob sie laufen und [bis wann](oberflaeche.md#bis-wann-eine-maschine-läuft), und nicht mehr an der Entity selbst |
+| `angaben.leistung` | bei Spülmaschine, Waschmaschine und Trockner (`art: maschine`, `symbol` `spuelmaschine`, `waschmaschine` oder `trockner`): was die Steckdose misst, in W, kW oder MW. Daran sieht Hus, ob sie laufen und [bis wann](oberflaeche.md#bis-wann-eine-maschine-läuft), solange die Steckdose Werte liefert |
 | `angaben.fertig_um` | bei denselben drei: ein Sensor mit dem Zeitpunkt, zu dem sie fertig ist (`device_class: timestamp`), wenn sie es selbst weiß |
 | `angaben.programm`, `angaben.fertig_um`, `angaben.wartet` | bei einem Schalter, an dem eine Maschine hängt, die sich ab und zu selbst pflegt, etwa eine Kaffeemaschine: das Programm als Tätigkeit („entkalkt“), wann es fertig ist (`device_class: timestamp`) und auf welchen Handgriff sie wartet („Wassertank füllen“). Läuft keins, melden alle drei `unknown`. An der Wand steht das Programm [in der Mitte](oberflaeche.md#an-der-wand) |
 | `angaben.fertig_um`, `angaben.zuletzt`, `angaben.liter`, `angaben.stoerung` | bei einem Ventil: Sensoren dafür, wann es wieder zugeht, wann es zuletzt lief und wie viele Liter dabei flossen, und ein `binary_sensor`, der „an“ meldet, wenn etwas nicht stimmt |
@@ -428,13 +451,13 @@ Assistant, im Winter verschwindet sie damit von selbst:
 
 #### Weitere Beispiele
 
-**Eine Waschmaschine** trägst du in der App ein: Einstellungen › Konto › Maschine hinzufügen. Misst ihre Steckdose, steht danach das hier in der Datei:
+**Eine Waschmaschine** trägst du in der App ein: Einstellungen › Maschinen › Maschine hinzufügen. Misst ihre Steckdose, steht danach das hier in der Datei:
 
 ```json
 { "geraete": { "sensor.waschmaschine_leistung": { "sichtbar": true, "art": "maschine", "symbol": "waschmaschine", "name": "Waschmaschine", "angaben": { "leistung": "sensor.waschmaschine_leistung" } } } }
 ```
 
-Von Hand darf davor auch eine andere Entity stehen, die ungefähr sagt, ob sie läuft, etwa `binary_sensor.waschmaschine`. Sie gilt nur, wenn sich die Steckdose nicht meldet.
+Wählst du dazu einen **Status**, steht davor die Entity, die meldet, ob die Maschine läuft, etwa `binary_sensor.waschmaschine`. Sie gilt nur, wenn sich die Steckdose nicht meldet.
 
 **Ohne Messung** geht es auch, wenn die Maschine selbst sagt, was sie tut, etwa über Home Connect, Miele, SmartThings, LG, Whirlpool oder Electrolux. Dann ist die Entity ihr Betriebszustand („run“, „finished“).
 Kennt Hus ein Wort nicht, steht es so da, statt „aus“. Ein eigener Sensor, der nur an und aus kennt, genügt ebenso, sie ist dann drei Minuten nach „aus“ fertig. Die Mitteilung kommt auch so. Kennt sie die Endzeit, steht die an der Wand:
@@ -443,7 +466,7 @@ Kennt Hus ein Wort nicht, steht es so da, statt „aus“. Ein eigener Sensor, d
 { "geraete": { "sensor.waschmaschine_operation_state": { "sichtbar": true, "art": "maschine", "symbol": "waschmaschine", "name": "Waschmaschine", "angaben": { "fertig_um": "sensor.waschmaschine_program_finish_time" } } } }
 ```
 
-Hängt sie an einer Steckdose, die misst, braucht Hus für eine Uhrzeit mindestens fünf frühere Durchgänge. Mit `VM_URL` ([installation.md](installation.md)) liest es sie aus den letzten 200 Tagen, sonst aus den zehn, die Home
+Für eine Schätzung aus dem Stromverbrauch braucht Hus mindestens fünf frühere Durchgänge. Mit `VM_URL` ([installation.md](installation.md)) liest es sie aus den letzten 200 Tagen, sonst aus den zehn, die Home
 Assistant aufhebt, und lernt ab da dazu, bis es neu startet.
 
 Die [Hus-Integration für Home Assistant](https://github.com/bryggers/hus-homeassistant) legt für jede dieser Maschinen einen Sensor an, etwa „Waschmaschine fertig um“.

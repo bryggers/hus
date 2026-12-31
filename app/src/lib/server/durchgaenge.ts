@@ -12,7 +12,7 @@ import { uhrzeit } from '#lib/zeit';
 import { mit_zugang } from './abruf';
 import type { Leitung } from './ha/leitung';
 import { messwerte } from './ha/messwerte';
-import { schweigt, type Def, type HaZustand } from './ha/modell';
+import { maschinenende, schweigt, type Def, type HaZustand } from './ha/modell';
 import { grund } from './log';
 
 /** So weit sieht Hus zurück, um zu wissen, was gerade läuft: länger als jedes Programm mit dem davor. */
@@ -72,10 +72,14 @@ export function verlauf_aus_strom({ entity, sorte }: { entity: string; sorte: So
 /** Sagt der Strom, ob sie läuft, oder doch nur die Entity in Home Assistant? */
 export const aus_dem_strom = (id: string, z: HaZustand | undefined): boolean => !!maschinen.get(id)?.stand && !schweigt(z);
 
-export function ergaenzen(g: Geraet, z: HaZustand | undefined): Geraet {
+export function ergaenzen(g: Geraet, z: HaZustand | undefined, ende?: HaZustand): Geraet {
 	const m = maschinen.get(g.id);
 	if (!m?.stand || schweigt(z)) return g;
-	return m.stand.laeuft ? { ...g, weg: false, an: true, seit: m.stand.seit, ...(g.fertig_um ? {} : m.steht?.bis ? { fertig_um: m.steht.bis } : m.steht?.etwa ? { fertig_etwa: m.steht.etwa } : {}) } : { ...g, weg: false, an: false, seit: m.stand.seit ?? g.seit, ...(m.fertig && { fertig: m.fertig }) };
+	const { fertig_um: direkt, ...basis } = g;
+	if (!m.stand.laeuft) return { ...basis, weg: false, an: false, seit: m.stand.seit ?? g.seit, ...(m.fertig && { fertig: m.fertig }) };
+	const { seit } = m.stand;
+	const bis = (ende ? maschinenende(seit, ende.state) : direkt) ?? m.steht?.bis;
+	return { ...basis, weg: false, an: true, seit, ...(bis != null ? { fertig_um: bis } : m.steht?.etwa ? { fertig_etwa: m.steht.etwa } : {}) };
 }
 
 /** Die Steckdose hat etwas gemeldet, oder dass sie nichts mehr weiß. */

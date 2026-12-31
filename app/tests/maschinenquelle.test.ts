@@ -5,7 +5,7 @@ import { fuer_sorte, quellen_suchen, sorte_von } from '#lib/maschinenquelle';
 import { konfig_bilden, konfig_setzen } from '#lib/server/anmeldung_konfig';
 import { sitzung_anlegen } from '#lib/server/auth';
 import { db } from '#lib/server/db';
-import { geraet, zugang } from '#lib/server/db/schema';
+import { ablauf, fertigMeldung, geraet, zugang } from '#lib/server/db/schema';
 import { einrichtung_ausgeben, einrichtung_laden } from '#lib/server/einrichtung';
 import { haus, haus_beenden, meldende_maschinen, neu_bauen, neu_einlesen, verbinden } from '#lib/server/haus';
 import { schritte_offen } from '#lib/server/schritte';
@@ -72,9 +72,23 @@ describe('In der App', () => {
 	let s: Spielhaus;
 	let anna: Record<string, string>;
 	let ida: Record<string, string>;
+	let ben: Record<string, string>;
+	let alt: Record<string, string>;
+	let anna_id: string;
+	let zweite_person: Awaited<ReturnType<typeof person>>;
+	const tausch = 'sensor.neue_dose';
+	const ende = 'sensor.endzeit';
+	const laeuft = 'binary_sensor.motor';
+	const pumpe = 'switch.gartenpumpe';
+	const kaffee = 'switch.kaffeemaschine';
+	const bisher = async (id: string) => {
+		const m = (await quellen()).daten.maschinen.find((m: { id: string }) => m.id === id);
+		return { ursprung: id, vorher: m.vorher, sorte: m.sorte, name: m.name, raum: m.raum ?? '' };
+	};
 	const DOSE = 'sensor.dose_waschkeller';
-	const hinzufuegen = (felder: Record<string, string>, cookies = anna) => rufen('POST', '/einstellungen/geraete', { aktion: 'maschine', felder, cookies });
-	const quellen = async (cookies = anna) => rufen('GET', '/einstellungen/maschinen', { cookies });
+	const sichern = (felder: Record<string, string>, cookies = anna) => rufen('POST', '/einstellungen/maschinen', { aktion: 'sichern', felder, cookies });
+	const hinzufuegen = (felder: Record<string, string>, cookies = anna) => sichern({ ...felder, leistung: felder.id === DOSE || felder.id.startsWith('sensor.leiste_') ? felder.id : '' }, cookies);
+	const quellen = async (cookies = anna) => rufen('GET', '/einstellungen/maschinen', { cookies, daten: 'seite' });
 	gestellte_zeit();
 	beforeAll(async () => {
 		for (const art of ['log', 'warn', 'error'] as const) vi.spyOn(console, art).mockImplementation(() => {});
@@ -82,10 +96,27 @@ describe('In der App', () => {
 		await leeren();
 		s = await spielhaus({ tempo: 0.02 });
 		s.dazu(DOSE, '3.1', { friendly_name: 'Washer plug power', unit_of_measurement: 'W', device_class: 'power' }, 'bad');
+		s.dazu(tausch, '0', { friendly_name: 'Neue Dose', unit_of_measurement: 'kW' }, 'hwr');
+		s.dazu(ende, 'unknown', { device_class: 'timestamp' });
+		s.dazu(laeuft, 'on', { device_class: 'running' }, 'garten');
+		s.dazu(pumpe, 'on', { friendly_name: 'Pumpe' }, 'garten');
+		s.dazu('binary_sensor.hitze', 'on', { device_class: 'heat' }, 'kueche');
+		s.dazu('binary_sensor.not_aus', 'off', { device_class: 'problem' });
+		s.dazu('input_boolean.sommer', 'on', {});
+		s.dazu('binary_sensor.akku', 'on', {});
+		s.dazu('sensor.ladung', '86', { unit_of_measurement: '%' });
+		s.dazu('sensor.rest', '43', { unit_of_measurement: 'min' });
+		s.dazu('sensor.programm', 'entkalkt', {});
+		s.dazu('sensor.wartet', 'Wassertank füllen', {});
+		s.dazu('binary_sensor.tuer', 'on', { device_class: 'door' }, 'bad');
 		await db.insert(zugang).values({ dienst: 'home_assistant', url: s.url, schluessel: TOKEN });
 		await verbinden();
 		await bis(() => haus().leitung === 'ja');
-		anna = { hus_sitzung: (await sitzung_anlegen((await person('Anna')).id)).id };
+		anna_id = (await person('Anna', { passwortHash: 'hier nicht gebraucht' })).id;
+		anna = { hus_sitzung: (await sitzung_anlegen(anna_id)).id };
+		alt = { hus_sitzung: (await sitzung_anlegen(anna_id, null, null)).id };
+		zweite_person = await person('Ben');
+		ben = { hus_sitzung: (await sitzung_anlegen(zweite_person.id)).id };
 		ida = { hus_sitzung: (await sitzung_anlegen((await person('Ida', { rolle: 'kind' })).id)).id };
 	});
 	afterAll(async () => {
@@ -96,9 +127,14 @@ describe('In der App', () => {
 	});
 	beforeEach(async () => {
 		await db.delete(geraet);
+		await db.delete(ablauf);
+		await db.delete(fertigMeldung);
 		await neu_bauen();
 	});
-	const angeboten = async () => ((await quellen()).daten.quellen as { id: string }[]).map((q) => q.id);
+	const angeboten = async () => {
+		const { status, leistung } = (await quellen()).daten.wahl;
+		return [...status, ...leistung].filter((q) => !q.fuer).map((q) => q.id);
+	};
 	it('steht zur Auswahl, und danach meldet sie sich', async () => {
 		expect(await angeboten()).toContain(DOSE);
 		expect(meldende_maschinen()).toEqual([]);
@@ -126,6 +162,33 @@ describe('In der App', () => {
 		expect(await angeboten()).toContain('sensor.trockner_zustand');
 		expect((await hinzufuegen({ id: 'sensor.trockner_zustand', sorte: 'trockner', name: '', raum: '' })).status).toBe(200);
 	});
+	it('erkennt einen eingetragenen Status auch in Ruhe', async () => {
+		const id = 'sensor.trockner_betrieb';
+		s.dazu(id, 'running', { friendly_name: 'Trockner Betrieb' }, 'hwr');
+		await neu_einlesen();
+		expect((await sichern({ id, sorte: 'trockner' })).status).toBe(200);
+		s.setzen(id, 'idle');
+		const w = (await quellen()).daten.wahl;
+		expect(w.status).toContainEqual(expect.objectContaining({ id, fuer: id }));
+	});
+	it('bietet die Endzeit aus der Hus-Integration nicht wieder als Quelle an', async () => {
+		s.dazu('sensor.hus_fertig', 'unknown', { device_class: 'timestamp' }, 'hwr', 'hus');
+		await neu_einlesen();
+		const w = (await quellen()).daten.wahl;
+		expect(w.zeit).not.toContainEqual(expect.objectContaining({ id: 'sensor.hus_fertig' }));
+		expect((await sichern({ id: laeuft, sorte: 'trockner', fertig_um: 'sensor.hus_fertig' })).status).toBe(400);
+	});
+	it('behält nach dem Import fehlende Sensoren bis zum Austausch und zeigt dabei keine privaten Angaben', async () => {
+		const id = 'binary_sensor.alte_maschine';
+		const a = { leistung: 'sensor.dose_alt', fertig_um: 'sensor.alte_zeit', pflege: 71 };
+		await einrichtung_laden(JSON.stringify({ geraete: { [id]: { sichtbar: true, art: 'maschine', symbol: 'trockner', angaben: a } } }));
+		const w = await bisher(id);
+		expect((await quellen()).daten.maschinen[0]).not.toHaveProperty('angaben');
+		expect((await sichern({ ...w, id, name: 'Unten', leistung: a.leistung, fertig_um: a.fertig_um })).status).toBe(200);
+		expect((await einrichtung_ausgeben()).geraete[id].angaben).toEqual(a);
+		expect((await sichern({ ...await bisher(id), id: DOSE, leistung: DOSE, fertig_um: ende })).status).toBe(200);
+		expect((await einrichtung_ausgeben()).geraete[DOSE].angaben).toEqual({ leistung: DOSE, fertig_um: ende, pflege: 71 });
+	});
 	it('die gesicherte Datei nimmt sie wieder an', async () => {
 		await hinzufuegen({ id: DOSE, sorte: 'trockner', name: 'Trockner unten', raum: '' });
 		const datei = await einrichtung_ausgeben();
@@ -135,7 +198,7 @@ describe('In der App', () => {
 		expect(meldende_maschinen().map((m) => m.name)).toEqual(['Trockner unten']);
 	});
 	it('„Erste Schritte“ bietet es an, solange es keine gibt', async () => {
-		const ich = await person('Ben');
+		const ich = zweite_person;
 		const offen = async () => (await schritte_offen(ich, {}))?.find((x) => x.art === 'maschinen');
 		expect(await offen()).toMatchObject({ sorten: expect.arrayContaining(['waschmaschine']) });
 		await hinzufuegen({ id: DOSE, sorte: 'waschmaschine', name: '', raum: '' });
@@ -148,7 +211,89 @@ describe('In der App', () => {
 			[{ id: DOSE, sorte: 'trockner', name: '', raum: 'mond' }, 'Diesen Bereich']
 		] as const) expect((await hinzufuegen(felder)).daten.fehler).toContain(text);
 		expect((await hinzufuegen({ id: DOSE, sorte: 'trockner', name: '', raum: '' }, ida)).daten.fehler).toBe('Das dürfen nur die Erwachsenen.');
-		expect((await quellen(ida)).status).toBe(403);
+		expect((await quellen(ida)).status).toBe(303);
 		expect(meldende_maschinen()).toEqual([]);
+	});
+	it('wechselt die Steckdose samt Ablauf und persönlichen Mitteilungen, ohne andere Angaben zu verlieren', async () => {
+		const a = { leistung: DOSE, pflege: 17, lang: 'Wäsche im Bad', leise: true };
+		await db.insert(geraet).values({ id: DOSE, name: 'Wäsche', symbol: 'waschmaschine', art: 'maschine', sichtbar: true, rang: 32, raum: 'bad', angaben: a });
+		await db.insert(fertigMeldung).values({ benutzerId: anna_id, geraetId: DOSE, an: false });
+		await db.insert(ablauf).values({ id: 'abend', name: 'Abends', titel: 'Abends', entity: 'script.abend', pruefungen: [{ soll: 'aus', text: 'Wäsche', ids: [DOSE] }] });
+		await neu_bauen();
+		const w = await bisher(DOSE);
+		expect((await sichern({ ...w, entfernen: 'ja' })).daten.fehler).toContain('Abends');
+		expect((await sichern({ ...w, id: tausch, leistung: tausch, fertig_um: ende })).status).toBe(200);
+		expect(await db.select().from(geraet)).toMatchObject([{ id: tausch, name: 'Wäsche', rang: 32, raum: 'bad', angaben: { ...a, leistung: tausch, fertig_um: ende } }]);
+		expect(await db.select().from(fertigMeldung)).toMatchObject([{ benutzerId: anna_id, geraetId: tausch, an: false }]);
+		expect((await db.select().from(ablauf))[0].pruefungen[0].ids).toEqual([tausch]);
+		expect((await sichern({ ...w, id: DOSE, leistung: DOSE })).status).toBe(400);
+	});
+	it('nutzt Status, Messsteckdose und Endzeit zusammen und lässt Angaben wieder weg', async () => {
+		const id = 'binary_sensor.waschmaschine';
+		expect((await sichern({ id, sorte: 'waschmaschine', leistung: DOSE, fertig_um: ende })).status).toBe(200);
+		expect((await einrichtung_ausgeben()).geraete[id].angaben).toEqual({ leistung: DOSE, fertig_um: ende });
+		expect((await sichern({ id: DOSE, sorte: 'trockner', leistung: DOSE })).status).toBe(400);
+		const stand = await bisher(id);
+		expect((await sichern({ ...stand, id, name: 'Wäsche' })).status).toBe(200);
+		expect((await sichern({ ...stand, id, name: 'Veraltet' })).status).toBe(400);
+		expect((await db.select().from(geraet))[0]).toMatchObject({ name: 'Wäsche', angaben: null });
+		expect(await angeboten()).toContain(DOSE);
+	});
+	it('nur wer entfernt hat, kann die Maschine samt Mitteilungen zurückholen, solange der Sensor frei ist', async () => {
+		await hinzufuegen({ id: DOSE, sorte: 'trockner' });
+		await db.insert(fertigMeldung).values({ benutzerId: anna_id, geraetId: DOSE, an: false });
+		const weg = async () => (await sichern({ ...await bisher(DOSE), entfernen: 'ja' })).daten.nr;
+		const nr = await weg();
+		expect(meldende_maschinen()).toHaveLength(0);
+		expect((await sichern({ zurueck: nr }, ben)).status).toBe(400);
+		expect((await sichern({ zurueck: nr })).status).toBe(200);
+		expect(await db.select().from(fertigMeldung)).toMatchObject([{ geraetId: DOSE, an: false }]);
+		const zweites = await weg();
+		await sichern({ id: laeuft, sorte: 'waschmaschine', leistung: DOSE });
+		expect((await sichern({ zurueck: zweites })).status).toBe(400);
+	});
+	it('zeigt Backofen und Dampfgarer beim Heizen und die USV im Akkubetrieb', async () => {
+		for (const [sorte, id, name] of [['backofen', laeuft, 'Backofen'], ['dampfgarer', 'binary_sensor.hitze', 'Dampfgarer']]) {
+			expect((await sichern({ sorte, id })).status).toBe(200);
+			expect(haus().geraete[id]).toMatchObject({ name, symbol: 'backofen', an: true });
+		}
+		const id = 'binary_sensor.akku';
+		expect((await sichern({ sorte: 'usv', id, ladung: 'sensor.ladung', rest: 'sensor.rest', aus_um: ende })).status).toBe(200);
+		expect(haus().geraete[id]).toMatchObject({ name: 'USV', an: true, ladung: 86, rest: 43 });
+		expect(meldende_maschinen()).toHaveLength(0);
+	});
+	it('fragt vor dem Einblenden der Pumpe und lässt beim Entfernen den Schalter mit seinem Schutz stehen', async () => {
+		await db.insert(geraet).values({ id: pumpe, sichtbar: false, angaben: { freigabe: true } });
+		await neu_bauen();
+		const daten = { sorte: 'pumpe', id: pumpe, laeuft, leistung: DOSE, stoerung: 'binary_sensor.not_aus', dauerlauf: '3', nur_wenn: 'input_boolean.sommer' };
+		expect((await sichern(daten, alt)).daten.frage).toEqual({ art: 'passwort' });
+		expect((await sichern(daten)).status).toBe(200);
+		expect(haus().geraete[pumpe]).toMatchObject({ art: 'schalter', symbol: 'pumpe', laeuft: true, freigabe: true, dauerlauf: expect.any(Number) });
+		const weg = await sichern({ ...await bisher(pumpe), entfernen: 'ja' });
+		expect((await db.select().from(geraet))[0]).toMatchObject({ sichtbar: true, symbol: null, angaben: { freigabe: true } });
+		expect(haus().geraete[pumpe].laeuft).toBeUndefined();
+		expect((await sichern({ zurueck: weg.daten.nr })).status).toBe(200);
+		expect(haus().geraete[pumpe]).toMatchObject({ laeuft: true, freigabe: true });
+	});
+	it('kann eine Kaffeemaschine auch ohne Schalter anzeigen', async () => {
+		expect((await sichern({ id: laeuft, sorte: 'kaffee' })).status).toBe(200);
+		expect(haus().geraete[laeuft]).toMatchObject({ art: 'maschine', symbol: 'kaffee', an: true });
+		expect((await sichern({ ...await bisher(laeuft), id: kaffee })).status).toBe(400);
+	});
+	it('zeigt das Pflegeprogramm der Kaffeemaschine mit dem nächsten Handgriff, auch nach erneutem Einlesen', async () => {
+		const feld = { id: kaffee, sorte: 'kaffee', programm: 'sensor.programm', wartet: 'sensor.wartet', fertig_um: ende };
+		expect((await sichern(feld)).status).toBe(200);
+		const datei = await einrichtung_ausgeben();
+		await einrichtung_laden(JSON.stringify(datei));
+		expect(haus().geraete[kaffee]).toMatchObject({ symbol: 'kaffee', programm: { text: 'entkalkt' }, wartet: { text: 'Wassertank füllen' } });
+	});
+	it('lehnt unpassende Sensoren, Türkontakte, halbe Angaben und unbrauchbare Warnzeiten ab', async () => {
+		for (const w of [
+			{ id: 'binary_sensor.tuer', sorte: 'backofen' }, { id: pumpe, sorte: 'waschmaschine' }, { id: DOSE, sorte: 'usv' },
+			{ id: laeuft, sorte: 'trockner', leistung: 'sensor.ladung' }, { id: laeuft, sorte: 'trockner', fertig_um: DOSE },
+			{ id: laeuft, sorte: 'usv', rest: 'sensor.ladung' }, { id: kaffee, sorte: 'kaffee', wartet: 'sensor.wartet' },
+			{ id: pumpe, sorte: 'pumpe', dauerlauf: '3' }, ...['0', '49', '1.5'].map((dauerlauf) => ({ id: pumpe, sorte: 'pumpe', laeuft, dauerlauf }))
+		]) expect((await sichern(w as Record<string, string>)).status, JSON.stringify(w)).toBe(400);
+		expect(await db.select().from(geraet)).toHaveLength(0);
 	});
 });

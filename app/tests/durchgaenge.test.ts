@@ -12,7 +12,7 @@ import { aenderung_fuer_die_wand, fuer_die_wand } from '#lib/server/fuer_die_wan
 import { einrichtung_laden } from '#lib/server/einrichtung';
 import type { Leitung } from '#lib/server/ha/leitung';
 import { bauplan, zuhoeren, type Def, type HaZustand, type Register } from '#lib/server/ha/modell';
-import { def_von, haus, haus_beenden, maschinen_pruefen, verbinden } from '#lib/server/haus';
+import { def_von, haus, haus_beenden, maschinen_pruefen, neu_einlesen, verbinden } from '#lib/server/haus';
 import { rueckblick } from '#lib/server/rueckblick';
 import { was_war } from '#lib/server/was_war';
 import { tag_schluessel } from '#lib/zeit';
@@ -47,7 +47,7 @@ const einrichten = async (l: Leitung, defs: Def[]) => {
 	maschinen_einrichten(defs);
 	await maschinen_lesen(l, JETZT);
 };
-const so = (werte: object = {}) => ergaenzen(g(WM, 'maschine', { symbol: 'waschmaschine', an: true, seit: 5, ...werte }), z('1.6', JETZT));
+const so = (werte: object = {}, ende?: HaZustand) => ergaenzen(g(WM, 'maschine', { symbol: 'waschmaschine', an: true, seit: 5, ...werte }), z('1.6', JETZT), ende);
 const spielen = (von: number, ende: number) => { for (let t = von; t <= ende; t += 60) rechnen(t); };
 
 beforeAll(() => { for (const m of ['log', 'warn'] as const) vi.spyOn(console, m).mockImplementation(() => {}); });
@@ -66,6 +66,14 @@ describe('Aus den Meldungen der Steckdose', () => {
 		expect(so()).toMatchObject({ an: false, seit: JETZT - 3600 });
 		expect(so().fertig, 'nach dem Start keine alte Wäsche melden').toBeUndefined();
 		expect(rechnen(JETZT + 60), 'gemeldet wird nur, was sich ändert').toEqual([]);
+	});
+	it('ruht sie laut Strom, zeigt Hus keine Endzeit', async () => {
+		await einrichten(leitung(waesche(150)), [maschine()]);
+		rechnen(JETZT);
+		const ende = JETZT + 1200;
+		const ruhig = so({ fertig_um: ende }, z(new Date(ende * 1000).toISOString()));
+		expect(ruhig.an).toBe(false);
+		expect(ruhig).not.toHaveProperty('fertig_um');
 	});
 	it('die Wand erfährt den Schluss erst nach drei stillen Minuten, auch beim Neuladen', async () => {
 		await einrichten(leitung(waesche(90)), [maschine()]);
@@ -174,6 +182,17 @@ describe('Bis wann, aus früheren Durchgängen', () => {
 		await vorbilder_lesen(l, JETZT);
 		expect(rechnen(JETZT)).toEqual([WM]);
 		expect(so()).toMatchObject({ an: true, fertig_um: JETZT + 50 * 60 });
+	});
+	it('die eigene Endzeit gilt vor der Schätzung, wenn sie zum laufenden Durchgang passt', async () => {
+		const l = leitung([...TAGE, ...waesche(40)]);
+		await einrichten(l, [maschine()]);
+		await vorbilder_lesen(l, JETZT);
+		rechnen(JETZT);
+		const ende = (um: number) => z(new Date(um * 1000).toISOString());
+		expect(so({ an: false }, ende(JETZT + 1210))).toMatchObject({ an: true, fertig_um: JETZT + 1200 });
+		for (const wert of [undefined, z('unavailable'), ende(JETZT - 2500)]) {
+			expect(so({ an: false }, wert)).toMatchObject({ an: true, fertig_um: JETZT + 50 * 60 });
+		}
 	});
 	it('aus jedem, der zu Ende geht, lernt es dazu', async () => {
 		const l = leitung([...TAGE.filter(([t]) => t > JETZT - 4.5 * 86_400), ...waesche(40)]);
@@ -356,17 +375,25 @@ describe('Eintragen', () => {
 });
 
 describe('Im ganzen Haus', () => {
+	const LEISTUNG = 'sensor.zweite_waschmaschine_leistung';
+	const ENDE = 'sensor.zweite_waschmaschine_endzeit';
 	let s: Spielhaus;
 	gestellte_zeit();
 	beforeAll(async () => {
 		await leeren();
 		s = await spielhaus({ zeit: 'tag', erlebt: true });
 		await db.insert(zugang).values({ dienst: 'home_assistant', url: s.url, schluessel: TOKEN });
-		await db.insert(geraet).values({ id: WM, art: 'maschine', symbol: 'waschmaschine', angaben: { leistung: STROM } });
+		await db.insert(geraet).values([
+			{ id: WM, art: 'maschine', symbol: 'waschmaschine', angaben: { leistung: STROM } },
+			{ id: LEISTUNG, art: 'maschine', symbol: 'waschmaschine', angaben: { leistung: LEISTUNG, fertig_um: ENDE } }
+		]);
 		const jetzt = Math.floor(Date.now() / 1000);
 		// Home Assistant sagt seit zweieinhalb Stunden „läuft“, der Strom war nach neunzig Minuten weg.
 		s.erlebt(WM, [[20 * 3600, 'off'], [150 * 60, 'on']]);
 		s.erlebt(STROM, [[20 * 3600, '1.6'], ...waesche(150, jetzt).map(([t, w]): [number, string] => [jetzt - t, w.toFixed(1)])]);
+		s.dazu(LEISTUNG, '110', { unit_of_measurement: 'W' }, 'hwr');
+		s.dazu(ENDE, 'unknown', { device_class: 'timestamp' }, 'hwr');
+		s.erlebt(LEISTUNG, waesche(40, jetzt).filter(([t]) => t <= jetzt).map(([t, w]) => [jetzt - t, String(w)]));
 		await verbinden();
 		await bis(() => haus().leitung === 'ja' && !haus().geraete[WM].an);
 	});
@@ -391,5 +418,16 @@ describe('Im ganzen Haus', () => {
 		const film = await rueckblick(tag_schluessel(new Date()), jetzt);
 		expect(stand_um(film.geraete[WM], jetzt)).toMatchObject({ an: false });
 		if (film.von < jetzt - 100 * 60) expect(stand_um(film.geraete[WM], jetzt - 100 * 60)).toMatchObject({ an: true });
+	});
+	it('eine Maschine am Leistungssensor zeigt ihre eigene Endzeit', async () => {
+		const da = () => haus().geraete[LEISTUNG];
+		await neu_einlesen();
+		await maschinen_pruefen();
+		expect(da()).toMatchObject({ an: true });
+		const gemeldet = Math.floor(Date.now() / 1000) + 1210;
+		const erwartet = Math.round(gemeldet / 300) * 300;
+		s.setzen(ENDE, new Date(gemeldet * 1000).toISOString());
+		await bis(() => da().fertig_um === erwartet, 1500);
+		expect(da()).toMatchObject({ an: true, fertig_um: erwartet });
 	});
 });

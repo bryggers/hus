@@ -58,7 +58,7 @@ export function in_worten(s: Schritt, passkey_wort: string): { titel: string; ne
 		case 'https':
 			return { titel: 'Hus über https öffnen', neben: 'Ohne gehen Schloss und Tor nicht auf, und Mitteilungen gibt es auch keine', href: '/einstellungen/konto', symbol: 'schloss' };
 		case 'maschinen':
-			return { titel: `${s.stumm ? 'Sehen' : 'Bescheid'}, wenn ${s.sorten.every((x) => x === 'spuelmaschine') ? 'das Geschirr' : 'die Wäsche'} fertig ist`, neben: `Hus kann ${und(SORTEN.filter((x) => s.sorten.includes(x.sorte)).map((x) => x.name))} erkennen`, href: '/einstellungen/konto?maschine', symbol: s.sorten[0] };
+			return { titel: `${s.stumm ? 'Sehen' : 'Bescheid'}, wenn ${s.sorten.every((x) => x === 'spuelmaschine') ? 'das Geschirr' : 'die Wäsche'} fertig ist`, neben: `Hus kann ${und(SORTEN.filter((x) => s.sorten.includes(x.sorte)).map((x) => x.name))} erkennen`, href: '/einstellungen/maschinen?neu', symbol: s.sorten[0] };
 		case 'einladen':
 			return { titel: 'Jemanden einladen', neben: s.einlass ?? 'Kinder bekommen ein Konto, das keine Tür öffnet', href: '/einstellungen/personen#einladen', symbol: 'personen' };
 	}
