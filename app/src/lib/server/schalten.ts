@@ -6,6 +6,7 @@
  * bevor er hinausgeht, zählt noch einmal alles, was inzwischen geschah (`ausfuehren`).
  */
 import { SCHALTEN } from '$app/env/private';
+import { tuer_offen } from '#lib/behang';
 import type { Art, Haus } from '#lib/haus';
 import { im_raum, lichter_an } from '#lib/haus';
 import { betrifft, ist_fahrt, verfallen_text, type Grund, type Zettel } from '#lib/reihenfolge';
@@ -167,12 +168,12 @@ function letzter_blick(rufe: Ruf[], seite: boolean): { rufe: Ruf[]; schon: Dabei
 				// So hoch schickte ihn eben jemand. Vielleicht ist er schon da und sagt es nur noch nicht.
 				const pos = g && Math.max(g.pos ?? 100, ...antriebe(id).map((x) => fahrten.geht_auf(x.id, um) ?? 0));
 				if (!g || bleibt_oben({ ...g, pos }, hin === 'zu' ? 0 : Number(hin)) !== 'offen') return true;
-				unten.push(g.kontakt!.name);
+				unten.push(tuer_offen(g));
 				return false;
 			});
 		return ziel.length ? [{ ...r, ziel }] : [];
 	});
-	if (unten.length && !bleiben.length) nein(`${unten[0]} steht offen, der Rollladen bleibt oben.`);
+	if (unten.length && !bleiben.length) nein(unten[0]);
 	if (ruht_wohl.length && !bleiben.length) nein(`Ob ${liste(ruht_wohl)} ${ruht_wohl.length > 1 ? 'fahren' : 'fährt'}, weiß Hus nicht, und mit „Stopp“ ${ruht_wohl.length > 1 ? 'führen sie' : 'führe es'} vielleicht los. Es ging nichts hinaus.`);
 	return { rufe: bleiben, schon };
 }

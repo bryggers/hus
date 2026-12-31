@@ -97,7 +97,10 @@ Welche Tür an einem Schloss sitzt und welche vor einem Rollladen liegt, weiß H
 | **Rollladen** | unter „Türen durchgehen › Rollläden“ oder im Blatt des Rollladens „Tür davor“ | bleibt er oben, solange sie offen steht, auch wenn alle anderen herunterfahren | fährt er herunter und sperrt aus, wer gerade auf der Terrasse sitzt |
 
 Hängt am Gerät eines Schlosses ein Türkontakt, wie bei Nuki, gehört er von selbst dazu.
-Bei Rollläden fragt Hus in den ersten Schritten nach, sobald es Kontakte zur Auswahl gibt.
+
+Auch für Vorhänge, Jalousien, Plissees und Rollos kannst du eine Tür wählen. Bei verschiedenen Arten steht über der Auswahl
+„Sonnenschutz“. Steht die Tür offen, schließt Hus auch den Vorhang davor nicht.
+Hus fragt in den ersten Schritten nach, sobald es Kontakte zur Auswahl gibt.
 Die Kontakte aus demselben Raum stehen zuerst in der Liste. Hängt der Rollladen vor einem Fenster, wähle
 „keine Tür“. Hus ordnet einem Rollladen nie von selbst eine Tür zu.
 
@@ -146,7 +149,7 @@ für zu. Eine Bedingung direkt vor `lock.lock` verhindert das.
 | Apple TV | von selbst, mit Fernbedienung |
 | [HomePods](#homepods) | mit der Integration „Apple TV“ von selbst, auch bei Wiedergabe über Music Assistant mit zweiter Kennung |
 | [Ventile](#beregnung) | wenn du sie einblendest. „Starten“ nur mit Gardena smart system, „Stopp“ auch mit anderen Ventilen |
-| Andere Fernseher | von selbst: an, aus und was läuft. Ein Chromecast sagt nicht, ob er einer ist, den blendest du ein. Steht derselbe zweimal im Raum, zeigt Hus einen |
+| Andere Fernseher | von selbst: an, aus und was läuft. Ein Chromecast sagt nicht, ob er einer ist, den blendest du ein. Zwei Fernseher im selben Raum bleiben einzeln bedienbar. Nur mit gemeinsamer Gerätekennung fasst Hus zwei Einträge zusammen |
 | Saugroboter | von selbst, mit „Starten“ und „Zur Station“. Keine Karte, keine Saugstufen |
 | Mähroboter | von selbst, nur zum Ansehen |
 | Schalter, Steckdosen, Ventilatoren, Luftbefeuchter | wenn du sie einblendest: an und aus |
@@ -178,6 +181,7 @@ Klasse. Sie steht in den Einstellungen der Entität unter „Anzeigen als“, un
 | `cover` | Garagentor, Tor, Tür (`garage`, `gate`, `door`) | Tor: zählt, öffnet nur mit Face ID |
 | `cover` | Fenster (`window`) | Fenster mit Antrieb: zählt, öffnet nur mit Face ID, fährt nie mit den Rollläden. Z-Wave und Somfy MyLink nennen auch Rollläden so, da entscheidet der Name |
 | `cover` | Markise (`awning`) | Markise: fährt nur einzeln, zählt nicht |
+| `cover` | Vorhang (`curtain`), Jalousie (`blind`), Sonnenschutz (`shade`) | Vorhang, Jalousie oder Plissee. Enthält der Name bei `shade` in Home Assistant das Wort „Rollo“, zeigt Hus ein Rollo. Sie fahren mit den Rollläden und zählen bei „Alles zu“ nicht mit |
 | `cover` | alles andere | Rollladen, zählt nicht. Heißt er wie ein Tor, ist er eins (siehe unten). Kann er Lamellen drehen, wie ein Raffstore, lassen sie sich im Raum darunter stellen |
 
 In Hus steht alles davon auf einer Seite: in den Einstellungen nach „Türen durchgehen“ suchen. Vorn steht dort, wobei Hus nicht sicher ist.

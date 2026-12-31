@@ -6,6 +6,7 @@
 	 */
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { bezeichnung } from '#lib/behang';
 	import { MELDETAGE, NACH_TAGEN } from '#lib/kontakt';
 	import { RADIUS } from '#lib/musik';
 	import type { Punkt } from '#lib/flaechen';
@@ -188,7 +189,7 @@
 					<label class="blatt-zeile">
 						<span>Das ist</span>
 						<select bind:value={ist}>
-							{#each antrieb_wahl(antrieb) as [id, wort] (id)}<option value={id}>{wort}</option>{/each}
+							{#each antrieb_wahl(g) as [id, wort] (id)}<option value={id}>{wort}</option>{/each}
 						</select>
 					</label>
 					{#if ist === 'fenster'}<Schalter text="Nur melden, wenn alle weg sind" bind:checked={nur_weg} />{/if}
@@ -243,10 +244,11 @@
 				</div>
 				<p class="blatt-fussnote">
 					{#if g.art === 'rollladen'}
+						{@const art = bezeichnung(g)}
 						{#if g.nur_lamellen}Lamellen drehen sich auch, wenn die Tür davor offen steht.
-						{:else if !tuer || tuer === '?'}Ohne Türkontakt fährt der Rollladen auch bei offener Tür herunter.
+						{:else if !tuer || tuer === '?'}Ohne Türkontakt fährt {art.artikel} {art.eins} auch bei offener Tür {g.behang === 'vorhang' ? 'zu' : 'herunter'}.
 						{:else if !daten.tueren.some((t) => t.id === tuer)}Der Kontakt fehlt in Home Assistant. Prüfe die Zuordnung.
-						{:else}Steht die Tür davor offen, fährt der Rollladen nicht herunter.{/if}
+						{:else}Steht die Tür davor offen, fährt {art.artikel} {art.eins} nicht {g.behang === 'vorhang' ? 'zu' : 'herunter'}.{/if}
 					{:else if g.art === 'schloss'}{tuer ? 'Abgeschlossen wird nur, wenn sie zu ist.' : 'Ohne sie weiß Hus nur, ob der Riegel draußen ist, und nicht, ob die Tür zu ist.'}
 					{:else if g.art === 'kamera'}Bilder sehen nur Erwachsene. Ist der Schalter aus, zeigt Hus keins.
 					{:else if g.ohne_klasse && !g.sichtbar}Home Assistant sagt nicht, was dieser Kontakt meldet. Zeigst du ihn, zählt er als {g.form === 'fenster' ? 'Fenster' : 'Tür'}.

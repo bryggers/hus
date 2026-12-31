@@ -93,6 +93,14 @@ die Leitung mit. Steht die Seite nur offen und schickt zwei Tage lang nichts, en
 Wiederkommen bekommt der Browser Sitzung und Cookie neu, sonst flöge ein Tablet irgendwann heraus.
 Die Wand fragt nebenbei jede Minute etwas ab, ihre Leitung reißt deshalb nie.
 
+**Beim Öffnen** wartet der Service Worker acht Sekunden auf die erste Antwort für die Seite. Dann fragt er alle acht Sekunden
+`/gesundheit` ohne Zwischenspeicher ab. Nur die Antwort `ok` ohne Umleitung zählt. Fehlt sie nach fünf Sekunden oder kommt ein Fehler,
+bricht er die Anfrage für die Seite ab. Kommt die Seite zuerst, endet die Prüfung. Eine eigene Fehlerseite von Hus bleibt erhalten
+(`x-sveltekit-page`). Bei einem Netzfehler oder einem Fehler des Proxys von 502 bis 504 erscheint „Keine Verbindung“.
+Die Seite prüft nach einer, drei und sechs Sekunden, danach alle 15 Sekunden und beim Wiederkommen. Sie lädt die ursprüngliche
+Adresse neu, sobald der Server antwortet. Lädt schon eine andere Seite, wartet Hus auf sie. Das gilt nur für Seiten,
+die der Browser über GET von derselben Herkunft abruft.
+
 **Eine stockende Leitung liefert alles nach, nur zu spät.** Jedes Ereignis trägt deshalb als Kennung (`id:`), wann
 es beim Server losging. Ist es älter als drei Sekunden, zeigt der Browser es zwar, aber es hebt weder das Band
 „Keine Verbindung“ auf, noch gilt danach etwas als geprüft. Wie spät es beim Server ist, sagt die Leitung selbst
@@ -123,9 +131,13 @@ meiste erkennt Hus selbst:
   Gruppe aus ZHA oder deCONZ nennt ihre Lampen nicht. Heißt sie wie ihr Raum und hängen dort zwei Lampen aus derselben Integration,
   fehlt sie, sonst bleibt sie stehen.
 - **Fernseher:** Ein Apple TV ist, was sein Modell so nennt, sonst, was Apps starten kann. Ein HomePod kann das nicht. Alle anderen
-  sagen es mit der Klasse `tv` und haben keine Fernbedienung (`ohne_fernbedienung`). Stehen zwei aus verschiedenen Integrationen im
-  selben Raum oder hängen sie am selben Gerät, sind sie einer: Es bleibt, wer an- und ausschalten kann, sonst seine eigene Integration
-  (`fernseher_rang`). Ein Apple TV zählt dabei nie mit, der hängt an einem.
+  sagen es mit der Klasse `tv` und haben keine Fernbedienung (`ohne_fernbedienung`). Hus fasst Einträge zusammen, wenn sie im
+  Geräteregister dieselbe `device_id` haben oder unter `identifiers` ein Paar aus Integration und Kennung teilen. Name und Raum
+  spielen dafür keine Rolle. Vorrang hat die eigene Auswahl in Hus, sonst der Eintrag, der ein- und ausschalten kann, bei Gleichstand
+  die eigene Integration (`fernseher_rang`). Ein Apple TV bleibt eigenständig.
+- **Sonnenschutz.** Erst wenn die Prüfung auf Tore, Fenster und Markisen ergeben hat, dass der Antrieb ein `rollladen` ist,
+  bestimmt `behang_von` aus der Klasse in Home Assistant die Darstellung. `behang` gilt auch für die Wand und den Rückblick.
+  Die Steuerung, die Rechte und die Prüfung der Tür davor richten sich weiter nach der Art `rollladen`.
 - **Was jemand in den Einstellungen sucht und Hus nicht zeigt,** steht in `lib/server/ha/ohne_art.ts`: Geräte ohne eine Entity,
   für die es hier eine Art gibt. Was dort zur Diagnose oder zum Einstellen zählt, macht aus einem Lautsprecher keinen Schalter. Liegt es nicht an der Art, steht der Grund
   dabei (`weil`): eine Maschine, die niemand eingetragen hat, eine Entity, die dort deaktiviert ist, ein Zähler, den Hus nur aus dem Energie-Dashboard nimmt, oder

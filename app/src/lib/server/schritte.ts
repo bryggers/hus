@@ -53,7 +53,7 @@ export async function schritte_offen(ich: Benutzer, { herkunft, in_ha = false }:
 	const l: Schritt[] = [];
 	const zahlen: Partial<Record<Fehlende, number>> = {};
 	const alles = kandidaten();
-	for (const k of alles) if (k.ohne_raum) ((art: Fehlende) => (zahlen[art] = (zahlen[art] ?? 0) + 1))(k.kuehlt ? 'klimaanlage' : k.art);
+	for (const k of alles) if (k.ohne_raum) ((art: Fehlende) => (zahlen[art] = (zahlen[art] ?? 0) + 1))(k.kuehlt ? 'klimaanlage' : k.behang ?? k.art);
 	if (!alle_bereiche().length) l.push({ art: 'raeume' });
 	else if (Object.keys(zahlen).length) l.push({ art: 'ohne_raum', zahlen });
 	const ohne = h.etagen.find((e) => e.rang === OHNE_HOEHE);

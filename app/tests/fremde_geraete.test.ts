@@ -4,6 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { LEER, type Geraet, type Haus } from '#lib/haus';
+import { eintrag_art, nach_art } from '#lib/einstellungen';
+import { rollladen_text } from '#lib/hausbild';
 import { standsatz } from '#lib/jetzt';
 import type { GeraetAbweichung, RaumAbweichung } from '#lib/server/db/schema';
 import { ablesen, bauplan, deuten, erkennen, waehlbar, type HaZustand, type Kandidat, type Register } from '#lib/server/ha/modell';
@@ -212,12 +214,20 @@ describe('Ein Fernseher eines anderen Herstellers', () => {
 		expect(haus_json(x.haus).stumm.map((g) => g.id)).toEqual(['media_player.apple']);
 	});
 
+	it.each(['wohnen', 'keller'])('zeigt zwei gleich benannte Fernseher über verschiedene Integrationen, den zweiten in %s', (raum) => {
+		const beide = { 'media_player.a': z('on', 'Fernseher', BEIDES), 'media_player.b': z('on', 'Fernseher', BEIDES) };
+		expect(bauen(beide, [tv('a', 'webostv'), tv('b', 'samsungtv', raum)]).ids).toEqual(Object.keys(beide));
+		const geraete = [{ id: 'a', identifiers: [['webostv', '123']] }, { id: 'b', identifiers: [['samsungtv', '123']] }];
+		const eintraege = [tv('a', 'webostv', 'wohnen', { device_id: 'a' }), tv('b', 'samsungtv', raum, { device_id: 'b' })];
+		expect(bauen(beide, eintraege, { geraete }).ids).toEqual(Object.keys(beide));
+		expect(bauen(beide, eintraege, { geraete, eigen: [w('media_player.a', { sichtbar: false })] }).ids).toEqual(['media_player.b']);
+	});
+
 	describe('derselbe über zwei Integrationen', () => {
 		it('steht einmal da: der, der sich an- und ausschalten lässt, sonst seine eigene Integration', () => {
-			const zwei = (a: Record<string, unknown>, b: Record<string, unknown>, eigen: GeraetAbweichung[] = [], raum_b: string | null = 'wohnen') =>
-				bauen({ 'media_player.lg': z('on', 'LG', a), 'media_player.zweiter': z('on', 'LG TV', b) }, [tv('lg', 'webostv'), tv('zweiter', 'cast', raum_b)], { eigen }).ids.map((id) => id.slice(13));
+			const zwei = (a: Record<string, unknown>, b: Record<string, unknown>, eigen: GeraetAbweichung[] = []) =>
+				bauen({ 'media_player.lg': z('on', 'LG', a), 'media_player.zweiter': z('on', 'LG TV', b) }, [tv('lg', 'webostv', 'wohnen', { device_id: 'd' }), tv('zweiter', 'cast', 'wohnen', { device_id: 'd' })], { eigen }).ids.map((id) => id.slice(13));
 			expect([zwei(BEIDES, BEIDES), zwei(NUR_AUS, BEIDES), zwei(NUR_AUS, NUR_AUS)]).toEqual([['lg'], ['zweiter'], ['lg']]);
-			expect(zwei(BEIDES, BEIDES, [], 'keller'), 'in einem anderen Raum ist es ein anderer').toEqual(['lg', 'zweiter']);
 			expect(zwei(BEIDES, BEIDES, [w('media_player.zweiter', { sichtbar: true })]), 'Wer einen auswählt, meint den').toEqual(['zweiter']);
 			expect(zwei(BEIDES, BEIDES, [w('media_player.zweiter', { sichtbar: true }), w('media_player.lg', { sichtbar: true })]), 'oder beide').toEqual(['lg', 'zweiter']);
 			expect(zwei(BEIDES, BEIDES, [w('media_player.lg', { sichtbar: false })]), 'Ist er ausgeblendet, kommt nicht der andere nach').toEqual([]);
@@ -226,10 +236,11 @@ describe('Ein Fernseher eines anderen Herstellers', () => {
 			const x = bauen({ 'media_player.a': z('on', 'A', BEIDES), 'media_player.b': z('on', 'B', BEIDES) }, [tv('a', 'androidtv_remote', null, { device_id: 'd' }), tv('b', 'braviatv', null, { device_id: 'd' })], { geraete: [{ id: 'd', area_id: null }] });
 			expect(x.ids).toEqual(['media_player.b']);
 		});
-		it('zwei von derselben Integration sind zwei, und ein Apple TV am selben Schirm bleibt daneben', () => {
+		it('erkennt die gemeinsame Gerätekennung und lässt den zweiten Fernseher und das Apple TV daneben stehen', () => {
 			const x = bauen(
 				{ 'media_player.a': z('on', 'A', BEIDES), 'media_player.b': z('on', 'B', BEIDES), 'media_player.s': z('on', 'S', BEIDES), 'media_player.apple': z('on', 'Apple TV', { supported_features: 450_487 }) },
-				[tv('a', 'samsungtv'), tv('b', 'samsungtv'), tv('s', 'smartthings'), tv('apple', 'apple_tv')]
+				[tv('a', 'samsungtv', 'wohnen', { device_id: 'a' }), tv('b', 'samsungtv'), tv('s', 'smartthings', 'wohnen', { device_id: 's' }), tv('apple', 'apple_tv', 'wohnen', { device_id: 'a' })],
+				{ geraete: [{ id: 'a', identifiers: [['samsungtv', 'abc'], ['smartthings', 'xyz']] }, { id: 's', identifiers: [['smartthings', 'xyz']] }] }
 			);
 			expect(x.ids).toEqual(['media_player.a', 'media_player.apple', 'media_player.b']);
 		});
@@ -354,5 +365,29 @@ describe('Ein Melder', () => {
 	it('meldet er sich nicht, sagt Hus darüber nichts, auch Programmen nicht', () => {
 		const x = melder('moisture', 'Wassersensor', 'unavailable');
 		expect([x.satz, haus_json(x.haus).stumm]).toEqual(['Alles aus.', []]);
+	});
+});
+
+describe('Sonnenschutz', () => {
+	it('unterscheidet die Bauarten auch bei gleichem Namen und behält die Position und die eigene Beschriftung', () => {
+		const klassen = ['curtain', 'blind', 'shade', 'shutter'];
+		const ids = klassen.map((_, i) => `cover.a${i}`);
+		const x = bauen(Object.fromEntries(ids.map((id, i) => [id, z('open', 'Süd', { device_class: klassen[i], current_position: 45 })])), ids.map((id) => e(id, 'wohnen')), { eigen: [w(ids[0], { name: 'Sofa' })] });
+		const alle = ids.map((id) => x.da[id]);
+		expect(alle.map((g) => [g.art, g.pos])).toEqual(klassen.map(() => ['rollladen', 45]));
+		expect(alle[0].name).toBe('Sofa');
+		expect(alle.map((g) => g.behang)).toEqual(['vorhang', 'jalousie', 'plissee', undefined]);
+		const liste = x.plan.kandidaten;
+		expect(liste.map((k) => eintrag_art(k).eins)).toEqual(['Vorhang', 'Jalousie', 'Plissee', 'Rollladen']);
+		expect(nach_art(liste).flatMap((a) => a.l).map((g) => g.id).sort()).toEqual(ids);
+		expect(rollladen_text(alle)).toBe('Sonnenschutz teils zu');
+		expect(rollladen_text([alle[0], { ...alle[0], id: 'cover.b' }])).toBe('Vorhänge teils zu');
+	});
+	it('erhält ein ausdrücklich so genanntes Rollo und zeichnet einen als Tor eingerichteten Antrieb nicht als Vorhang', () => {
+		const x = bauen({ 'cover.a': z('closed', 'Küche Rollo', { device_class: 'shade' }), 'cover.b': z('closed', 'Hof', { device_class: 'curtain' }) }, [e('cover.a', 'kueche'), e('cover.b', 'keller')], { eigen: [w('cover.b', { art: 'tor' })] });
+		expect(x.da['cover.a'].behang).toBe('rollo');
+		expect(x.da['cover.b'].art).toBe('tor');
+		expect(x.da['cover.b'].behang).toBeUndefined();
+		expect(x.plan.einlass('cover.b')).toBe(true);
 	});
 });

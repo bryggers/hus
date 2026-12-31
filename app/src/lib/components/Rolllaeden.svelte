@@ -20,6 +20,7 @@
 	 */
 	import { onMount } from 'svelte';
 	import Lamellen from './Lamellen.svelte';
+	import { ausgelassen, bezeichnung, gemischt, tuer_offen, ueberschrift } from '#lib/behang';
 	import { Halten } from '#lib/halten';
 	import { griff, RUHE_MS } from '#lib/griff';
 	import { mitte, ohne_stand, ziehbar } from '#lib/handgriffe';
@@ -34,7 +35,7 @@
 
 	let gewaehlt = $state<string | null>(null);
 	let zug = $state<{ id: string; pos: number } | null>(null);
-	let start: { id: string; pos: number; hoehe: number } | null = null;
+	let start: { id: string; pos: number; weg: number } | null = null;
 	let schlucken = false;
 	/** Welcher gerade unter einem ruhenden Finger liegt und ihm folgt. */
 	let gegriffen = $state<string | null>(null);
@@ -47,6 +48,8 @@
 	});
 	onMount(() => finger.mithoeren(window));
 
+	const verschieden = $derived(gemischt(l));
+	const vorhang = $derived(l.some((g) => g.behang === 'vorhang' && ziehbar(g)));
 	const ziel = $derived(l.find((g) => g.id === gewaehlt) ?? null);
 	const gemeint = $derived(ziel ? [ziel] : l.filter((g) => !g.weg));
 	const faehrt = $derived(gemeint.some((g) => g.faehrt));
@@ -79,7 +82,7 @@
 
 	function stellen(wert: number) {
 		if (ziel) {
-			if (bleibt_oben(ziel, wert) === 'offen') return hinweis_zeigen({ text: `${ziel.kontakt!.name} steht offen, der Rollladen bleibt oben.` }, 5000);
+			if (bleibt_oben(ziel, wert) === 'offen') return hinweis_zeigen({ text: tuer_offen(ziel) }, 5000);
 			void live.tun({ id: ziel.id, was: 'pos', wert });
 		} else void live.tun({ id: `raum:${raum}`, was: 'pos', wert });
 	}
@@ -97,21 +100,24 @@
 		abbruch();
 		if (g.weg || e.button !== 0 || !e.isPrimary) return;
 		if (!ziehbar(g)) return;
-		start = { id: g.id, pos: g.pos ?? 100, hoehe: (e.currentTarget as HTMLElement).clientHeight };
+		const feld = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		// Beide Hälften öffnen nach außen. Es zählt die Seite, auf der der Finger aufsetzt.
+		const weg = g.behang === 'vorhang' ? (e.clientX < feld.left + feld.width / 2 ? -1 : 1) * feld.width / 2 : -feld.height;
+		start = { id: g.id, pos: g.pos ?? 100, weg };
 		finger.runter(e);
 	}
 	function bewegt(e: PointerEvent, g: Geraet) {
 		if (start?.id !== g.id) return;
 		// Daneben losgelassen: Das sagt dem Rollladen niemand, und sonst zöge ihn die Maus, die nur darüberfährt.
 		if (e.pointerType === 'mouse' && !e.buttons) return abbruch();
-		const dy = finger.bewegt(e);
-		if (dy === null) return;
+		const strecke = finger.bewegt(e, g.behang === 'vorhang' ? 'waagerecht' : 'senkrecht');
+		if (strecke === null) return;
 		if (!zug) {
-			if (Math.abs(dy) < 6) return;
+			if (Math.abs(strecke) < 6) return;
 			(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 			schlucken = true;
 		}
-		zug = { id: g.id, pos: grenzen(g, start.pos - (dy / start.hoehe) * 100) };
+		zug = { id: g.id, pos: grenzen(g, start.pos + (strecke / start.weg) * 100) };
 	}
 	/**
 	 * Hat der Rollladen den Finger, bleibt die Seite stehen. Safari lässt sich das nur bei `touchmove`
@@ -137,7 +143,7 @@
 		}
 		const pos = zug.pos;
 		if (Math.abs(pos - (g.pos ?? -1)) >= 2) void live.tun({ id: g.id, was: 'pos', wert: pos });
-		else if (bleibt_oben(g, 0) === 'offen') hinweis_zeigen({ text: `${g.kontakt!.name} steht offen, der Rollladen bleibt oben.` }, 5000);
+		else if (bleibt_oben(g, 0) === 'offen') hinweis_zeigen({ text: tuer_offen(g) }, 5000);
 		zug = null;
 	}
 	function abbruch() {
@@ -168,19 +174,24 @@
 			{@const p = pos_von(g)}
 			{@const n = neigung_von(g)}
 			{@const t = g.kontakt}
+			{@const seitlich = g.behang === 'vorhang'}
+			{@const art = bezeichnung(g).eins}
+			{@const name = (g.behang || verschieden) && !g.name.toLowerCase().includes(art.toLowerCase()) ? `${art} ${g.name}` : g.name}
+			{@const zu = 100 - (p ?? (g.weg ? 100 : 0))}
 			{@const regler = ziehbar(g) && !g.weg}
 			<div class="platz">
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<div
 					class="glas-flaeche"
+					class:seitlich
 					class:gewaehlt={gewaehlt === g.id}
 					class:greift={gegriffen === g.id}
 					class:fest={!ziehbar(g)}
 					class:unklar={!g.weg && p === null}
 					role={regler ? 'slider' : l.length > 1 ? 'button' : 'img'}
 					tabindex={regler || l.length > 1 ? 0 : -1}
-					aria-orientation={regler ? 'vertical' : undefined}
-					aria-label={regler ? g.name : `${g.name}, ${vorlesen(g)}`}
+					aria-orientation={regler ? (seitlich ? 'horizontal' : 'vertical') : undefined}
+					aria-label={regler ? name : `${name}, ${vorlesen(g)}`}
 					aria-valuemin={regler ? 0 : undefined}
 					aria-valuemax={regler ? 100 : undefined}
 					aria-valuenow={regler ? (p ?? 0) : undefined}
@@ -192,20 +203,26 @@
 					onclick={() => klick(g)}
 					onkeydown={(e) => taste(e, g)}
 				>
-					<span class="panzer" class:folgt={zug?.id === g.id} style:height="{100 - (p ?? (g.weg ? 100 : 0))}%" style:--dick={typeof n === 'number' ? `${6.5 - n * 0.045}px` : undefined}></span>
-					{#if g.ziel !== undefined && g.ziel !== p}<span class="ziel" style:top="{100 - g.ziel}%"></span>{/if}
+					{#if seitlich}
+						<span class="stoff" class:folgt={zug?.id === g.id} style:--breite="{zu / 2}%"></span>
+						{#if g.ziel !== undefined && g.ziel !== p}<span class="spalt" style:inset-inline="{(100 - g.ziel) / 2}%"></span>{/if}
+					{:else}
+						<span class="panzer" class:jalousie={g.behang === 'jalousie'} class:plissee={g.behang === 'plissee'} class:rollo={g.behang === 'rollo'} class:folgt={zug?.id === g.id} style:height="{zu}%" style:--dick={typeof n === 'number' ? `${6.5 - n * 0.045}px` : undefined}></span>
+						{#if g.ziel !== undefined && g.ziel !== p}<span class="ziel" style:top="{100 - g.ziel}%"></span>{/if}
+					{/if}
 					<span class="kasten"></span>
 				</div>
 				<b aria-hidden="true" class:zwei={mit_lamellen}><span class:lang={stand(g).startsWith('Lamellen')}>{stand(g)}</span></b>
+				{#if verschieden}<span class="art" aria-hidden="true">{art}</span>{/if}
 				{#if t}
 					<span aria-hidden="true" class:ist-offen={live.geprueft && t.stand !== 'zu' && t.stand !== null}>{!live.geprueft ? '…' : t.stand === 'zu' ? 'Tür zu' : (t.stand ?? '–')}</span>
-				{:else if l.length <= 3}
+				{:else if l.length <= 3 && (!verschieden || g.name !== art)}
 					<span aria-hidden="true">{g.name}</span>
 				{/if}
 			</div>
 		{/each}
 	</div>
-	<div class="stellung" role="group" aria-label={ziel ? ziel.name : 'Alle Rollläden'}>
+	<div class="stellung" role="group" aria-label={ziel ? ziel.name : verschieden ? 'Gesamter Sonnenschutz' : `Alle ${ueberschrift(l, true)}`}>
 		<button type="button" use:spuerbar class="pille" onclick={() => stellen(100)}>Auf</button>
 		<!-- Ein Knopf, der wechselt, und nicht zwei an derselben Stelle: Kommt der Rollladen an, während der Finger auf „Stopp“ liegt, soll er nicht wieder losfahren. -->
 		{#if knopf}<button type="button" use:spuerbar use:griff={knopf.was === 'stopp' ? 'stopp' : { was: 'mitte', ruhe: RUHE_MS }} class="pille" class:wartet={faehrt && live.haelt.has(wen)} aria-disabled={knopf.was === 'stopp' && knopf.ruht} onclick={knopf.was === 'mitte' ? () => stellen(live.haus.mitte) : knopf.ruht ? undefined : stopp}>{knopf.was === 'stopp' ? 'Stopp' : `${live.haus.mitte}\u00a0%`}</button>{/if}
@@ -215,20 +232,21 @@
 </div>
 <p class="fuss" aria-live="polite">
 	{#if ziel}
-		{#if unklar.includes(ziel)}Prüfe die Tür. Einzeln fährt der Rollladen auch ohne Meldung. {/if}
+		{#if unklar.includes(ziel)}Prüfe die Tür. Einzeln fährt der Antrieb auch ohne Meldung. {/if}
 		{mit_lamellen && ziel.neigbar ? 'Knöpfe und Lamellen' : 'Die Knöpfe'} gelten für {ziel.name}. Noch ein Tipp darauf, und sie gelten wieder für alle.
 	{:else if offen}
-		{offen === 1 ? `${oben[0].kontakt!.name} steht` : `${offen} Türen stehen`} offen, „Zu“ lässt {oben.length === 1 ? 'den Rollladen' : 'die Rollläden'} davor aus.
+		{offen === 1 ? `${oben[0].kontakt!.name} steht` : `${offen} Türen stehen`} offen, „Zu“ lässt {ausgelassen(oben)} davor aus.
 	{:else if stumm}
-		{stumm === 1 ? `${unklar[0].kontakt!.name} meldet` : `${stumm} Türen melden`} sich nicht, „Zu“ lässt {unklar.length === 1 ? 'den Rollladen' : 'die Rollläden'} davor aus.
+		{stumm === 1 ? `${unklar[0].kontakt!.name} meldet` : `${stumm} Türen melden`} sich nicht, „Zu“ lässt {ausgelassen(unklar)} davor aus.
 	{:else}
 		{#if ungesagt.length}
-			{l.length === 1 ? 'Er meldet' : ungesagt.length === l.length ? 'Sie melden' : ungesagt.length === 1 ? `${ungesagt[0].name} meldet` : `${ungesagt.length} melden`} nicht, wie weit {ungesagt.length === 1 ? 'er offen ist' : 'sie offen sind'}.
+			{#if ungesagt.length === 1 && ungesagt[0].behang}{ungesagt[0].name} meldet keine Position.
+			{:else}{l.length === 1 ? 'Er meldet' : ungesagt.length === l.length ? 'Sie melden' : ungesagt.length === 1 ? `${ungesagt[0].name} meldet` : `${ungesagt.length} melden`} nicht, wie weit {ungesagt.length === 1 ? 'er offen ist' : 'sie offen sind'}.{/if}
 		{/if}
 		{#if l.some(ziehbar)}
-			<span class="mit-maus">Ziehen verstellt einen{l.length > 1 ? ', ein Tipp wählt ihn aus' : ''}.</span>
-			<span class="mit-finger">Halten und ziehen verstellt{l.length > 1 ? ', Tippen wählt aus' : ' ihn'}.</span>
-		{:else if l.length > 1}Ein Tipp wählt einen aus.{/if}
+			<span class="mit-finger">{vorhang ? 'Den Vorhang kurz halten und zur Seite ziehen.' : 'Zum Verstellen kurz halten und ziehen.'}</span>
+			<span class="mit-maus">{vorhang ? 'Den Vorhang zur Seite ziehen.' : 'Zum Verstellen ziehen.'}</span>{#if l.length > 1}{' '}Tippen wählt aus.{/if}
+		{:else if l.length > 1}Tippen wählt aus.{/if}
 	{/if}
 </p>
 
@@ -310,12 +328,21 @@
 		touch-action: none;
 	}
 
+	.glas-flaeche.seitlich {
+		cursor: ew-resize;
+	}
+
+	.art {
+		font-size: min(1em, 23cqi);
+	}
+
 	/* Lässt sich nicht ziehen. */
 	.glas-flaeche.fest {
 		cursor: pointer;
 	}
 
 	/* Wie weit er offen ist, weiß niemand: weder oben noch unten. */
+	.glas-flaeche.unklar .stoff,
 	.glas-flaeche.unklar .panzer {
 		opacity: 0.35;
 	}
@@ -335,6 +362,55 @@
 		transition: height 0.6s ease-out;
 	}
 
+	.jalousie {
+		--dick: 4px;
+	}
+
+	.jalousie::after {
+		content: '';
+		position: absolute;
+		inset: 0 15%;
+		border-inline: 1px solid var(--kasten);
+	}
+
+	.plissee {
+		background: repeating-linear-gradient(var(--lamelle) 0 4px, var(--kasten) 4px 7px);
+	}
+
+	.rollo {
+		background: var(--lamelle);
+		box-shadow: inset 0 -3px var(--kasten);
+	}
+
+	.stoff, .spalt {
+		position: absolute;
+		inset: 0 2.5px 2.5px;
+	}
+
+	.stoff::before, .stoff::after {
+		content: '';
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		width: var(--breite);
+		background: repeating-linear-gradient(to right, var(--lamelle) 0 7px, var(--kasten) 7px 10px);
+		transition: width 0.6s ease-out;
+	}
+
+	.stoff::before {
+		left: 0;
+	}
+
+	.stoff::after {
+		right: 0;
+		transform: scaleX(-1);
+	}
+
+	.spalt {
+		border-inline: 2px dashed var(--akzent);
+	}
+
+	.stoff.folgt::before, .stoff.folgt::after,
 	.panzer.folgt {
 		transition: none;
 	}
@@ -406,6 +482,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
+		.stoff::before, .stoff::after,
 		.panzer,
 		.glas-flaeche {
 			transition: none;

@@ -3,6 +3,16 @@
 Grundlage ist Apple HIG, Bausteine und Maße kommen aus Styr, Pleje und Vink. Vier
 Bereiche: am iPhone als schwebende Kapsel, ab 768 px als Seitenleiste.
 
+## Wenn der Start hängen bleibt
+
+Hast du Hus auf diesem Gerät schon einmal über die eigene HTTPS-Adresse geöffnet,
+prüft die App nach acht Sekunden ohne Antwort, ob der Server erreichbar ist.
+Antwortet er, darf die Seite weiterladen. Scheitert die Prüfung oder dauert sie
+länger als fünf Sekunden, erscheint „Keine Verbindung“. Hus versucht es von
+selbst wieder, auch wenn du zur App zurückkehrst. „Erneut versuchen“ lädt die
+Seite sofort neu. In der Seitenleiste von Home Assistant übernimmt Home Assistant
+den Start.
+
 ## Zwei Farben mit fester Bedeutung
 
 - **Gelb ist Licht** und immer eine Fläche. In den Listen in drei Stufen nach Helligkeit und
@@ -23,7 +33,7 @@ Backofen, ein Stromausfall.
 |---|---|
 | **Jetzt** | ein Satz, der Grundriss, was offen oder am Laufen ist mit Knopf (fährt das Tor, heißt er „Stopp“), [Musik](#musik), Szenen, Fernseher, was kommt, wer da ist. Sind alle weg: wer wo ist, Schloss, Kameras, und brennt noch Licht, „Alle aus“, das auch, wenn Hus nicht weiß, wer da ist. Zu Hause steht Licht nur im Satz: Da brennt eben welches. Am iPhone stehen über dem Grundriss die Fernseher, nach denen gerade jemand greift ([mehr](#fernseher-ganz-oben)) |
 | **Räume** | nach Etage. Ein Tipp auf die Lampe schaltet das Zimmer, einer auf die Zeile öffnet es |
-| **Ein Raum** | sein Stück vom Grundriss, das Licht als Schieber, auf Wunsch nach Ecken zusammengefasst ([mehr](#licht-nach-ecken)), [Musik](#musik), seine Kamera, Rollläden als Front, Markisen, Szenen, Fernseher, Heizung (kann ein Gerät auch kühlen, heißt es „Klima“, [mehr](#heizung-klima-fernseher)), Fenster und Türen, Beregnung, Geräte. „Bearbeiten“ führt zu seinen Einstellungen |
+| **Ein Raum** | sein Stück vom Grundriss, das Licht als Schieber, auf Wunsch nach Ecken zusammengefasst ([mehr](#licht-nach-ecken)), [Musik](#musik), seine Kamera, Sonnenschutz, Markisen, Szenen, Fernseher, Heizung (kann ein Gerät auch kühlen, heißt es „Klima“, [mehr](#heizung-klima-fernseher)), Fenster und Türen, Beregnung, Geräte. „Bearbeiten“ führt zu seinen Einstellungen |
 | **Türen** | Tor und Schloss zuerst, dann nach Etage. Drei oder mehr geschlossene desselben Raums in einer Zeile. Darunter die Kameras mit kleinem Bild |
 | **Eine Kamera** | auf dem ganzen Schirm und immer dunkel, unten die anderen |
 | **Rückblick** | ein Tag im Zeitraffer: der Grundriss, wie er damals aussah, darunter der Tag als Leiste zum Ziehen und was war. Von „Jetzt“ ganz unten, nur für Erwachsene |
@@ -67,7 +77,9 @@ jemand im Dunkeln.
 - **Offen:** Fenster, Türen und Tor sind an ihrer Stelle aufgeschlagen oder gekippt, in
   Orange, und im Schild steht das Wort dazu. Für Außentüren bleibt im Grundriss, im Raum und im Planer Platz für den offenen Flügel.
   So bleibt die Tür ganz im Bild und beim Öffnen rückt der Plan nicht zur Seite.
-- **Rollläden** sind Striche vor dem Glas, je dichter, desto weiter unten. Stehen an einem Raffstore unten die Lamellen offen, sieht er aus wie einer, der halb oben ist, und lässt auch so viel Sonne herein.
+- **Vor dem Glas** siehst du einen Vorhang mit zwei Stoffbahnen, eine Jalousie an schrägen Lamellen und ein Plissee an den Falten im Zickzack.
+  Öffnest du den Vorhang, wird die Mitte frei. Bei Jalousien, Plissees und Rollos wird die Linie dünner, bei Rollläden werden die Lücken größer.
+  Stehen unten die Lamellen offen, fällt so viel Sonne ins Zimmer wie bei einem halb geöffneten Rollladen.
 - **Was läuft, ist kräftiger gezeichnet:** Waschmaschine, Trockner, Spülmaschine, und eine Kaffeemaschine, solange sie brüht.
   Steht die Maschine nicht im Plan, kommt ihr Symbol ins Schild.
 - **Ein HomePod** zeigt [Schallwellen](#musik), solange er spielt. VoiceOver sagt im Raum und bei der Etage „Musik läuft“.
@@ -167,7 +179,7 @@ Schritten) stellt dafür alles zusammen, woran es hängt. Vorn steht, was Hus ni
 - **Fehlen in Hus:** Kontakte, die nach Tür oder Fenster klingen, denen in Home Assistant aber die Klasse fehlt. Auch „nicht zeigen“ ist dort eine Antwort, danach fragt niemand mehr.
 - **Wohl innen:** Türen, die ihrem Namen oder ihrem Raum nach nur in ein anderes Zimmer führen. Bis jemand antwortet, zählen sie mit.
 - **Antriebe:** was ein Tor, ein Fenster oder eine Markise ist, und woran Hus das sieht. Rollläden, die in Home Assistant so heißen, als Klasse oder mit Namen, stehen nur als Zahl darunter. Nennt sie nur ihr Relais so, stehen sie einzeln da.
-- **Rollläden** mit einer Auswahl pro Antrieb, auch wenn die Art schon feststeht. Kontakte aus demselben Raum stehen oben. Ein Griff mit zwei Meldungen steht nur einmal da. „Keine Tür“ zählt als Antwort. Wer nur Lamellen drehen kann, braucht keine Zuordnung.
+- **Rollläden, Vorhänge, Jalousien, Plissees und Rollos** mit einer Auswahl pro Antrieb, auch wenn die Art schon feststeht. Kontakte aus demselben Raum stehen oben. Ein Griff mit zwei Meldungen steht nur einmal da. „Keine Tür“ zählt als Antwort. Wer nur Lamellen drehen kann, braucht keine Zuordnung.
 - **Schlösser:** welche Tür zu welchem gehört. Hängt im selben Raum wohl die richtige, steht sie in der Auswahl oben (`tuer_vorschlag` in `lib/server/nachfragen.ts`).
 - **An Geräten und Schränken:** Kühlschrank, Waschmaschine, Briefkasten. Sie zählen nicht, bis jemand es anders sagt.
 - **Nach draußen, Innen:** der Rest. Fenster sind nur eine Zahl, sie führen nie in ein anderes Zimmer.
@@ -240,6 +252,10 @@ Dabei gilt:
   steht, warum dort auch das Schließen nach Face ID fragt, und warum es gar keinen Knopf gibt, wenn Öffnen in Hus ausgeschaltet ist.
 - **Ein Fenster mit Antrieb** sieht aus wie ein Fenster und steht bei den Fenstern, mit „Öffnen“ und „Schließen“.
 - **Eine Markise** hat ihre eigene Zeile, mit „Ausfahren“ und „Einfahren“. „Auf“ hieße bei ihr das Gegenteil vom Rollladen daneben.
+- **Vorhänge, Jalousien, Plissees und Rollos** erkennt Hus an der Geräteklasse in Home Assistant. Hängen im Raum verschiedene Arten,
+  steht „Sonnenschutz“ über den Fenstern und unter jedem Fenster die Art. Die Knöpfe gelten für alle zusammen.
+  Ein Tipp wählt ein Fenster aus, ein zweiter hebt die Auswahl auf. Zum Öffnen ziehst du den Vorhang links oder rechts nach außen,
+  zum Schließen zur Mitte. Jalousien, Plissees, Rollos und Rollläden ziehst du hoch und herunter. Der Türschutz gilt für alle.
 - **Ein Rollladen, der nur ganz auf und ganz zu kennt,** lässt sich nicht ziehen. Statt der Prozente steht „Stopp“ in der Mitte, blass, solange er
   steht: Käme der Knopf erst beim Losfahren, rückten die anderen beiden unter dem Finger weg. Sagt er nie, wie weit er offen ist, hängt er
   blass im Rahmen, weder oben noch unten, und darunter steht „unbekannt“.
@@ -285,6 +301,7 @@ Der Raum steht im Satz, wie man ihn sagt: „im Keller“, „in der Küche“, 
 - **Eine Klimaanlage** hat auch „Ausschalten“ neben dem Namen. Ihr Ziel steht dann in der Zeile darunter, wie zwei Grenzen auch.
 - **Bei Heizkörpern** bleibt es bei einer Zeile. „Ausschalten“ steht über allen im Raum, so klein wie „Alle aus“ über dem Licht: Man braucht es zweimal im Jahr.
 - **Was ein Gerät in Home Assistant nicht kann,** hat keinen Knopf (`ohne_an`, `ohne_aus`).
+- **Zwei Fernseher im selben Raum** haben eigene Zeilen. Führt Home Assistant denselben Fernseher über zwei Integrationen, zeigt Hus bei gemeinsamer Gerätekennung eine Zeile. Ein Apple TV bleibt einzeln sichtbar.
 - **Ein Fernseher, der kein Apple TV ist,** hat ein anderes Zeichen und keinen Winkel, denn eine Fernbedienung hat Hus nur für den. Darunter steht, was läuft oder welche Quelle. Manche
   lassen sich über Home Assistant nur ausschalten, dann fehlt der Knopf, solange er aus ist.
 
@@ -570,7 +587,7 @@ der Inhalt. Nur „Leuchten“ bekommt die ganze Breite.
 - **Sortieren** steht neben einer Etage oder einer Gerätegruppe, sobald es dort mehr als einen Eintrag gibt. Die Pfeile verschieben jeweils eine Zeile. Erst „Sichern“ übernimmt die Reihenfolge.
 - **Symbol** steht im Geräteblatt, wenn es eine Auswahl gibt. „Von selbst“ zeigt daneben den Vorschlag von Hus. Bei Lampen bedeutet der Mond „Nachtlicht“.
 - **Bildschirm an der Wand** steht bei den Einladungen unter „Personen“, wenn lokale Konten möglich sind. Eine Anzeige bekommt ein eigenes Konto und behält ihre Rolle.
-- **„Das ist“** steht im Blatt jedes Antriebs: Rollladen, Tor, Fenster oder Markise. Darunter steht, woran Hus es sieht und was daraus folgt
+- **„Das ist“** steht im Blatt jedes Antriebs. Zur Wahl stehen die erkannte Art des Sonnenschutzes, Tor, Fenster und Markise. Darunter steht, woran Hus es sieht und was daraus folgt
   (`antrieb_text()` in `lib/einstellungen.ts`). Vermutet Hus es nur, bestätigt ein Tipp: „Stimmt, das ist ein Tor“.
 - **Fragt eine Szene nach Face ID,** weil etwas darin es tut, ist der Schalter dafür an und fest. Darunter steht, was es ist, und führt hin.
 - **Kontakte ohne Klasse** stehen unter „Nicht zu sehen“. Was nicht nach Tür oder Fenster klingt, steht ganz unten für sich („Andere Kontakte“).
@@ -608,7 +625,7 @@ der Inhalt. Nur „Leuchten“ bekommt die ganze Breite.
 | Kamera auf dem ganzen Schirm | Ein Tipp auf ein kleines Bild wechselt. Tastatur: Pfeile links und rechts, Escape schließt |
 | Lampe, Ecke | Tippen schaltet, seitlich wischen dimmt, auch von dem Knopf aus, der rechts darin steht. Gezählt wird ab dem Aufsetzpunkt |
 | Weißton und Farbe | Das Band springt dorthin, wo der Finger aufsetzt, und folgt ihm. Tastatur: Pfeile |
-| Rollladen | Kurz halten, dann ziehen verstellt ihn, mit der Maus auch ohne Halten. Wer gleich zieht, scrollt. Tippen wählt ihn für die drei Knöpfe aus |
+| Sonnenschutz | Kurz halten, dann ziehen. Beim Vorhang zur Seite, sonst hoch oder herunter. Mit der Maus auch ohne Halten. Wer gleich zieht, scrollt. Tippen wählt ihn für die drei Knöpfe aus |
 | Lamellen | Das Band springt dorthin, wo der Finger aufsetzt, und folgt ihm. Hält er nur die rollende Seite an, gilt es nicht. Tastatur: Pfeile, in Schritten von fünf Prozent |
 | Stromkurve | Finger oder Maus zeigt den Messwert und wer ihn zog. Tastatur: Pfeile |
 | Steuerfläche | Wischen bewegt, Tippen wählt, langes Drücken öffnet das Menü. Tastatur: Pfeile, Eingabe, Leertaste, Escape |

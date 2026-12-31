@@ -49,18 +49,79 @@ button:active{opacity:.6}
 <p>Hus erreicht den Server gerade nicht, deshalb steht hier kein alter Stand.</p>
 <button onclick="location.reload()">Erneut versuchen</button>
 </main>
-<script>navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.art==='oeffnen')location.href=e.data.pfad});addEventListener('online',()=>location.reload());const nachsehen=()=>navigator.onLine&&fetch('/gesundheit',{cache:'no-store'}).then(a=>a.ok&&location.reload()).catch(()=>{});for(const s of [1,3,6])setTimeout(nachsehen,s*1000);setInterval(nachsehen,15000)</script>
+<script>
+navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.art==='oeffnen')location.href=e.data.pfad});
+let prueft=false,wechselt=false;
+addEventListener('beforeunload',()=>{wechselt=true});
+addEventListener('pageshow',()=>{wechselt=false});
+async function nachsehen(){
+ if(wechselt||prueft||!navigator.onLine)return;
+ prueft=true;
+ const probe=new AbortController();
+ const frist=setTimeout(()=>probe.abort(),5000);
+ try{
+  const a=await fetch('/gesundheit',{cache:'no-store',signal:probe.signal,redirect:'error'});
+  if(a.ok&&(await a.text()).trim()==='ok'&&!wechselt){
+   wechselt=true;
+   location.reload();
+  }
+ }catch{}finally{clearTimeout(frist);prueft=false}
+}
+addEventListener('online',nachsehen);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')nachsehen()});
+for(const s of [1,3,6])setTimeout(nachsehen,s*1000);
+setInterval(nachsehen,15000);
+</script>
 </body></html>`;
+
+const ohne_netz = () => new Response(OHNE_NETZ, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 
 /** Startet Hus neu, antwortet ein Proxy davor selbst, oft mit einem leeren Blatt. Eigene Seiten, auch die für Fehler, tragen dieses Zeichen. Die Schutzköpfe setzt mancher Proxy selbst. */
 const vom_proxy = (a: Response) => a.status >= 502 && a.status <= 504 && !a.headers.has('x-sveltekit-page');
+
+/** Eine stumme Leitung liefert keinen Fehler. Eine langsame Seite darf weiterladen, solange der Server antwortet. */
+async function seite_holen(anfrage: Request): Promise<Response> {
+	let uhr: ReturnType<typeof setTimeout> | undefined;
+	const probe = new AbortController();
+	const seite = new AbortController();
+	const abbrechen = () => seite.abort();
+	async function nachsehen() {
+		const frist = setTimeout(() => probe.abort(), 5000);
+		try {
+			const antwort = await fetch('/gesundheit', { cache: 'no-store', redirect: 'error', signal: probe.signal });
+			if (antwort.ok && (await antwort.text()).trim() === 'ok' && !probe.signal.aborted) {
+				uhr = setTimeout(nachsehen, 8000);
+				return;
+			}
+		} catch {
+			// Die Probe blieb aus oder die Seite ist inzwischen da.
+		} finally {
+			clearTimeout(frist);
+		}
+		if (!fertig) abbrechen();
+	}
+	let fertig = false;
+	anfrage.signal.addEventListener('abort', abbrechen, { once: true });
+	if (anfrage.signal.aborted) abbrechen();
+	uhr = setTimeout(nachsehen, 8000);
+	try {
+		const antwort = await fetch(anfrage, { signal: seite.signal });
+		return vom_proxy(antwort) ? ohne_netz() : antwort;
+	} catch {
+		return ohne_netz();
+	} finally {
+		fertig = true;
+		clearTimeout(uhr);
+		probe.abort();
+		anfrage.signal.removeEventListener('abort', abbrechen);
+	}
+}
 
 sw.addEventListener('fetch', (event) => {
 	const anfrage = event.request;
 	if (anfrage.mode !== 'navigate' || anfrage.method !== 'GET') return;
 	if (new URL(anfrage.url).origin !== sw.location.origin) return;
-	const ohne_netz = () => new Response(OHNE_NETZ, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
-	event.respondWith(fetch(anfrage).then((a) => (vom_proxy(a) ? ohne_netz() : a), ohne_netz));
+	event.respondWith(seite_holen(anfrage));
 });
 
 /**

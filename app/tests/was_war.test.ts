@@ -216,6 +216,10 @@ describe('Was', () => {
 		// Mitten im Öffnen verstummt: Ob es aufging, weiß niemand.
 		expect(worte(lesen(d, [[0, 'unlocked'], [300, 'opening'], [303, 'unavailable']]))).toEqual(['meldet sich nicht mehr | -', `fing an zu öffnen | ${UNBEKANNT}`]);
 	});
+	it('ein Vorhang geht seitlich auf und zu, auch im Verlauf', () => {
+		const d = def('cover.stoff', 'rollladen', { behang: 'vorhang' });
+		expect(worte(lesen(d, [[0, 'open'], [60, 'closing'], [70, 'closed'], [120, 'opening']]))).toEqual([`geht auf | ${UNBEKANNT}`, `ging zu | ${UNBEKANNT}`]);
+	});
 	it('ein Rollladen bleibt oft auf halber Höhe stehen, das ist nichts Besonderes', () => {
 		const d = def('cover.rollladen', 'rollladen');
 		expect(worte(lesen(d, [[0, 'open'], [60, 'closing', homekit('set_cover_position')], [70, 'open'], [600, 'opening'], [610, 'open']]))).toEqual([`fuhr hoch | ${UNBEKANNT}`, 'fuhr herunter | Home-App']);

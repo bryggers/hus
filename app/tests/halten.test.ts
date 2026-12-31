@@ -19,6 +19,12 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('Mit dem Finger', () => {
+	it('zählt beim Vorhang nur der Weg zur Seite ab dem Greifen', () => {
+		h.runter(an(25, 50));
+		expect(h.bewegt(an(28, 50), 'waagerecht')).toBeNull();
+		vi.advanceTimersByTime(HALTEN_MS);
+		expect(h.bewegt(an(5, 85), 'waagerecht')).toBe(-23);
+	});
 	it('greift er, wenn der Finger kurz ruht, und folgt ihm dann', () => {
 		h.runter(an(50, 300));
 		vi.advanceTimersByTime(HALTEN_MS - 1);

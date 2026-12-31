@@ -3,6 +3,7 @@
  * Liste unter Räume. Rein und getestet; die Zimmer selbst kommen aus lib/grundriss.ts.
  */
 import { musik_im_raum } from './musik';
+import { ueberschrift } from './behang';
 import { bildschirme } from './bildschirm';
 import { auffaellig, im_raum, ist_tor, leuchten, licht_text, lichter_an, oeffnung_symbol, offene, von_art, type Geraet, type Haus, type Raum } from './haus';
 import { tut, type Teil } from './jetzt';
@@ -84,7 +85,7 @@ export function raum_stand(h: Haus, r: Raum, geprueft = true, musik_aktuell = tr
 export function rollladen_text(l: Geraet[]): string | null {
 	const da = l.filter((g) => !g.weg);
 	if (!da.length || da.some((g) => typeof g.pos !== 'number')) return null;
-	const wort = da.length === 1 ? 'Rollladen' : 'Rollläden';
+	const wort = ueberschrift(da);
 	if (da.every((g) => g.pos! >= 97)) return `${wort} offen`;
 	if (da.every((g) => g.pos! <= 3)) return `${wort} zu${dazu_lamellen(da)}`;
 	return da.length === 1 ? `${wort} ${da[0].pos}\u00a0%` : `${wort} teils zu`;

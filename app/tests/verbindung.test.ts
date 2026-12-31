@@ -424,7 +424,7 @@ describe('Im Register', () => {
 	});
 	it('hängen zwei Einträge am selben Fernseher, steht der da, der ihn einschalten kann, auch wenn sich das mit jedem Ausschalten ändert', async () => {
 		const [BEIDES, NUR_AUS] = [128 + 256, 256];
-		const tv = (id: string, kann: number, platform: string) => s.dazu(`media_player.${id}`, 'on', { friendly_name: 'Fernseher', device_class: 'tv', supported_features: kann }, 'schlafzimmer', platform);
+		const tv = (id: string, kann: number, platform: string) => s.dazu(`media_player.${id}`, 'on', { friendly_name: 'Fernseher', device_class: 'tv', supported_features: kann }, 'schlafzimmer', platform, 'd_philips');
 		tv('philips', BEIDES, 'philips_js');
 		tv('philips_cast', BEIDES, 'cast');
 		await bis(() => !!g('media_player.philips'), 5000);

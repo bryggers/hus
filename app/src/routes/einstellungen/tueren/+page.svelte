@@ -12,6 +12,7 @@
 	import Unterseite from '#lib/components/Unterseite.svelte';
 	import { aktion } from '#lib/aktion';
 	import { durchgehen } from '#lib/durchgehen';
+	import { ueberschrift } from '#lib/behang';
 	import { antrieb_wahl, eintrag_art, tuer_wert, type Eintrag } from '#lib/einstellungen';
 	import { geraet_sichern } from '#lib/geraet_sichern';
 	import { hinweis_zeigen } from '#lib/hinweis.svelte';
@@ -109,18 +110,18 @@
 					<li><label class="zeile">
 						{@render links(g, WEIL[g.antrieb!.weil ?? ''])}
 						<select value={g.antrieb!.ist} aria-label="{g.name}, {raum.get(g.raum ?? '') ?? 'ohne Raum'}" onchange={(e) => void waehlen(e.currentTarget, g.antrieb!.ist, g.id, { ist: e.currentTarget.value })}>
-							{#each antrieb_wahl(g.antrieb) as [ist, wort] (ist)}<option value={ist}>{wort}</option>{/each}
+							{#each antrieb_wahl(g) as [ist, wort] (ist)}<option value={ist}>{wort}</option>{/each}
 						</select>
 					</label></li>
 				{/each}
 			</ul>
-			<p class="fuss">Tore und Fenster öffnen nur mit {data.passkey_wort}.{#if sicher}{' '}Dazu {sicher === 1 ? 'ein Rollladen, der' : `${sicher}\u00a0Rollläden, die`} in Home Assistant auch so {sicher === 1 ? 'heißt' : 'heißen'}.{/if}</p>
+			<p class="fuss">Tore und Fenster öffnen nur mit {data.passkey_wort}.{#if sicher}{' '}{sicher === 1 ? 'Bei einem weiteren Antrieb steht' : `Bei ${sicher} weiteren Antrieben steht`} schon fest, was am Fenster hängt.{/if}</p>
 		</section>
 	{/if}
 
 	{#if rolllaeden.length}
 		<section class="gruppe">
-			<Gruppenkopf leise titel="Rollläden" zahl={rolllaeden.length} worte={['Rollladen', 'Rollläden']} />
+			<Gruppenkopf leise titel={ueberschrift(rolllaeden, true)} zahl={rolllaeden.length} worte={['Antrieb', 'Antriebe']} />
 			<ul class="liste">
 				{#each rolllaeden as g (g.id)}
 					<li><label class="zeile">
@@ -131,7 +132,7 @@
 					</label></li>
 				{/each}
 			</ul>
-			<p class="fuss">Welcher Rollladen hängt vor welcher Tür? Steht die gewählte Tür offen, lässt Hus den Rollladen oben. Ohne Kontakt kann er dich aussperren.</p>
+			<p class="fuss">Wähle für jeden Antrieb die Tür davor. Solange sie offen steht, schließt Hus den Sonnenschutz dort nicht. Ohne Kontakt kannst du dich aussperren.</p>
 		</section>
 	{/if}
 

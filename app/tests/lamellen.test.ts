@@ -170,9 +170,14 @@ describe('In Worten', () => {
 		expect([im_plan(0, 100), im_plan(0, 0), im_plan(0), im_plan(50, 100), im_plan(100, 0)]).toEqual([0.5, 0, 0, 0.75, 1]);
 		for (let p = 0; p <= 100; p++) expect(im_plan(p)).toBe(p / 100);
 	});
+	it('sagt für unterschiedliche Antriebe im Raum „Sonnenschutz“ und ignoriert stumme Geräte', () => {
+		const vorhang = rollladen('a', { behang: 'vorhang', pos: 20, faehrt: 'auf' });
+		const satz = (weg: boolean) => stand_danach(h([vorhang, rollladen('b', { weg })], [r('bad', { name: 'Bad' })]), 'raum:bad')!.satz;
+		expect([satz(false), satz(true)]).toEqual(['Bad: Sonnenschutz fährt.', 'Bad: Vorhang fährt.']);
+	});
 	it('und an der Wand kommt es auch an', () => {
-		const haus = h([raffstore('a', { neigung: 100 })], [r('bad')], { etagen: [{ id: 'eg', name: 'EG', art: 'haus', rang: 0 }] });
-		expect(fuer_die_wand(haus).geraete['cover.a']).toMatchObject({ pos: 0, neigung: 100 });
+		const haus = h([raffstore('a', { behang: 'jalousie', neigung: 100 })], [r('bad')], { etagen: [{ id: 'eg', name: 'EG', art: 'haus', rang: 0 }] });
+		expect(fuer_die_wand(haus).geraete['cover.a']).toMatchObject({ behang: 'jalousie', pos: 0, neigung: 100 });
 	});
 });
 
@@ -252,6 +257,14 @@ describe('Die Front im Raum', () => {
 	});
 	const worte = (html: string) => html.replace(/<!--[^]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 	const hat = (html: string, was: string) => [...html.matchAll(new RegExp(`${was}="([^"]*)"`, 'g'))].map((m) => m[1].replaceAll(NBSP, ' '));
+	it('lässt einen Vorhang seitlich ziehen und schützt die offene Tür davor', () => {
+		const g = rollladen('a', { name: 'Sofa', behang: 'vorhang', pos: 60, kontakt: { name: 'Terrassentür', stand: 'offen', seit: 0 } });
+		const html = front(g, rollladen('b', { pos: 0 }));
+		expect(hat(html, 'aria-orientation')).toEqual(['horizontal', 'vertical']);
+		expect(hat(html, 'aria-label')[0]).toContain('Vorhang');
+		expect(worte(html)).toContain('den Vorhang');
+		expect(() => planen(h([g], [r('bad')]), 'alles', { id: g.id, was: 'pos', wert: 0 }, {})).toThrow(/Terrassentür steht offen.*Vorhang/);
+	});
 	it('ohne Lamellen steht dort nichts davon', () => {
 		const html = front(rollladen('a'), rollladen('b', { pos: 40 }));
 		expect([/lamell/i.test(worte(html)), html.includes('--dick'), hat(html, 'aria-valuetext')]).toEqual([false, false, ['0 Prozent offen', '40 Prozent offen']]);
@@ -290,10 +303,15 @@ describe('Im Grundriss und unter dem Finger', () => {
 	it('ist ein Raffstore mit offenen Lamellen vor dem Fenster lichter gezeichnet als einer, der zu ist', async () => {
 		const { render } = await browser.laden<typeof import('svelte/server')>('svelte/server');
 		const { default: Blatt } = await browser.laden<{ default: Parameters<typeof render>[0] }>('/src/lib/components/Blatt.svelte');
-		const bild = (neigung: number | undefined, pos = 0) => {
-			const x = h([rollladen('a', { pos, ...(neigung === undefined ? {} : { neigung }) })], [r('bad')], { etagen: [{ id: 'eg', name: 'Unten', art: 'haus', rang: 0 }], grundriss: { etagen: { eg: { raeume: { bad: { feld: [[0, 0, 4, 3]] } }, tueren: [], moebel: [], fenster: [{ feld: [1, -0.3, 1.4, 0.3], id: 'cover.a' }] } } } });
+		const bild = (neigung: number | undefined, pos = 0, behang?: Geraet['behang']) => {
+			const x = h([rollladen('a', { pos, behang, ...(neigung === undefined ? {} : { neigung }) })], [r('bad')], { etagen: [{ id: 'eg', name: 'Unten', art: 'haus', rang: 0 }], grundriss: { etagen: { eg: { raeume: { bad: { feld: [[0, 0, 4, 3]] } }, tueren: [], moebel: [], fenster: [{ feld: [1, -0.3, 1.4, 0.3], id: 'cover.a' }] } } } });
 			return render(Blatt, { props: { blatt: blaetter(x)[0], haus: x, nur_bild: true } } as never).body.replace(/<!--.*?-->/g, '');
 		};
+		const arten = [undefined, 'vorhang', 'jalousie', 'plissee', 'rollo'] as const;
+		for (const pos of [0, 40, 100]) {
+			const bilder = arten.map((art) => bild(undefined, pos, art));
+			expect(new Set(bilder).size).toBe(pos === 100 ? 1 : arten.length);
+		}
 		expect(bild(0)).toBe(bild(undefined));
 		expect(new Set([bild(0), bild(40), bild(100), bild(undefined, 100)]).size).toBe(4);
 	});

@@ -62,12 +62,12 @@ export class Halten {
 		}, HALTEN_MS);
 	}
 
-	/** Wie weit der Regler nach unten gezogen ist, `null`, solange die Bewegung nicht ihm gilt. Wer sich vor dem Greifen rührt, scrollt, und dabei bleibt es, bis er neu aufsetzt. */
-	bewegt(e: Zeiger): number | null {
+	/** Wie weit der Regler nach unten oder rechts gezogen ist, `null`, solange die Bewegung nicht ihm gilt. Wer sich vor dem Greifen rührt, scrollt, und dabei bleibt es, bis er neu aufsetzt. */
+	bewegt(e: Zeiger, richtung: 'senkrecht' | 'waagerecht' = 'senkrecht'): number | null {
 		if (!this.#von) return null;
 		this.#jetzt = e;
 		const [x, y] = [e.clientX - this.#von.clientX, e.clientY - this.#von.clientY];
-		if (this.#fest) return y;
+		if (this.#fest) return richtung === 'waagerecht' ? x : y;
 		if (Math.hypot(x, y) > RUHIG_PX) this.los();
 		return null;
 	}

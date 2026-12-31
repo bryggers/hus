@@ -73,6 +73,8 @@ export type Geraet = {
 	/** licht: was davon gerade gilt, der Weißton in Kelvin oder die Farbe in Grad und Prozent. Ist sie aus, fehlt beides. */
 	kelvin?: number;
 	farbe?: [ton: number, satt: number];
+	/** Was vor dem Fenster hängt. Ohne Angabe ist es ein Rollladen. */
+	behang?: 'vorhang' | 'jalousie' | 'plissee' | 'rollo';
 	/** rollladen: Prozent offen, `null`, wenn er es nicht sagt. markise: Prozent ausgefahren */
 	pos?: number | null;
 	/** rollladen, markise: Er kennt nur ganz auf und ganz zu. */

@@ -14,6 +14,7 @@
 	import Raumkameras from '#lib/components/Raumkameras.svelte';
 	import Raumplan from '#lib/components/Raumplan.svelte';
 	import Reglerkachel from '#lib/components/Reglerkachel.svelte';
+	import { ueberschrift } from '#lib/behang';
 	import Rolllaeden from '#lib/components/Rolllaeden.svelte';
 	import Schalterzeile from '#lib/components/Schalterzeile.svelte';
 	import Seite from '#lib/components/Seite.svelte';
@@ -167,7 +168,7 @@
 
 	{#if rolllaeden.length}
 		<section class="gruppe">
-			<h2 class="kopf">{rolllaeden.length === 1 ? 'Rollladen' : 'Rollläden'}</h2>
+			<h2 class="kopf">{ueberschrift(rolllaeden)}</h2>
 			<Rolllaeden l={rolllaeden} raum={data.id} {live} />
 		</section>
 	{/if}

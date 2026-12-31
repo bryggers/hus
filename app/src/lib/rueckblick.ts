@@ -2,6 +2,7 @@
  * Ein Tag des Hauses zum Abspielen. Der Server schickt je Gerät eine Spur (lib/server/rueckblick.ts),
  * daraus wird hier für jeden Zeitpunkt das ganze Haus, wie es damals stand. Rein und getestet.
  */
+import { ueberschrift } from './behang';
 import { bildschirme } from './bildschirm';
 import type { Grundriss } from './grundriss';
 import type { Geraet, Haus } from './haus';
@@ -118,7 +119,7 @@ function abschnitte<T, W>(l: Spur<T>, ende: number, wert: (x: T) => W | null): A
 /** Die paar Dinge, an die man sich erinnert: das Tor, die Rollläden, die Maschinen, und wann niemand da war. */
 export function ereignisse(h: Haus, f: Tagesfilm): Ereignis[] {
 	const r: Ereignis[] = [];
-	const fahrten: { t: number; hoch: boolean; zahl: number }[] = [];
+	const fahrten: { t: number; hoch: boolean; geraete: Geraet[] }[] = [];
 	/** Dauert es noch, wenn der Film endet, hat es kein Ende. */
 	const seit = ({ von, bis }: Abschnitt<unknown>) => ({ t: von, bis: bis < f.bis ? bis : undefined });
 	for (const [id, spur] of Object.entries(f.geraete)) {
@@ -138,14 +139,18 @@ export function ereignisse(h: Haus, f: Tagesfilm): Ereignis[] {
 				if (davor !== null && Math.abs(x.pos - davor) >= 10) {
 					const hoch = x.pos > davor;
 					const mit = fahrten.find((y) => y.hoch === hoch && Math.abs(y.t - t) < ZUSAMMEN_S);
-					if (mit) mit.zahl++;
-					else fahrten.push({ t, hoch, zahl: 1 });
+					if (mit) mit.geraete.push(g);
+					else fahrten.push({ t, hoch, geraete: [g] });
 				}
 				davor = x.pos;
 			}
 		}
 	}
-	for (const { t, hoch, zahl } of fahrten) if (zahl > 1) r.push({ t, text: `Rollläden ${hoch ? 'hoch' : 'herunter'}`, symbol: hoch ? 'rollladen-auf' : 'rollladen-zu', ton: 'ruhig' });
+	for (const { t, hoch, geraete } of fahrten) {
+		if (geraete.length < 2) continue;
+		const richtung = geraete.some((g) => g.behang === 'vorhang') ? (hoch ? 'auf' : 'zu') : (hoch ? 'hoch' : 'herunter');
+		r.push({ t, text: `${ueberschrift(geraete)} ${richtung}`, symbol: hoch ? 'rollladen-auf' : 'rollladen-zu', ton: 'ruhig' });
+	}
 	for (const x of abschnitte(f.da, f.bis, (y) => y)) if (!x.wert) r.push({ ...seit(x), text: 'Keiner da', symbol: 'jetzt', ton: 'ruhig' });
 	return r.sort((a, b) => a.t - b.t);
 }

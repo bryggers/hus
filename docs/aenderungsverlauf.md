@@ -2,6 +2,11 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2026-12-31: **App-Start, Sonnenschutz und Fernseher.**
+  - Bleibt Hus beim Öffnen über die eigene HTTPS-Adresse hängen, prüft die App die Verbindung. Ist der Server nicht erreichbar, zeigt sie „Keine Verbindung“ und versucht es von selbst wieder. Eine langsame Seite darf weiterladen.
+  - Im Raum und im Grundriss erkennst du Vorhänge, Jalousien und Plissees. Den Vorhang ziehst du zur Seite. Steht die zugeordnete Tür offen, schließt Hus ihn nicht.
+  - Zwei Fernseher im selben Raum lassen sich einzeln bedienen. Hus fasst Einträge nur zusammen, wenn sie in Home Assistant eine Gerätekennung teilen.
+
 - 2026-12-31: **0.22.1, Rauchalarm, Schalter und Haustüren.**
   - Schlagen Rauchmelder in mehreren Räumen an, steht auf „Jetzt“ und an der Wand „Rauchalarm, Ort unbekannt“. Auf „Jetzt“ siehst du darunter, welche Melder anschlagen. Erkennt ein Melder den Rauch selbst und geben die anderen den Alarm nur weiter, nennt Hus den Raum.
   - Auf „Jetzt“ öffnet ein Tipp auf den Namen eines Schalters die Seite mit „Was war“, auch bei Schaltern ohne Raum. Geschaltet wird rechts.

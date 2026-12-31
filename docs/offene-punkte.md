@@ -9,8 +9,6 @@
   die eigene Adresse von Hus.
 - [ ] **Bild des laufenden Titels** in der Fernbedienung fehlt. Home Assistant gibt es nur mit Token heraus.
 - [ ] **Symbole in einer Textzeile** sitzen etwas zu hoch (`Symbol.svelte` rechnet mit `--g`, das niemand setzt). Wer es behebt, rückt sie an vielen Stellen.
-- [ ] **Zwei Fernseher in einem Raum** aus verschiedenen Integrationen hält Hus für denselben und zeigt einen. Den anderen blendet man ein.
-- [ ] **Vorhänge, Jalousien und Plissees heißen Rollladen.** Home Assistant kennt dafür eigene Klassen (`curtain`, `blind`, `shade`). In Hus stehen sie unter „Rollläden“ und sehen auch so aus. Lamellen lassen sich dort stellen und sind gezeichnet.
 - [ ] **Ein Tor ohne Rückmeldung bleibt „offen“,** wenn es zuletzt über Home Assistant aufging und jemand es am Handsender schloss. Hus kann es nicht wissen. Ein Knopf
   „Ist zu“ an der Zeile wäre eine Möglichkeit.
 - [ ] **Kein echtes altes Gerät ausprobiert.** Welche Browser gehen, ist am gebauten Code abgelesen, und „Hus läuft hier nicht“ an Skripten, die

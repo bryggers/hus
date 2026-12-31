@@ -94,7 +94,7 @@ export function stand_satz(h: Haus, g: Geraet, jetzt: Date, neuester?: Vorgang):
 		case 'licht':
 			return [{ text: !g.an ? 'Aus.' : g.dimmbar && g.hell ? `An, ${g.hell}\u00a0%.` : 'An.' }];
 		case 'rollladen':
-			if (g.faehrt && g.nur_lamellen) return [{ text: g.faehrt === 'zu' ? 'Schließt gerade.' : 'Öffnet gerade.' }];
+			if (g.faehrt && (g.nur_lamellen || g.behang === 'vorhang')) return [{ text: g.faehrt === 'zu' ? 'Schließt gerade.' : 'Öffnet gerade.' }];
 			if (g.faehrt) return [{ text: g.faehrt === 'zu' ? 'Fährt gerade herunter.' : 'Fährt gerade hoch.' }];
 			if (g.vermutet && g.vermutet !== 'unbekannt') return [{ text: `Zuletzt ${g.vermutet === 'zu' ? 'zu' : 'auf'}. Ob das noch stimmt, meldet niemand.` }];
 			return [{ text: behang_satz(g) }];

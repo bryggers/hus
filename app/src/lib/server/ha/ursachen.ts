@@ -302,7 +302,7 @@ export function vorgaenge(d: Def, verlauf: Verlaufszeile[], log: Logzeile[], u: 
 			continue;
 		}
 		if (ist_laden(d)) {
-			const [jetzt, vorhin, hin, her] = dreht_nur ? ['geht', 'ging', 'auf', 'zu'] : ['fährt', 'fuhr', ...(d.art === 'markise' ? ['aus', 'ein'] : ['hoch', 'herunter'])];
+			const [jetzt, vorhin, hin, her] = dreht_nur || d.behang === 'vorhang' ? ['geht', 'ging', 'auf', 'zu'] : ['fährt', 'fuhr', ...(d.art === 'markise' ? ['aus', 'ein'] : ['hoch', 'herunter'])];
 			// Mancher meldet auch, dass er fährt, wenn sich nur seine Lamellen drehen. Danach steht der Behang, wo er war, und gibt es nur sie, war es weder „auf“ noch „zu“.
 			// Den Befehl nennt Home Assistant nicht immer. Hing er davor und gleich danach ganz unten, waren es die Lamellen: Wer hochfährt und wieder herunter, meldet beides.
 			const z = zeile(x);
@@ -346,7 +346,7 @@ const ist_auf = (g: Geraet): Vorgang['danach'] => (g.stoerung ? 'klemmt' : g.sta
 function steht(g: Geraet, dreht_nur: boolean): string {
 	if (g.stoerung) return 'verklemmt';
 	if (g.art === 'schloss') return woher(g) === 'zu' ? 'abgeschlossen' : 'nicht abgeschlossen';
-	if (dreht_nur) return woher(g) === 'zu' ? 'zu' : 'offen';
+	if (dreht_nur || g.behang === 'vorhang') return woher(g) === 'zu' ? 'zu' : 'offen';
 	if (g.art === 'rollladen') return woher(g) === 'zu' ? 'unten' : 'nicht mehr unten';
 	if (g.art === 'markise') return woher(g) === 'zu' ? 'eingefahren' : 'ausgefahren';
 	if (g.faehrt) return woher(g) === 'zu' ? 'zu' : 'offen';
@@ -359,7 +359,7 @@ function sollte(d: Def, wohin: 'auf' | 'zu', dreht_nur: boolean): Worte {
 	if (d.art === 'schloss') return { titel: auf ? 'sollte aufschließen' : 'sollte abschließen', symbol: auf ? 'schloss-offen' : 'schloss' };
 	const an_der_art = d.art === 'markise' ? 'markise' : d.art === 'rollladen' ? `rollladen-${wohin}` : tor_symbol(d, auf);
 	if (d.art === 'markise' && !dreht_nur) return { titel: auf ? 'sollte ausfahren' : 'sollte einfahren', symbol: an_der_art };
-	if (d.art === 'rollladen' && !dreht_nur) return { titel: auf ? 'sollte hochfahren' : 'sollte herunterfahren', symbol: an_der_art };
+	if (d.art === 'rollladen' && !dreht_nur && d.behang !== 'vorhang') return { titel: auf ? 'sollte hochfahren' : 'sollte herunterfahren', symbol: an_der_art };
 	return { titel: auf ? 'sollte aufgehen' : 'sollte zugehen', symbol: an_der_art };
 }
 /** Auch ein Fenster mit Antrieb ist ein Tor, sieht aber aus wie ein Fenster. */

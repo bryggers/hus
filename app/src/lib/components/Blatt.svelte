@@ -88,12 +88,40 @@
 		const kontakt = g?.art === 'rollladen' ? haus.geraete[g.tuer ?? ''] : g;
 		return {
 			/** Wie weit er offen ist, 0 bis 1; ohne Rollladen `null`. */
+			behang: g?.behang,
 			rollladen: g?.art === 'rollladen' && !g.weg && typeof g.pos === 'number' ? im_plan(g.pos, g.neigung) : null,
 			stand: kontakt && !kontakt.weg ? (kontakt.stand ?? null) : null,
 			/** Dann ist sie zwar aufgeschlagen, aber nicht orange. */
 			darf: !!kontakt && (darf_offen(haus, kontakt) || !zaehlt(kontakt))
 		};
 	}
+	/** Blick von oben. Vorhänge geben das Glas in der Mitte frei. Bei den übrigen zeigt die Strichstärke oder die Lücke, wie viel Licht noch durchkommt. */
+	function vor_dem_glas(art: Geraet['behang'], offen: number, b: number, t: number) {
+		const y = z(t * 0.17);
+		const zu = 1 - offen;
+		const n = Math.max(1, Math.round(b / 0.22));
+		const schritt = b / n;
+		if (art === 'vorhang') {
+			const haelfte = b * zu / 2;
+			const falten = Math.max(1, Math.round(haelfte / 0.19));
+			const fluegel = (richtung: number) => {
+				const dx = z(richtung * haelfte / (2 * falten));
+				return `q${dx} .16 ${2 * dx} 0`.repeat(falten);
+			};
+			return { d: `M0 .04${fluegel(1)}M${b} .04${fluegel(-1)}`, dicke: 0.075 };
+		}
+		if (art === 'jalousie') {
+			const d = Array.from({ length: n }, (_, i) => `M${z(i * schritt)} .14l${z(schritt * 0.73)} -.11`).join('');
+			return { d, dicke: z(0.025 + 0.085 * zu) };
+		}
+		if (art === 'plissee') {
+			const d = 'M0 .14' + `l${z(schritt / 2)} -.11 ${z(schritt / 2)} .11`.repeat(n);
+			return { d, dicke: z(0.02 + 0.06 * zu) };
+		}
+		if (art === 'rollo') return { d: `M0 ${y}h${b}`, dicke: z(0.035 + 0.12 * zu) };
+		return { d: `M0 ${y}h${b}`, dicke: 0.11, striche: offen > 0.03 ? `${z(zu * 0.2)} ${z(offen * 0.2)}` : undefined };
+	}
+
 	/** Was gerade beregnet wird. Häuser und Garage liegen darüber. */
 	const nass = $derived(auf_blatt(haus, blatt).filter((x) => x.an).map((x) => flaeche(x.r, x.ort)));
 	const GRUEN = ['baum', 'hecke', 'teich'];
@@ -282,7 +310,8 @@
 		</g>
 		{#if offen}<path class="fensterglas" d={kasten(teile[0].feld)} />{/if}
 		{#if s.rollladen !== null && s.rollladen < 0.97}
-			<path class="panzer" transform={w.transform} d="M0 {z(w.t * 0.17)}h{w.b}" stroke-dasharray={s.rollladen > 0.03 ? `${z((1 - s.rollladen) * 0.2)} ${z(s.rollladen * 0.2)}` : undefined} />
+			{@const muster = vor_dem_glas(s.behang, s.rollladen, w.b, w.t)}
+			<path class="panzer" transform={w.transform} d={muster.d} stroke-width={muster.dicke} stroke-dasharray={muster.striche} />
 		{/if}
 		{#if offen}<path class={s.darf ? 'tuerblatt' : 'auf'} d={teile[0].blatt} />{:else if s.stand === 'gekippt'}<path class={s.darf ? 'tuerblatt' : 'auf'} d={teile[0].gekippt} />{/if}
 	{:else}
@@ -930,7 +959,7 @@
 	.panzer {
 		fill: none;
 		stroke: var(--plan-wand);
-		stroke-width: 0.11;
+		stroke-linejoin: round;
 	}
 
 	.tuerblatt {

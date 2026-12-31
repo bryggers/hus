@@ -3,6 +3,7 @@
  * versprochen ist: Der Knopf zeigt „Stopp“ schon mit dem Tipp (lib/vorab.ts), zu hören ist „schließt gerade“ erst,
  * wenn Home Assistant es meldet, und „zu“ erst, wenn es zu ist.
  */
+import { gemischt } from './behang';
 import { ansagen } from './ansage';
 import { im_raum, type Haus } from './haus';
 import { rollladen_text } from './hausbild';
@@ -19,12 +20,13 @@ export function stand_danach(h: Haus, was: string): { satz: string; faehrt: bool
 	if (g?.art === 'tor' || g?.art === 'schloss') return { satz: zugang_satz(h, g), faehrt: !!g.faehrt };
 	if (g?.art === 'markise') return { satz: `${g.lang} ${markise_text(g).replace(/ …$/, '')}.`, faehrt: !!g.faehrt };
 	const raum = h.raeume.find((r) => ziel === `raum:${r.id}` || (g?.art === 'rollladen' && r.id === g.raum));
-	const l = g?.art === 'rollladen' ? [g] : raum ? im_raum(h, raum.id, 'rollladen') : [];
+	const l = (g?.art === 'rollladen' ? [g] : raum ? im_raum(h, raum.id, 'rollladen') : []).filter((x) => !x.weg);
 	const text = rollladen_text(l);
 	if (!text) return null;
 	const wer = g ? g.lang : `${raum!.name}: ${text.split(' ')[0]}`;
-	const faehrt = l.some((x) => x.faehrt && !x.weg);
-	return { satz: `${wer} ${faehrt ? (l.length > 1 ? 'fahren' : bewegt_sich(l[0])) : text.slice(text.indexOf(' ') + 1)}.`, faehrt };
+	const faehrt = l.some((x) => x.faehrt);
+	const bewegung = l.length === 1 ? bewegt_sich(l[0]) : gemischt(l) ? 'fährt' : 'fahren';
+	return { satz: `${wer} ${faehrt ? bewegung : text.slice(text.indexOf(' ') + 1)}.`, faehrt };
 }
 
 /** So lange nach dem Tipp hört Hus noch hin. Ein Tor braucht gern 45 Sekunden. */

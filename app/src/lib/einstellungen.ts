@@ -3,6 +3,7 @@
  * stehen, wohin „Zurück“ führt, und die Suche über alles. Rein, ohne Zustand.
  */
 import type { LayoutData } from '../routes/einstellungen/$types';
+import { BEHAENGE, bezeichnung, behang_von } from './behang';
 import { etagen_folge } from './etagen';
 import { hat_symbolwahl } from './geraetesymbole';
 import { ist_tor, type Art, type Haus, type Raum } from './haus';
@@ -21,7 +22,7 @@ export const als_tuer = (k: Pick<Eintrag, 'sichtbar' | 'verborgen' | 'abgelehnt'
 
 /** Ein Gerät dieser Art, und die Überschrift über mehreren. */
 export const ARTEN: Record<Art, { eins: string; viele: string; symbol: string }> = {
-	rollladen: { eins: 'Rollladen', viele: 'Rollläden', symbol: 'rollladen-halb' },
+	rollladen: { eins: BEHAENGE.rollladen.eins, viele: BEHAENGE.rollladen.viele, symbol: 'rollladen-halb' },
 	markise: { eins: 'Markise', viele: 'Markisen', symbol: 'markise' },
 	licht: { eins: 'Licht', viele: 'Licht', symbol: 'licht' },
 	szene: { eins: 'Szene', viele: 'Szenen', symbol: 'funkeln' },
@@ -42,12 +43,22 @@ export const ARTEN: Record<Art, { eins: string; viele: string; symbol: string }>
 	person: { eins: 'Person', viele: 'Personen', symbol: 'person' }
 };
 /** Was es ist, und unter welcher Überschrift es steht. Ein Fenster mit Antrieb gehört zu den Fenstern. Kontakte, bei denen nichts nach Tür oder Fenster klingt, bleiben unter sich, bis jemand sie zeigt. */
-export const eintrag_art = (g: Pick<Eintrag, 'art' | 'form' | 'kuehlt' | 'ohne_klasse' | 'sichtbar' | 'melder'>) => (g.melder ? { ...ARTEN.melder, eins: MELDER[g.melder].eins, symbol: MELDER[g.melder].symbol } : g.ohne_klasse === true && !g.sichtbar ? ANDERE : g.art === 'tor' && !ist_tor(g) ? ARTEN.oeffnung : g.kuehlt ? KLIMA : ARTEN[g.art]);
-const ANTRIEBE = [['rollladen', 'Rollladen'], ['tor', 'Tor'], ['fenster', 'Fenster'], ['markise', 'Markise']] as const;
+export function eintrag_art(g: Pick<Eintrag, 'art' | 'form' | 'behang' | 'kuehlt' | 'ohne_klasse' | 'sichtbar' | 'melder'>) {
+	if (g.behang) return { ...ARTEN.rollladen, ...bezeichnung(g) };
+	if (g.melder) return { ...ARTEN.melder, eins: MELDER[g.melder].eins, symbol: MELDER[g.melder].symbol };
+	if (g.ohne_klasse === true && !g.sichtbar) return ANDERE;
+	if (g.art === 'tor' && !ist_tor(g)) return ARTEN.oeffnung;
+	return g.kuehlt ? KLIMA : ARTEN[g.art];
+}
 /** Was sich für einen Antrieb wählen lässt. Führt ihn Home Assistant selbst als Tor oder steckt er in einem, wird er hier nicht zum Rollladen. */
-export const antrieb_wahl = (a: Eintrag['antrieb']) => ANTRIEBE.filter(([ist]) => (a?.weil === 'gruppe' || a?.weil === 'schalter' || (a?.erkannt.weil === 'klasse' && a.erkannt.ist === 'tor') ? ist === 'tor' || ist === 'fenster' : true));
+export function antrieb_wahl(g: Pick<Eintrag, 'antrieb' | 'ha_name'>) {
+	const a = g.antrieb;
+	const art = bezeichnung({ behang: behang_von(a?.klasse, g.ha_name) });
+	const liste = [['rollladen', art.eins], ['tor', 'Tor'], ['fenster', 'Fenster'], ['markise', 'Markise']] as const;
+	return a?.weil === 'gruppe' || a?.weil === 'schalter' || (a?.erkannt.weil === 'klasse' && a.erkannt.ist === 'tor') ? liste.filter(([ist]) => ist === 'tor' || ist === 'fenster') : liste;
+}
 /** So heißen die Klassen dort. */
-const HEISST_DORT: Record<string, string> = { shutter: 'Rollladen', blind: 'Jalousie', curtain: 'Vorhang', shade: 'Rollo', window: 'Fenster', damper: 'Klappe' };
+const HEISST_DORT: Record<string, string> = { shutter: 'Rollladen', blind: 'Jalousie', curtain: 'Vorhang', shade: 'Rollo oder Plissee', window: 'Fenster', damper: 'Klappe' };
 /** Unter „Das ist“: woran Hus es sieht, solange niemand etwas anderes wählt, und was daraus folgt. */
 export function antrieb_text(a: NonNullable<Eintrag['antrieb']>, ist: string, passkey_wort: string): string {
 	const dort = a.klasse && `In Home Assistant heißt er ${HEISST_DORT[a.klasse] ?? a.klasse}`;
@@ -80,9 +91,9 @@ export const automatisch_sortiert = (a: Zeile, b: Zeile) => (a.art && b.art ? FO
 const ANDERE = { eins: 'Kontakt', viele: 'Andere Kontakte', symbol: 'schalter' };
 /** Kann eins davon auch kühlen, steht es über allen. */
 const KLIMA = { ...ARTEN.klima, eins: 'Klima', viele: 'Klima' };
-const UEBERSCHRIFTEN = [...new Set([...FOLGE.flatMap((art) => (art === 'klima' ? [ARTEN.klima.viele, KLIMA.viele] : [ARTEN[art].viele])), ANDERE.viele])];
+const UEBERSCHRIFTEN = [...new Set([...FOLGE.flatMap((art) => (art === 'rollladen' ? Object.values(BEHAENGE).map((w) => w.viele) : art === 'klima' ? [ARTEN.klima.viele, KLIMA.viele] : [ARTEN[art].viele])), ANDERE.viele])];
 /** Nach Art gruppiert. Personen stehen unter „Personen“, nicht unter den Geräten. */
-export function nach_art<T extends Pick<Eintrag, 'art' | 'name' | 'form' | 'kuehlt' | 'ohne_klasse' | 'sichtbar' | 'melder' | 'rang'>>(l: T[]) {
+export function nach_art<T extends Pick<Eintrag, 'art' | 'name' | 'form' | 'behang' | 'kuehlt' | 'ohne_klasse' | 'sichtbar' | 'melder' | 'rang'>>(l: T[]) {
 	const alle = l.filter((g) => g.art !== 'person').sort((a, b) => (a.rang ?? 100) - (b.rang ?? 100) || automatisch_sortiert(a, b));
 	const ueber = (g: T) => (g.art === 'klima' && alle.some((x) => x.kuehlt) ? KLIMA : eintrag_art(g)).viele;
 	return UEBERSCHRIFTEN.map((name) => ({ name, l: alle.filter((g) => ueber(g) === name) })).filter((a) => a.l.length);
@@ -148,7 +159,7 @@ const STELLEN: (Ziel & { worte: string })[] = [
 	{ text: 'Grundriss', wo: 'Zimmer verschieben, Größe, Fenster', href: '/einstellungen/grundriss', symbol: 'raeume', worte: 'plan wand wände zimmer raum räume tauschen maße meter breite tiefe etage aufteilung haus' },
 	{ text: 'Leuchten im Grundriss', wo: 'versetzen, Leuchtkraft, Reichweite', href: '/einstellungen/leuchten', symbol: 'licht', worte: 'lampe lampen licht platz helligkeit lumen schein plan verschieben' },
 	{ text: 'Regner im Grundriss', wo: 'setzen, Reichweite, Zone', href: '/einstellungen/regner', symbol: 'pumpe', worte: 'beregnung bewässerung rasensprenger sprinkler garten ventil radius plan verschieben' },
-	{ text: 'Türen durchgehen', wo: 'Türen, Tore und Rollläden zuordnen', href: '/einstellungen/tueren', symbol: 'tuer-zu', worte: 'tür innentür haustür fenster tor garage garagentor antrieb markise schloss kontakt alles zu offen zuordnen aussperrschutz rollladen tür davor' },
+	{ text: 'Türen durchgehen', wo: 'Türen, Tore und Rollläden zuordnen', href: '/einstellungen/tueren', symbol: 'tuer-zu', worte: 'tür innentür haustür fenster tor garage garagentor antrieb markise schloss kontakt alles zu offen zuordnen aussperrschutz rollladen vorhang jalousie plissee rollo sonnenschutz tür davor' },
 	{ text: 'Abläufe', wo: 'anlegen und ändern', href: '/einstellungen/ablaeufe', symbol: 'wiedergabe', worte: 'skript szene bett gute nacht nachsehen knopf' },
 	{ text: 'Person einladen', wo: 'Personen', href: '/einstellungen/personen#einladen', symbol: 'personen', worte: 'konto kind gast link zugang neu hinzufügen familie' },
 	{ text: 'Zu Hause nicht zeigen', wo: 'Personen', href: '/einstellungen/personen', symbol: 'personen', worte: 'wer ist da anwesend unterwegs jetzt ausblenden' },

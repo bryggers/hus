@@ -793,6 +793,7 @@ Face ID neu ein.
 | Neue Räume, Geräte und Namen kommen gerade nicht an | Die Verbindung steht, und schalten geht. Nur was in Home Assistant neu ist oder anders heißt, kann Hus nicht lesen. Steht unter **Technik** mit dem Grund | Hat Home Assistant nur viel zu tun, gibt es sich von selbst. Sonst dort neu starten und danach Hus [aktualisieren](#aktualisieren) |
 | Hus kommt nicht an Home Assistant heran | So steht es bei Kindern, wenn der Token nicht gilt oder Hus nicht lesen kann | Als Erwachsener nachsehen, dort steht mehr |
 | 3 Meldungen fehlen, … meldet sich nicht | Home Assistant bekommt von diesen Geräten selbst nichts: Eine Integration ist ausgefallen, ein Funkstick hängt, eine Batterie ist leer | In Home Assistant unter **Einstellungen › Geräte & Dienste** nachsehen, wo ein Fehler steht, und die Integration dort neu laden |
+| Keine Verbindung beim Öffnen | Der Server antwortet nicht | [Hus versucht es selbst wieder](oberflaeche.md#wenn-der-start-hängen-bleibt). Mit „Erneut versuchen“ lädst du die Seite sofort neu |
 | Keine Verbindung zu Hus | Dieses Gerät erreicht den Server von Hus nicht | WLAN oder VPN an? Sonst am Server nachsehen, ob Hus läuft: `docker compose ps` |
 | wird geprüft … | Die App lag im Hintergrund und wartet auf den Stand von jetzt | Nichts, das dauert ein paar Sekunden |
 | Hus läuft hier nicht | Der Browser ist zu alt, oder die Skripte von Hus kamen nicht an | [Welche Browser gehen](#welche-browser-gehen), sonst neu laden |

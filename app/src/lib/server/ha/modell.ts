@@ -4,6 +4,7 @@
  * ein Haus ohne Einrichtung etwas zeigt; was in den Tabellen `geraet` und
  * `raum` steht, geht vor. Rein und getestet (tests/modell.test.ts).
  */
+import { behang_von } from '#lib/behang';
 import { hat_regel } from '#lib/durchgang';
 import { in_watt } from '#lib/einheit';
 import { antrieb_klar } from '#lib/einstellungen';
@@ -76,7 +77,7 @@ type Kontakte = {
 };
 
 /** Alles an einem Gerät, was sich nicht mit dem Zustand ändert. */
-export type Def = Pick<Geraet, 'id' | 'art' | 'name' | 'lang' | 'raum' | 'symbol' | 'rang' | 'form' | 'innen' | 'nur_weg' | 'tuer' | 'zweck' | 'leise' | 'freigabe' | 'schalter' | 'oben' | 'platz' | 'radius' | 'dosiert' | 'fahrenheit' | 'melder' | 'weitergesagt' | 'ohne_fernbedienung'> & { fern?: Fern; begleiter?: Begleiter; /** Woran Hus merkt, dass ein Thermostat heizt, wenn es selbst nichts sagt (`angaben.heizt`, `heizt_ab`). */ heizsensor?: { entity: string; ab?: number; ort?: string }; /** So viele Stunden ohne Pause sind zu lange (`angaben.dauerlauf`). */ dauerlauf?: number; /** Ist das aus, ruht es (`angaben.nur_wenn`). */ nur_wenn?: string; /** Wer sagt, ob es zu ist: an einer Öffnung sie selbst, an Schloss und Rollladen die Tür davor (`tuer`), wie die heißt und ob sie eine Innentür ist. */ kontakte?: Kontakte; /** Ein Schloss, für das in Home Assistant kein Standardcode steht. */ ohne_code?: true; /** Ein Mähroboter, dessen Integration auch seine Karte schickt (dreame.ts). */ dreame?: true; /** Welches Gerät in Pleje dasselbe ist, `false`: keins (pflege.ts). */ pflege?: number | false; /** Hier legen Boten Pakete ab, und was dabei aufgeht (lib/abwesend.ts). */ paket?: string; paket_tuer?: string; /** Woran Hus merkt, dass eine Kamera eine Person sieht, und wo das ist. */ person?: { entity: string; ort?: string } };
+export type Def = Pick<Geraet, 'id' | 'art' | 'name' | 'lang' | 'raum' | 'symbol' | 'rang' | 'form' | 'behang' | 'innen' | 'nur_weg' | 'tuer' | 'zweck' | 'leise' | 'freigabe' | 'schalter' | 'oben' | 'platz' | 'radius' | 'dosiert' | 'fahrenheit' | 'melder' | 'weitergesagt' | 'ohne_fernbedienung'> & { fern?: Fern; begleiter?: Begleiter; /** Woran Hus merkt, dass ein Thermostat heizt, wenn es selbst nichts sagt (`angaben.heizt`, `heizt_ab`). */ heizsensor?: { entity: string; ab?: number; ort?: string }; /** So viele Stunden ohne Pause sind zu lange (`angaben.dauerlauf`). */ dauerlauf?: number; /** Ist das aus, ruht es (`angaben.nur_wenn`). */ nur_wenn?: string; /** Wer sagt, ob es zu ist: an einer Öffnung sie selbst, an Schloss und Rollladen die Tür davor (`tuer`), wie die heißt und ob sie eine Innentür ist. */ kontakte?: Kontakte; /** Ein Schloss, für das in Home Assistant kein Standardcode steht. */ ohne_code?: true; /** Ein Mähroboter, dessen Integration auch seine Karte schickt (dreame.ts). */ dreame?: true; /** Welches Gerät in Pleje dasselbe ist, `false`: keins (pflege.ts). */ pflege?: number | false; /** Hier legen Boten Pakete ab, und was dabei aufgeht (lib/abwesend.ts). */ paket?: string; paket_tuer?: string; /** Woran Hus merkt, dass eine Kamera eine Person sieht, und wo das ist. */ person?: { entity: string; ort?: string } };
 
 /** Was zu einem Apple TV gehört: die Fernbedienung, ob ein Textfeld wartet, und der Eintrag, über den Text geht. */
 export type Fern = { remote: string; tastatur: string | null; eintrag: string | null };
@@ -108,6 +109,7 @@ export type Kandidat = {
 	ohne_raum?: true;
 	/** Tür oder Fenster, auch mit Antrieb. */
 	form?: Geraet['form'];
+	behang?: Geraet['behang'];
 	/** Ein Antrieb: was er ist, und woran Hus das sieht. `gesagt`: Jemand hat es in Hus eingestellt. `gruppe`: Er steckt in einer Torgruppe. `erkannt`: was er ohne das wäre. `klasse`: wie Home Assistant ihn nennt, bei `relais` heißt dort jeder so. */
 	antrieb?: { ist: Antriebsart; weil?: Erkannt['weil'] | 'gesagt' | 'gruppe' | 'schalter'; erkannt: Erkannt; klasse?: string; relais?: true };
 	/** Schalter, Skript, Szene: fragt nach Face ID. `vermutet`: Das täte es auch, ohne dass es jemand eingestellt hat, bei `frueher` nur noch, weil es einmal nach Türöffner klang. */
@@ -391,7 +393,7 @@ const gross = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Welche Tür das ist, sagt der Name für sich, wenn es sie nur einmal gibt. */
 const EINE_TUER = /^(haus|wohnungs|eingangs|terrassen|balkon|keller|garten|hof|neben|hinter)t(ür|or)$|^(garagen|einfahrts)tor$/i;
 /** Welcher Art etwas ist, nicht wo. */
-const GATTUNG = /^(fenster|tür|tor|türen|licht|lampe|decke|leuchte|rollladen|rollo|jalousie|heizung|thermostat|zimmer|raum|haus)$/i;
+const GATTUNG = /^(fenster|tür|tor|türen|licht|lampe|decke|leuchte|rollladen|rollo|jalousie|vorhang|plissee|heizung|thermostat|zimmer|raum|haus)$/i;
 const worte = (s: string) => s.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w && !GATTUNG.test(w));
 /** „Fenster Bad“ im Badezimmer, „Nachtlicht Mia“ im Kinderzimmer Mia: Der Name sagt schon, wo es ist. */
 const nennt_raum = (name: string, raum: string): boolean =>
@@ -668,14 +670,17 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 		const lampen = r.entities.filter((x) => x.platform === e?.platform && x.entity_id !== id && arten.get(x.entity_id) === 'licht' && !lampengruppe(x.entity_id) && raum_von(x.entity_id) === raum);
 		if (lampen.length > 1 && lampen.every((x) => !versteckt.has(x.entity_id))) versteckt.add(id);
 	}
-	// Derselbe Fernseher über zwei Integrationen, seine eigene und etwa SmartThings: im selben Raum oder am selben Gerät. Der Apple TV daneben ist ein eigener.
-	const stehen: string[] = [];
+	// Nur dasselbe Gerät oder eine gemeinsame Kennung aus dem Geräteregister belegen einen Doppeleintrag. Ein Apple TV bleibt eigenständig.
+	const tv_geraete = new Set<string>();
+	const tv_kennungen = new Set<string>();
 	const rang_von = (id: string) => (eingeblendet(id) ? -10 : fernseher_rang(eintrag.get(id)?.platform, [TV_AN, TV_AUS].every((f) => kann(zustaende.get(id)!.attributes, f))));
 	for (const id of [...arten].flatMap(([id, art]) => (art === 'tv' && !versteckt.has(id) && eintrag.get(id)?.platform !== 'apple_tv' ? [id] : [])).sort((x, y) => rang_von(x) - rang_von(y) || x.localeCompare(y))) {
-		const [e, raum] = [eintrag.get(id), raum_von(id)];
-		const derselbe = stehen.some((x) => (e?.device_id && eintrag.get(x)?.device_id === e.device_id) || (raum && raum_von(x) === raum && eintrag.get(x)?.platform !== e?.platform));
-		if (derselbe) versteckt.add(id);
-		else stehen.push(id);
+		const geraet = eintrag.get(id)?.device_id;
+		if (!geraet) continue;
+		const kennungen = (am_geraet.get(geraet)?.identifiers ?? []).flatMap(([art, wert]) => (art && wert ? [JSON.stringify([art, wert])] : []));
+		if (tv_geraete.has(geraet) || kennungen.some((k) => tv_kennungen.has(k))) versteckt.add(id);
+		tv_geraete.add(geraet);
+		for (const k of kennungen) tv_kennungen.add(k);
 	}
 	// Steckt in so einer Gruppe etwas, das nirgends für sich steht, etwa ein Kontakt, den Home Assistant ausblendet oder dem dort die Klasse fehlt, bleibt sie: Dass er offen ist, sagt nur sie. Auch, wenn jemand sie selbst ein Tor genannt hat.
 	const gesehen = new Set<string>();
@@ -743,6 +748,7 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 		const freigabe = fragt(id, z) || knopf_fragt(id);
 		const tuer = tuer_von(id, art);
 		const antrieb = domain(id) === 'cover' && ANTRIEBE.has(art) ? antrieb_von(id, z) : undefined;
+		const behang = art === 'rollladen' ? behang_von(antrieb?.klasse, ha_name) : undefined;
 		const darin = kann_freigabe(id, art) ? schuld(id) : undefined;
 		const name = w?.name ?? (art === 'oeffnung' ? oeffnung_name(roh) : roh);
 		// Weiß niemand, ob es ruht, ist es zu sehen: Vielleicht läuft es gerade.
@@ -764,6 +770,7 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 			...(fehlt ? { ohne_raum: true as const } : {}),
 			...(art === 'klima' && kann_kuehlen(z.attributes) ? { kuehlt: true as const } : {}),
 			...(form ? { form } : {}),
+			...(behang ? { behang } : {}),
 			...(antrieb ? { antrieb: als_art(antrieb.ist) === art ? antrieb : { ...antrieb, ist: 'tor' as const, weil: geschuetzt_dahinter(id) ? ('schalter' as const) : ('gruppe' as const) } } : {}),
 			...(freigabe ? { freigabe } : {}),
 			...(knopf_fragt(id) ? { vermutet: true as const } : {}),
@@ -794,6 +801,7 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 			symbol,
 			rang: w?.rang ?? 100,
 			...(form ? { form } : {}),
+			...(behang ? { behang } : {}),
 			...(angaben.innen ? { innen: true } : {}),
 			...(angaben.nur_weg && (art === 'person' || (art === 'oeffnung' && !angaben.innen) || (art === 'tor' && form === 'fenster')) ? { nur_weg: true as const } : {}),
 			...(angaben.paket && art === 'oeffnung' && !angaben.innen ? { paket: angaben.paket, ...(angaben.paket_tuer ? { paket_tuer: angaben.paket_tuer } : {}) } : {}),

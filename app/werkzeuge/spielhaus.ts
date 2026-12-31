@@ -281,7 +281,7 @@ export function spielhaus(o: { port?: number; zeit?: Tageszeit; tempo?: number; 
 		// Den LG kann Home Assistant ohne eigene Automation nur ausschalten. Den Samsung führt es zweimal.
 		neu('media_player.lg', 'schlafzimmer', 'on', 'Schlafzimmer LG TV', { device_class: 'tv', source: 'Das Erste', source_list: ['Das Erste', 'HDMI 1', 'Netflix'], supported_features: 2432 - 128 }, { platform: 'webostv', geraet: 'd_lg' });
 		neu('media_player.samsung', 'dachboden', 'off', 'Dachboden Samsung', { device_class: 'tv', supported_features: 2432 - 128 }, { platform: 'samsungtv', geraet: 'd_samsung' });
-		neu('media_player.samsung_2', 'dachboden', 'off', 'Dachboden Samsung Frame', { device_class: 'tv', supported_features: 2432 }, { platform: 'smartthings', geraet: 'd_samsung_2' });
+		neu('media_player.samsung_2', 'dachboden', 'off', 'Dachboden Samsung Frame', { device_class: 'tv', supported_features: 2432 }, { platform: 'smartthings', geraet: 'd_samsung' });
 		neu('binary_sensor.kuehlschrank', 'kueche', 'on', 'Kühlschrank Tür', { device_class: 'door' }, { platform: 'smartthings', geraet: 'd_kuehl', modell: ['Samsung Electronics', 'TP2X_REF_20K'], vor_min: 1 });
 		neu('binary_sensor.briefkasten', 'garten', 'on', 'Briefkasten', { device_class: 'door' }, { platform: 'zha' });
 		const melder = (id: string, bereich: string, name: string, klasse: string, an = false) => neu(`binary_sensor.${id}`, bereich, an ? 'on' : 'off', name, { device_class: klasse }, { platform: 'zha', vor_min: an ? 8 : 9000 });

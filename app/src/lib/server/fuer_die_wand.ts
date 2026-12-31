@@ -26,8 +26,8 @@ const kurz = (g: Geraet): Geraet => {
 		const { id, art, raum, an, weg, platz, radius } = g;
 		return { id, art, raum, an, weg, platz, radius, name: '', lang: '', symbol: 'homepod', rang: 0, seit: 0 };
 	}
-	const { id, art, name, lang, raum, symbol, rang, weg, seit, an, hell, pos, neigung, faehrt, stand, vermutet, form, innen, nur_weg, tuer, leise, fertig_um, fertig_etwa, fertig, programm, wartet, melder, weitergesagt } = g;
-	const alles = { id, art, name, lang, raum, symbol, rang, weg, seit, an, hell, pos, neigung, faehrt, stand, vermutet, form, innen, nur_weg, tuer, leise, fertig_um, fertig_etwa, fertig, programm, wartet, melder, weitergesagt };
+	const { id, art, name, lang, raum, symbol, rang, weg, seit, an, hell, pos, behang, neigung, faehrt, stand, vermutet, form, innen, nur_weg, tuer, leise, fertig_um, fertig_etwa, fertig, programm, wartet, melder, weitergesagt } = g;
+	const alles = { id, art, name, lang, raum, symbol, rang, weg, seit, an, hell, pos, behang, neigung, faehrt, stand, vermutet, form, innen, nur_weg, tuer, leise, fertig_um, fertig_etwa, fertig, programm, wartet, melder, weitergesagt };
 	return Object.fromEntries(Object.entries(alles).filter(([, w]) => w !== undefined)) as typeof alles;
 };
 

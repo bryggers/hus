@@ -3,6 +3,7 @@
  * ihrer Art gehören. Beliebige Aktionen nimmt es nie entgegen. `planen()` ist rein und getestet (tests/schalten.test.ts). Was
  * davon wann hinausgeht, steht in schalten.ts.
  */
+import { gemischt, tuer_offen, ueberschrift } from '#lib/behang';
 import { LAENGSTENS } from '#lib/beregnung';
 import type { Geraet, Haus } from '#lib/haus';
 import { im_raum } from '#lib/haus';
@@ -107,7 +108,9 @@ function oben_text(oben: Geraet[], p: number): string | undefined {
 	const [eins, unterwegs] = [oben.length === 1, oben.some((g) => g.faehrt === 'zu')];
 	const stumm = [...new Set(oben.filter((g) => bleibt_oben(g, p) === 'stumm').map((g) => g.kontakt!.name))];
 	const offen = zahl_der_tueren(oben.filter((g) => bleibt_oben(g, p) === 'offen'));
-	const wer = `${eins ? oben[0].name : `${oben.length} Rollläden`} ${unterwegs ? (eins ? 'fährt nicht mit' : 'fahren nicht mit') : eins ? 'bleibt oben' : 'bleiben oben'}`;
+	const name = eins ? oben[0].name : `${oben.length} ${gemischt(oben) ? 'Antriebe' : ueberschrift(oben)}`;
+	const bleibt = !unterwegs && !oben.some((g) => g.behang === 'vorhang');
+	const wer = `${name} ${bleibt ? (eins ? 'bleibt oben' : 'bleiben oben') : eins ? 'fährt nicht mit' : 'fahren nicht mit'}`;
 	const auf = !offen ? '' : offen === 1 && !stumm.length ? 'die Tür steht offen' : !stumm.length ? 'die Türen stehen offen' : offen === 1 ? 'eine Tür steht offen' : `${offen} Türen stehen offen`;
 	return `${[wer, auf, stumm.length ? `${liste(stumm)} ${stumm.length === 1 ? 'meldet' : 'melden'} sich nicht` : ''].filter(Boolean).join(', ')}.`;
 }
@@ -152,7 +155,7 @@ function geraet_planen(h: Haus, g: Geraet, a: Auftrag, { fern, antriebe, drehen 
 			if (a.was !== 'pos') break;
 			const p = prozent(a.wert);
 			if (!kann_dorthin(g, p)) nein(nur_ganz_text([g.lang]));
-			if (bleibt_oben(g, p) === 'offen') nein(`${g.kontakt!.name} steht offen, der Rollladen bleibt oben.`);
+			if (bleibt_oben(g, p) === 'offen') nein(tuer_offen(g));
 			return { rufe: [rollladen(g, p, drehen)], freigabe: false };
 		}
 		case 'tor': {

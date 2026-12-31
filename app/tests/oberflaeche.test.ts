@@ -1,5 +1,6 @@
 /** Was die Oberfläche tut, wenn das Netz weg ist, und was sie vorwegnimmt. Die Leitung selbst: live.test.ts. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { vorab } from '#lib/vorab';
 import { im_browser, kit } from './browser';
@@ -146,24 +147,107 @@ describe('Ohne Hus', () => {
 });
 
 describe('Der Service Worker', () => {
-	type Ereignis = { request: { url: string; mode: string; method: string }; respondWith: (a: Promise<Response>) => void };
-	async function oeffnen(fetch: () => Promise<Response>, mode = 'navigate') {
-		const hoerer: Record<string, (e: Ereignis) => void> = {};
-		vi.stubGlobal('self', { location: { origin: 'https://hus.test' }, addEventListener: (art: string, f: (e: Ereignis) => void) => (hoerer[art] = f) });
-		vi.stubGlobal('fetch', fetch);
+	type Ereignis = { request: Pick<Request, 'signal' | 'url' | 'mode' | 'method'>; respondWith: (a: Promise<Response>) => void };
+	let laden: (e: Ereignis) => void;
+	beforeEach(async () => {
+		vi.useFakeTimers();
+		vi.stubGlobal('self', {
+			location: { origin: 'https://hus.test' },
+			addEventListener(art: string, f: (e: Ereignis) => void) {
+				if (art === 'fetch') laden = f;
+			}
+		});
 		vi.resetModules();
 		await import('../src/service-worker');
+	});
+	afterEach(() => vi.useRealTimers());
+	function anfrage(mode: RequestMode) {
 		let antwort: Promise<Response> | undefined;
-		hoerer.fetch({ request: { url: 'https://hus.test/jetzt', mode, method: 'GET' }, respondWith: (a) => (antwort = a) });
+		laden({ request: { url: 'https://hus.test/jetzt', mode, method: 'GET', signal: new AbortController().signal }, respondWith: (a) => (antwort = a) });
 		return antwort;
+	}
+	function oeffnen(fetch?: () => Promise<Response>) {
+		if (fetch) vi.stubGlobal('fetch', fetch);
+		return anfrage('navigate')!;
 	}
 	const leer = (status: number, kopf = {}) => () => Promise.resolve(new Response('x', { status, headers: kopf }));
 	it('zeigt „Keine Verbindung“, wenn niemand antwortet oder nur der Proxy davor', async () => {
-		for (const f of [() => Promise.reject(new TypeError('weg')), leer(502), leer(504), leer(502, { 'x-frame-options': 'SAMEORIGIN' })]) expect(await (await oeffnen(f))!.text()).toContain('Keine Verbindung');
+		for (const f of [() => Promise.reject(new TypeError('weg')), leer(502), leer(504), leer(502, { 'x-frame-options': 'SAMEORIGIN' })]) expect(await (await oeffnen(f)).text()).toContain('Keine Verbindung');
 	});
 	it('lässt durch, was von Hus selbst kommt, auch einen Fehler', async () => {
-		for (const f of [leer(200), leer(500), leer(503, { 'x-sveltekit-page': 'true' })]) expect(await (await oeffnen(f))!.text()).toBe('x');
-		expect(await oeffnen(leer(502), 'cors')).toBeUndefined();
+		for (const f of [leer(200), leer(500), leer(503, { 'x-sveltekit-page': 'true' })]) expect(await (await oeffnen(f)).text()).toBe('x');
+		expect(anfrage('cors')).toBeUndefined();
+	});
+	it('bietet bei einer stummen Leitung auch ohne Verbindungsfehler einen neuen Versuch an', async () => {
+		vi.stubGlobal('fetch', (_ziel: unknown, init?: RequestInit) => new Promise((_, nein) => {
+			init?.signal?.addEventListener('abort', () => nein(new TypeError('Keine Antwort')));
+		}));
+		let antwort: Response | undefined;
+		void oeffnen().then((a) => { antwort = a; });
+		await vi.advanceTimersByTimeAsync(14_000);
+		expect(antwort?.status).toBe(503);
+		expect(await antwort?.text()).toContain('Erneut versuchen');
+	});
+
+	it('wartet auf eine langsame Seite, solange der Server antwortet', async () => {
+		const langsam = Promise.withResolvers<Response>();
+		vi.stubGlobal('fetch', (ziel: unknown) => typeof ziel === 'string' ? Promise.resolve(new Response('ok\n')) : langsam.promise);
+		const antwort = oeffnen();
+		await vi.advanceTimersByTimeAsync(20_000);
+		langsam.resolve(new Response('Fertig'));
+		expect(await (await antwort).text()).toBe('Fertig');
+	});
+
+	it('wartet nach der ersten erfolgreichen Probe nicht endlos, wenn danach nur eine Anmeldeseite antwortet', async () => {
+		let erreichbar = true;
+		let abgebrochen = false;
+		vi.stubGlobal('fetch', (ziel: unknown, init?: RequestInit) => {
+			if (typeof ziel === 'string') return Promise.resolve(new Response(erreichbar ? 'ok\n' : '<html>Anmelden</html>'));
+			return new Promise((_, nein) => init?.signal?.addEventListener('abort', () => {
+				abgebrochen = true;
+				nein(new TypeError('Abgebrochen'));
+			}));
+		});
+		const antwort = oeffnen();
+		await vi.advanceTimersByTimeAsync(9000);
+		expect(abgebrochen).toBe(false);
+		erreichbar = false;
+		await vi.advanceTimersByTimeAsync(8000);
+		expect(abgebrochen).toBe(true);
+		expect((await antwort).status).toBe(503);
+	});
+
+	it.each([false, true])('lädt bei der Rückkehr des Servers neu, außer die nächste Seite lädt schon (Wechsel: %s)', async (wechselt) => {
+		const html = await (await oeffnen(leer(502))).text();
+		const probe = Promise.withResolvers<Response>();
+		const fenster = new EventTarget();
+		const reload = vi.fn();
+		vm.runInNewContext(html.match(/<script>([^]*?)<\/script>/)![1], {
+			addEventListener: fenster.addEventListener.bind(fenster), document: new EventTarget(),
+			navigator: { serviceWorker: new EventTarget(), onLine: true }, location: { reload },
+			setTimeout, setInterval, clearTimeout, AbortController, fetch: () => probe.promise
+		});
+		await vi.advanceTimersByTimeAsync(1100);
+		if (wechselt) fenster.dispatchEvent(new Event('beforeunload'));
+		probe.resolve(new Response('ok\n'));
+		await vi.advanceTimersByTimeAsync(2100);
+		expect(reload).toHaveBeenCalledTimes(wechselt ? 0 : 1);
+	});
+
+	it('liefert die Seite sofort, wenn sie noch vor der laufenden Probe ankommt', async () => {
+		const seite = Promise.withResolvers<Response>();
+		let probe: AbortSignal | undefined;
+		vi.stubGlobal('fetch', (ziel: unknown, init?: RequestInit) => {
+			if (typeof ziel !== 'string') return seite.promise;
+			probe = init?.signal ?? undefined;
+			return new Promise((_, nein) => probe?.addEventListener('abort', () => nein(new TypeError('Abgebrochen'))));
+		});
+		const antwort = oeffnen();
+		await vi.advanceTimersByTimeAsync(9000);
+		seite.resolve(new Response('Fertig'));
+		expect(await (await antwort).text()).toBe('Fertig');
+		expect(probe?.aborted).toBe(true);
+		expect(vi.getTimerCount()).toBe(0);
 	});
 });
 
