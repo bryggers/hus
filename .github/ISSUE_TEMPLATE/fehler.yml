@@ -1,0 +1,68 @@
+name: Fehler melden
+description: Ein Schritt funktioniert anders als erwartet.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Alles hier ist öffentlich.** Nimm Token, Schlüssel, Passwörter, Einladungslinks, Adressen und Namen heraus, auch aus Bildern und dem Log.
+
+        Lässt sich etwas ohne Passkey aufschließen, oder kommt jemand ohne Konto herein? Das melde bitte vertraulich unter **Security › Report a vulnerability**.
+  - type: input
+    id: hus
+    attributes:
+      label: Fassung von Hus
+      description: Steht in Hus unter Einstellungen › Konto ganz unten. Kommst du nicht hinein, schreib, seit wann.
+    validations:
+      required: true
+  - type: input
+    id: home-assistant
+    attributes:
+      label: Fassung von Home Assistant
+      description: Steht in Home Assistant unter Einstellungen › Über.
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Wie ist Hus installiert?
+      options:
+        - Docker Compose
+        - Docker Compose mit Tailscale
+        - Portainer oder Dockge
+        - App in Home Assistant
+        - selbst gebaut
+        - anders
+    validations:
+      required: true
+  - type: input
+    id: geraet
+    attributes:
+      label: Auf welchem Gerät siehst du es?
+      description: Etwa iPhone vom Home-Bildschirm, Chrome am Mac oder ein Tablet an der Wand.
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Was hast du gemacht?
+      description: Welche Schritte führen zum Fehler?
+    validations:
+      required: true
+  - type: textarea
+    id: ergebnis
+    attributes:
+      label: Was ist passiert und was hattest du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Die letzten Zeilen zeigt `docker compose logs --tail 100 hus`, bei der App in Home Assistant ihr Reiter **Protokoll**. Lies sie durch, bevor du sie einfügst: Darin stehen Benutzernamen, Adressen, die Namen deiner Geräte und Uhrzeiten.
+      render: text
+  - type: checkboxes
+    id: durchgesehen
+    attributes:
+      label: Zum Schluss
+      options:
+        - label: Token, Adressen und Namen stehen nirgends mehr darin, auch nicht im Log und in Bildern.
+          required: true

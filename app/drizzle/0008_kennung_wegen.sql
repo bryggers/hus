@@ -1,0 +1,1 @@
+ALTER TABLE "kennung" ADD COLUMN "wegen" text;

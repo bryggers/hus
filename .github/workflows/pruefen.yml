@@ -1,0 +1,77 @@
+name: Prüfen
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app
+
+env:
+  # Wie das Abbild (app/Dockerfile: node:26-alpine).
+  NODE_VERSION: '26'
+
+jobs:
+  check:
+    name: Typen und Bau
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      # src/env.ts prüft die Umgebung schon beim Bauen. Pflicht ist nur
+      # DATABASE_URL; der Wert wird beim Bauen nicht benutzt.
+      - run: npm run build
+        env:
+          DATABASE_URL: postgres://bau@bau/bau
+
+  # In drei Teilen nebeneinander, dann dauert es auch auf zwei Kernen nur ein paar Minuten.
+  tests:
+    name: Tests, Teil ${{ matrix.teil }} von 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      # Ein roter Teil soll die anderen nicht abbrechen: Man will alles auf einmal wissen.
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      # Sonst ließe Vitest einen Kern frei, und von zweien ist das die Hälfte.
+      - run: npx vitest run --shard=${{ matrix.teil }}/3 --maxWorkers=100%
+      # Was rot ist und warum, sagt Vitest selbst: am Ende des Schritts davor und im Pull Request an der Zeile.
+      - name: So stellst du es nach
+        if: failure()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'E'
+          ### So stellst du es nach
+
+          ```sh
+          cd app && npm ci
+          npx vitest run --shard=${{ matrix.teil }}/3    # dieser Teil
+          npx vitest run tests/tor.test.ts    # nur eine Datei
+          ```
+
+          Steht im Fehler „Startwert 17“, dann mit `WUERFEL=17` davor. Mehr dazu in [docs/tests.md](${{ github.server_url }}/${{ github.repository }}/blob/main/docs/tests.md).
+          E

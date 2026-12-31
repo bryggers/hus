@@ -1,0 +1,32 @@
+name: Node im Abbild
+
+# Lücken in Paketen meldet GitHub von selbst (Dependabot alerts). Node dagegen steckt im Abbild und erneuert sich
+# nur, wenn es neu gebaut wird. Rot heißt: Es gibt ein Node, das Lücken schließt, also ist eine neue Fassung von Hus dran.
+# Passiert im Repo 60 Tage lang nichts, schaltet GitHub den Plan ab. Dann bleibt es hier still, ohne dass alles gut ist:
+# unter Actions › Node im Abbild wieder einschalten („Enable workflow“).
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  luecken:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Schließt ein neueres Node Lücken?
+        run: |
+          curl -fsSL https://nodejs.org/dist/index.json |
+            docker run --rm -i ghcr.io/bryggers/hus:latest node -e '
+              const nummer = (v) => v.slice(1).split(".").map(Number);
+              const hier = nummer(process.version);
+              const neuer = ([reihe, mittel, klein]) => reihe === hier[0] && (mittel - hier[1] || klein - hier[2]) > 0;
+              const [neueste] = JSON.parse(require("fs").readFileSync(0, "utf8")).filter((x) => x.security && neuer(nummer(x.version)));
+              if (neueste) {
+                console.log(`::error::Im Abbild steckt Node ${process.version}. Lücken schließt ${neueste.version} vom ${neueste.date}.`);
+                process.exit(1);
+              }
+              console.log(`Node ${process.version}: Es gibt keine neuere Fassung, die Lücken schließt.`);'

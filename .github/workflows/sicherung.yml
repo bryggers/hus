@@ -1,0 +1,152 @@
+name: Erster Start und Sicherung
+on:
+  pull_request:
+  # Fast alles kommt ohne Pull Request auf main. Dort läuft es, wenn sich ändern kann, was hier geprüft wird.
+  push:
+    branches: [main]
+    paths:
+      - docker/**
+      - app/Dockerfile
+      - app/start.sh
+      - app/package-lock.json
+      - app/vite.config.ts
+      - app/lizenzen/**
+      - app/drizzle/**
+      - app/werkzeuge/**
+      - .github/workflows/sicherung.yml
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  wiederherstellen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HUS_IMAGE: app:probe
+      TZ: Etc/UTC
+    defaults:
+      run:
+        working-directory: docker
+    steps:
+      - uses: actions/checkout@v7
+      # Auf einer Synology läuft Compose 2.20.
+      - name: Die Compose-Datei mit altem Compose lesen
+        run: |
+          curl -fsSL https://github.com/docker/compose/releases/download/v2.20.1/docker-compose-linux-x86_64 -o /tmp/compose
+          echo '804aa825c58b375901ba9dc9d0aa1648ce305d903a58f2a5c42bb5c6873b02bf  /tmp/compose' | sha256sum -c -
+          chmod +x /tmp/compose
+          touch .env
+          /tmp/compose config -q
+          # Portainer legt stack.env an und keine .env.
+          mkdir /tmp/portainer
+          cp docker-compose.yml /tmp/portainer
+          printf 'ENV_DATEI=stack.env\nSCHALTEN=aus\n' > /tmp/portainer/stack.env
+          (cd /tmp/portainer && /tmp/compose --env-file stack.env config --format json) | jq -e '.services.hus.environment.SCHALTEN == "aus"'
+          # Das Beispiel für Tailscale, eingefügt neben einem Hus mit eigenem Port. Danach steht der nicht mehr im Heimnetz offen.
+          mkdir /tmp/tailscale
+          cp docker-compose.yml /tmp/tailscale
+          awk '/^```$/ { if (an) exit } an; /^```bash$/ { an = 1 }' beispiele/tailscale/LIESMICH.md > /tmp/block
+          echo tail1234.ts.net >> /tmp/block
+          cd /tmp/tailscale
+          echo HUS_PORT=3201 > .env
+          bash < /tmp/block
+          /tmp/compose config --format json | jq -e '.services.tailscale and .services.hus.ports[0].host_ip == "127.0.0.1" and .services.hus.ports[0].published == "3201"'
+      - run: docker build -t app:probe ../app
+      - name: Auf leerer Datenbank starten
+        run: |
+          mkdir sicherungen
+          # Der Port nur für einen Proxy auf demselben Rechner, und noch keine Adresse.
+          printf 'HAUSHALT_NAME=Beispiel\nHUS_PORT=127.0.0.1:3200\n' > .env
+          docker compose up -d --wait --wait-timeout 180
+          docker compose exec -T hus sh -ec 'test "$HAUSHALT_NAME" = Beispiel'
+          # Wie docs/lizenzen.md es sagt: Die Texte liegen im Abbild, und im Bündel stecken nur Pakete unter MIT.
+          docker compose exec -T hus ls lizenzen | grep -x pakete.txt
+          if docker compose exec -T hus grep '^  .*im Bündel' lizenzen/pakete.txt | grep -v ' MIT '; then echo 'docs/lizenzen.md stimmt nicht mehr'; exit 1; fi
+          docker compose exec -T hus sh -c 'tr "\0" "\n" < /proc/1/environ' | grep -x 'ORIGIN=http://localhost:3200'
+          curl -fsSL http://127.0.0.1:3200/ -o /tmp/start
+          test -s /tmp/start
+          docker compose exec -T hus sha256sum /geheim/vapid.json > /tmp/schluessel
+      - name: Bestand, Anmeldungen, Schlüssel und Abbruch bei defektem Dump prüfen
+        run: |
+          db() { docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -At -U hus -d hus -c "$1"; }
+          sichern() { docker compose run --rm -T sicherung "$@"; }
+          tag=$(date +%F)
+          ziel="sicherungen/hus-$tag"
+          docker compose stop sicherung
+          # Ist es beim Start gerade drei Uhr, ist der Tagesstand schon da.
+          if sudo test -d "$ziel"; then sudo mv "$ziel" /tmp/beim-start; fi
+          db "create table probe (zahl integer); insert into probe values (42)"
+          db "insert into benutzer (benutzername, anzeigename) values ('anna', 'Anna')"
+          db "insert into sitzung (id, benutzer_id, laeuft_ab_am) select 'handy', id, now() + interval '90 days' from benutzer"
+          db "insert into einladung (token_hash, angelegt_von, laeuft_ab_am) select 'link', id, now() + interval '7 days' from benutzer"
+          fremd=sicherungen/hus-2001-02-03
+          alt=sicherungen/hus-2001-02-04
+          sudo mkdir -p "$fremd" "$alt/geheim"
+          sudo touch "$fremd/behalten" "$alt/SHA256SUMS" "$alt/daten.dump" "$alt/geheim/db_passwort" "$alt/geheim/ca.crt"
+          # Wer einen Stand umbenennt, will ihn behalten.
+          sudo cp -a "$alt" "$alt-vor-dem-umzug"
+          sudo touch -d '35 days ago' "$fremd" "$alt" "$alt-vor-dem-umzug"
+          # Die sieben jüngsten bleiben immer. Erst mit sieben neueren daneben geht der alte.
+          sichern jetzt
+          sudo test -d "$alt"
+          for i in 1 2 3 4 5 6; do mkdir "sicherungen/hus-2001-03-0$i"; done
+          sudo mv "$ziel" /tmp/erster
+          sichern jetzt
+          sudo test -f "$fremd/behalten"
+          sudo test ! -e "$alt"
+          sudo test -f "$alt-vor-dem-umzug/daten.dump"
+          # Ohne sudo, wie in der Anleitung: Der Ordner gehört, wer installiert.
+          cp -a "$ziel" /tmp/kopie
+          # Mit dem Token darin ließe sich das Schloss öffnen. Für andere auf dem Rechner ist er nichts.
+          test "$(stat -c %a "$ziel")" = 700
+          erste=$(sha256sum "$ziel/daten.dump")
+          sichern jetzt
+          test "$(sha256sum "$ziel/daten.dump")" = "$erste"
+          test -f "$ziel"-[0-2][0-9][0-5][0-9]/SHA256SUMS
+          if sichern zurueck "$tag"; then echo 'Nicht leere Datenbank überschrieben'; exit 1; fi
+          test "$(db 'select zahl from probe')" = 42
+          # Ersetzen, während die App läuft. Der Stand davor liegt danach als Sicherung daneben.
+          db "update probe set zahl = 43"
+          sichern zurueck "$tag" ersetzen
+          test "$(db 'select zahl from probe')" = 42
+          test "$(ls -d "$ziel"-* | wc -l)" = 2
+          # Wer seitdem gesperrt wurde, kommt so nicht wieder herein.
+          test "$(db 'select (select count(*) from benutzer), (select count(*) from sitzung), (select count(*) from einladung)')" = '1|0|0'
+          docker compose down -v
+          sudo mv "$ziel/daten.dump" /tmp/dump
+          sudo touch "$ziel/daten.dump"
+          if sichern zurueck "$tag"; then echo 'Kaputter Dump akzeptiert'; exit 1; fi
+          sudo mv /tmp/dump "$ziel/daten.dump"
+          sichern zurueck "$tag"
+          docker compose up -d --wait --wait-timeout 180
+          test "$(db 'select zahl from probe')" = 42
+          docker compose exec -T hus sha256sum /geheim/vapid.json | cmp /tmp/schluessel -
+          curl -fsS http://127.0.0.1:3200/gesundheit >/dev/null
+      - name: Was in der Anleitung für den Notfall steht
+        run: |
+          docker compose exec -T hus node --experimental-strip-types werkzeuge/konto.ts anna | grep http://localhost:3200/passwort/
+          # Von Hand zurückkopiert, gehört die Datei root.
+          docker compose exec -T -u root hus chown 0:0 /geheim/vapid.json
+          docker compose restart hus
+          for i in $(seq 1 60); do befehl=$(docker compose logs --no-log-prefix hus | sed -n 's/.*Dagegen hilft: //p' | tail -n 1); test -n "$befehl" && break; sleep 1; done
+          sh -ec "$befehl"
+          docker compose up -d --wait --wait-timeout 180
+          docker compose exec -T hus sha256sum /geheim/vapid.json | cmp /tmp/schluessel -
+      - name: Die Einrichtung, während Hus nicht läuft
+        run: |
+          # Die Befehle aus docs/einrichtung.md.
+          docker compose stop hus
+          docker compose run --rm -T hus node --experimental-strip-types werkzeuge/einrichtung.ts < ../app/werkzeuge/spielhaus.json
+          docker compose run --rm -T hus node --experimental-strip-types werkzeuge/einrichtung.ts --lesen > /tmp/einrichtung.json
+          jq -e --slurpfile original ../app/werkzeuge/spielhaus.json '
+            .raeume.wohnzimmer.gross and
+            (.geraete | keys) == ($original[0].geraete | keys) and
+            (.ablaeufe | map(.id) | sort) == ($original[0].ablaeufe | map(.id) | sort)
+          ' /tmp/einrichtung.json
+          if echo '{"raeume":{"bad":{"farbe":"blau"}}}' | docker compose run --rm -T hus node --experimental-strip-types werkzeuge/einrichtung.ts; then echo 'Falsches angenommen'; exit 1; fi
+          docker compose restart hus
+          docker compose up -d --wait --wait-timeout 180

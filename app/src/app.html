@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="de" data-adresse="%hus.adresse%" data-ha-app="%hus.ha_app%" data-stand="%hus.stand%">
+	<head>
+		<meta charset="utf-8" />
+		<!-- viewport-fit=cover: sonst liefert env(safe-area-inset-*) nichts,
+		     und die Tab-Leiste säße auf dem Home-Indikator. -->
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<!-- Schon vor dem ersten Stück CSS: Im Dunkeln blitzte die leere Seite beim Start sonst weiß auf. -->
+		<meta name="color-scheme" content="light dark" />
+		<!-- iOS macht aus Zahlen im Text sonst Telefonnummern zum Antippen. -->
+		<meta name="format-detection" content="telephone=no" />
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7" />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="Hus" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="description" content="Licht, Rollläden, Türen und Strom im Haus" />
+		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+		<link rel="icon" href="%sveltekit.assets%/symbol.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/symbol-180.png" />
+		<!-- Startbilder: Grund und leere Kapsel, damit beim Öffnen nichts weiß aufblitzt (werkzeuge/startbilder-erzeugen.py). -->
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-375x812@3-hell.png" media="(device-width: 375px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-375x812@3-dunkel.png" media="(device-width: 375px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-390x844@3-hell.png" media="(device-width: 390px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-390x844@3-dunkel.png" media="(device-width: 390px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-393x852@3-hell.png" media="(device-width: 393px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-393x852@3-dunkel.png" media="(device-width: 393px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-402x874@3-hell.png" media="(device-width: 402px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-402x874@3-dunkel.png" media="(device-width: 402px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-414x896@2-hell.png" media="(device-width: 414px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-414x896@2-dunkel.png" media="(device-width: 414px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-414x896@3-hell.png" media="(device-width: 414px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-414x896@3-dunkel.png" media="(device-width: 414px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-428x926@3-hell.png" media="(device-width: 428px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-428x926@3-dunkel.png" media="(device-width: 428px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-430x932@3-hell.png" media="(device-width: 430px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-430x932@3-dunkel.png" media="(device-width: 430px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-440x956@3-hell.png" media="(device-width: 440px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-440x956@3-dunkel.png" media="(device-width: 440px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-744x1133@2-hell.png" media="(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-744x1133@2-dunkel.png" media="(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1133x744@2-hell.png" media="(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1133x744@2-dunkel.png" media="(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-768x1024@2-hell.png" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-768x1024@2-dunkel.png" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1024x768@2-hell.png" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1024x768@2-dunkel.png" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-810x1080@2-hell.png" media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-810x1080@2-dunkel.png" media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1080x810@2-hell.png" media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1080x810@2-dunkel.png" media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-820x1180@2-hell.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-820x1180@2-dunkel.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1180x820@2-hell.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1180x820@2-dunkel.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-834x1112@2-hell.png" media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-834x1112@2-dunkel.png" media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1112x834@2-hell.png" media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1112x834@2-dunkel.png" media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-834x1194@2-hell.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-834x1194@2-dunkel.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1194x834@2-hell.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1194x834@2-dunkel.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-834x1210@2-hell.png" media="(device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-834x1210@2-dunkel.png" media="(device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1210x834@2-hell.png" media="(device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1210x834@2-dunkel.png" media="(device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1024x1366@2-hell.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1024x1366@2-dunkel.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1366x1024@2-hell.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1366x1024@2-dunkel.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1032x1376@2-hell.png" media="(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1032x1376@2-dunkel.png" media="(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1376x1032@2-hell.png" media="(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: light)" />
+		<link rel="apple-touch-startup-image" href="%sveltekit.assets%/start/start-1376x1032@2-dunkel.png" media="(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: dark)" />
+		%sveltekit.head%
+		<!-- „Hus läuft hier nicht“, unten im Rumpf, gezeichnet wie error.html. In alter Schreibweise, auch das CSS: Zu sehen bekommt es vor allem, wessen Browser zu alt ist. -->
+		<style>
+			#laeuft-nicht { display: none; position: fixed; z-index: 2147483647; top: 0; right: 0; bottom: 0; left: 0; overflow: auto; box-sizing: border-box; padding: 18vh 32px 32px; background: #f2f2f7; color: #1c1c1e; font: 17px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; }
+			#laeuft-nicht svg { width: 44px; height: 44px; color: #66666a; }
+			#laeuft-nicht h1 { margin: 8px 0 12px; font-size: 22px; font-weight: 700; line-height: 1.25; }
+			#laeuft-nicht p { max-width: 24em; margin: 0 auto 12px; color: #66666a; }
+			#laeuft-nicht a { display: inline-block; margin-top: 12px; padding: 0 24px; border-radius: 26px; background: #3d5573; color: #ffffff; font-weight: 600; line-height: 52px; text-decoration: none; }
+			@media (prefers-color-scheme: dark) {
+				#laeuft-nicht { background: #000000; color: #f2f2f7; }
+				#laeuft-nicht svg, #laeuft-nicht p { color: #98989f; }
+				#laeuft-nicht a { background: #4b6485; }
+			}
+			.verdeckt #laeuft-nicht { display: block; }
+			.verdeckt body { overflow: hidden; }
+			/* Auch für die Vorlesestimme und die Tastatur. Es behält seinen Platz: Kommt die App doch noch, misst sie nach. */
+			.verdeckt #hus { visibility: hidden; }
+		</style>
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<script>
+			/*
+			 * Ohne die Skripte von Hus bliebe stehen, was beim Laden galt: „Alles zu“, während längst etwas offen ist. Hat die App nach
+			 * fünfzehn Sekunden nicht übernommen (routes/+layout.svelte), verdeckt das hier alles und sagt, warum. In alter Schreibweise,
+			 * sonst läse es gerade der Browser nicht, um den es geht (tests/alte_browser.test.ts).
+			 */
+			(function () {
+				var html = document.documentElement;
+				var stand = html.getAttribute('data-stand');
+				// Vor der Anmeldung steht nichts vom Haus da, und die Wand lädt sich selbst neu (routes/wand/+page.svelte).
+				if (!stand) return;
+				var anfang = new Date().getTime();
+				var gewartet = 0;
+				var geht_nicht = false;
+				function scheitert() {
+					geht_nicht = true;
+				}
+				// Was Hus mindestens braucht (docs/installation.md): Safari 16.4, Chrome 111, Firefox 121.
+				try {
+					new RegExp('(?<=a)b');
+					if (![].toSorted || !CSS.supports('selector(:has(a))') || !CSS.supports('color', 'color-mix(in srgb, red, red)')) scheitert();
+				} catch (e) {
+					scheitert();
+				}
+				window.addEventListener('error', scheitert);
+				window.addEventListener('unhandledrejection', scheitert);
+				var uhr = setInterval(function () {
+					if (document.hidden) return;
+					// Kann der Browser alles und ging nichts schief, braucht er nur länger, etwa auf einem kleinen Rechner oder mit wenig Netz: Dann zählt erst eine ganze Minute, in der auch jemand hinsah.
+					gewartet++;
+					if (geht_nicht ? new Date().getTime() - anfang < 15000 : gewartet < 60) return;
+					clearInterval(uhr);
+					document.getElementById('von-wann').textContent = stand;
+					html.classList.add('verdeckt');
+				}, 1000);
+				/** Die App läuft, wenn auch spät. */
+				window.uebernommen = function () {
+					clearInterval(uhr);
+					window.removeEventListener('error', scheitert);
+					window.removeEventListener('unhandledrejection', scheitert);
+					html.classList.remove('verdeckt');
+				};
+			})();
+		</script>
+		<script>
+			// Getippt, bevor die App so weit ist: Folgte Safari dem Verweis jetzt selbst, bräche es ihre Skripte ab, und statt am Ziel stünde
+			// man wieder auf derselben Seite. Der Tipp wartet deshalb und gilt, sobald sie übernimmt (routes/+layout.svelte).
+			{
+				let getippt;
+				const halten = (e) => {
+					const a = e.target.closest('a[href]');
+					if (!a || a.target || a.origin !== location.origin || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+					e.preventDefault();
+					e.stopImmediatePropagation();
+					getippt = a;
+				};
+				addEventListener('click', halten, true);
+				window.nachholen = () => {
+					removeEventListener('click', halten, true);
+					const a = getippt;
+					getippt = undefined;
+					if (a?.isConnected) a.click();
+					else if (a) location.href = a.href;
+				};
+				// Übernimmt sie nie, geht es den gewöhnlichen Weg.
+				setTimeout(window.nachholen, 8000);
+			}
+		</script>
+		<div id="hus" style="display: contents">%sveltekit.body%</div>
+		<script>
+			// Bis Hausbild übernimmt, zählt der letzte Tipp auf eine Etage. Wo man wischt, liegt sie gleich vorn.
+			for (const leiste of document.querySelectorAll('[data-etagen]')) {
+				leiste.onclick = (e) => {
+					const knopf = e.target.closest('button');
+					if (!knopf) return;
+					leiste.dataset.wunsch = knopf.value;
+					const blaetter = leiste.closest('nav').querySelector('.blaetter');
+					blaetter.scrollLeft = blaetter.children[[...leiste.children].indexOf(knopf)].offsetLeft - blaetter.children[0].offsetLeft;
+				};
+			}
+		</script>
+		<div id="laeuft-nicht" role="alert">
+			<!-- `warnung` aus lib/symbole.ts -->
+			<svg viewBox="0 0 56 56" fill="currentColor" aria-hidden="true"><path d="M9.96 50.21L46.04 50.21C50.02 50.21 52.5 47.35 52.5 43.74C52.5 42.66 52.22 41.56 51.64 40.55L33.57 9.07C32.35 6.94 30.21 5.79 28.01 5.79C25.83 5.79 23.68 6.94 22.43 9.07L4.36 40.57C3.78 41.58 3.5 42.66 3.5 43.74C3.5 47.35 6 50.21 9.96 50.21ZM10.01 46.53C8.37 46.53 7.29 45.19 7.29 43.74C7.29 43.32 7.36 42.82 7.6 42.33L25.64 10.86C26.16 9.96 27.1 9.54 28.01 9.54C28.93 9.54 29.82 9.94 30.33 10.86L48.38 42.36C48.61 42.82 48.73 43.32 48.73 43.74C48.73 45.19 47.61 46.53 45.99 46.53ZM28.01 34.41C29.14 34.41 29.79 33.75 29.82 32.54L30.14 20.18C30.17 18.99 29.23 18.1 27.99 18.1C26.72 18.1 25.83 18.96 25.86 20.16L26.16 32.54C26.18 33.73 26.84 34.41 28.01 34.41ZM28.01 42.03C29.37 42.03 30.54 40.95 30.54 39.59C30.54 38.21 29.39 37.15 28.01 37.15C26.63 37.15 25.48 38.23 25.48 39.59C25.48 40.93 26.65 42.03 28.01 42.03Z" /></svg>
+			<noscript>
+				<style>
+					#laeuft-nicht { display: block; }
+					#hus, #laeuft-nicht .mit-skript { display: none !important; }
+				</style>
+				<h1>Hus braucht JavaScript</h1>
+				<p>In diesem Browser ist es ausgeschaltet. Ohne bliebe hier alles stehen, wie es beim Laden war.</p>
+			</noscript>
+			<div class="mit-skript">
+				<h1>Hus läuft hier nicht</h1>
+				<p>Was eben noch hier stand, galt am <span id="von-wann"></span>. Neues käme in diesem Browser nicht an.</p>
+				<p>Hus braucht mindestens iOS&nbsp;16.4, auf anderen Geräten Safari&nbsp;16.4, Chrome&nbsp;111, Edge&nbsp;111 oder Firefox&nbsp;121. Ist deiner neu genug, lade die Seite neu.</p>
+			</div>
+			<a href="">Neu laden</a>
+		</div>
+	</body>
+</html>

@@ -1,0 +1,57 @@
+<script lang="ts">
+	/**
+	 * Anmelden mit Benutzername und Passwort (lokale Konten). Ist OIDC
+	 * eingerichtet, steht darunter der Knopf dafür. Gibt es nur OIDC,
+	 * kommt niemand hierher: Der Server leitet gleich weiter.
+	 */
+	import { enhance } from '$app/forms';
+	import { eingabe } from '#lib/eingabe';
+	import { befristen } from '#lib/frist';
+	import { am_netz, keine_verbindung } from '#lib/netz';
+	import Anmeldeseite from '#lib/components/Anmeldeseite.svelte';
+	import Feld from '#lib/components/Feld.svelte';
+	import type { ActionData, PageData } from './$types';
+	import { pfad } from '#lib/pfad';
+	import { fest } from '#lib/umbruch';
+
+	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let sendet = $state(false);
+</script>
+
+<Anmeldeseite titel="Anmelden">
+	{#if data.lokal}
+		<form
+			method="POST"
+			use:eingabe
+			use:enhance={(e) => {
+				sendet = true;
+				befristen(e);
+				return async ({ result, update }) => {
+					sendet = false;
+					if (result.type === 'error' && am_netz(result)) return keine_verbindung();
+					await update({ reset: false });
+				};
+			}}
+		>
+			<input type="hidden" name="weiter" value={data.weiter} />
+			<Feld
+				label="Benutzername"
+				name="benutzername"
+				wert={form?.name ?? ''}
+				autocomplete="username"
+				autocapitalize="none"
+				autocorrect="off"
+				spellcheck="false"
+				required
+			/>
+			<Feld label="Passwort" name="passwort" type="password" autocomplete="current-password" enterkeyhint="go" required />
+			{#if form?.fehler}
+				<p class="meldung" role="alert">{fest(form.fehler)}</p>
+			{/if}
+			<button type="submit" class="haupt" disabled={sendet}>Anmelden</button>
+		</form>
+	{/if}
+	{#if data.oidc}
+		<a class="neben" href={pfad(data.oidc.weg)} data-sveltekit-reload>Mit {data.oidc.name} anmelden</a>
+	{/if}
+</Anmeldeseite>

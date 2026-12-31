@@ -1,0 +1,18 @@
+# Änderungsverlauf
+
+Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
+
+- 2026-12-31: **0.20.0, erste öffentliche Fassung.** Hus entstand für einen einzelnen Haushalt und ist jetzt so weit, dass jeder es betreiben kann:
+  - **Grundriss** aus den Räumen und Etagen in Home Assistant, mit Licht, Rollläden, Türen und Sonne. Geraten ist er sofort da, zurechtgerückt wird er in der App, und wer Maße hat, trägt sie ein.
+  - **Erste Schritte:** was nach dem Verbinden noch fehlt, eins nach dem anderen. Dazu gehört „Türen durchgehen“, damit „Alles zu“ stimmt.
+  - **Schalten:** Licht einzeln oder nach Ecken, mit Farbe und Weißton, Rollläden samt Lamellen, Heizung und Klima, Szenen. Schloss und Tor öffnen nur mit Face ID, Fingerabdruck oder einem anderen Passkey.
+  - **Melder** für Rauch, Wasser, Gas und die Alarmanlage: Schlägt einer an, steht es überall ganz oben.
+  - **Abläufe** wie „Gute Nacht“: Hus sieht danach nach, was wirklich stimmt, auch wenn ein Taster den Anfang machte.
+  - **Kameras** live, eine **Fernbedienung** für Apple TV, andere Fernseher an und aus, der **Mähroboter** dort, wo er gerade fährt, und der Saugroboter.
+  - **Beregnung** mit Regnern im Grundriss und einer Laufzeit am Gardena-Ventil. **HomePods** zeigen im Grundriss, wo Musik läuft.
+  - **Energie:** die Stromkurve, auch mit Speicher, und welches Gerät wann lief.
+  - **Mitteilungen,** wenn Wasch- oder Spülmaschine fertig ist, wenn es klingelt, wenn eine Kamera jemanden sieht, wenn eine Tür aufgeht, während niemand zu Hause ist, wenn eine Pumpe sich abschaltet oder zu lange läuft und wenn eine Heizung an- oder ausgeht.
+  - **Rückblick** auf einen Tag, und auf der Seite eines Geräts, was zuletzt mit ihm war. Bei Licht, Rollläden, Tor und Schloss steht oft auch, wodurch.
+  - **An der Wand:** eine Ansicht für einen Bildschirm, den niemand anfasst. Dort steht auch, bis wann eine Maschine noch läuft, und auf Wunsch, wer unterwegs ist.
+  - **Anmeldung** mit lokalen Konten, über OpenID Connect oder in der Seitenleiste von Home Assistant. Kinder dürfen weniger. Wer zur Gästegruppe gehört, hat nur im Gäste-Modus Zugang. Beim Zurückspielen [neuer Sicherungen](installation.md) verfallen offene Einladungen, Passwortlinks und Sitzungen.
+  - **Schnittstelle** und `/metrics`, dazu eine [Integration für Home Assistant](https://github.com/bryggers/hus-homeassistant).

@@ -1,0 +1,171 @@
+{
+	"raeume": {
+		"wohnzimmer": { "gross": true, "rang": 1 },
+		"kueche": { "rang": 2 },
+		"flur": { "rang": 3 },
+		"schlafzimmer": { "rang": 1 },
+		"ankleide": { "rang": 2 },
+		"bad": { "rang": 3 },
+		"garage": { "etage": "draussen", "rang": 1 },
+		"garten": { "etage": "draussen", "rang": 2 }
+	},
+	"geraete": {
+		"cover.rollladen_1": { "angaben": { "tuer": "sensor.terrassentuer_1" } },
+		"cover.rollladen_2": { "angaben": { "tuer": "sensor.terrassentuer_2" } },
+		"cover.rollladen_3": { "angaben": { "tuer": "sensor.terrassentuer_3" } },
+		"cover.rollladen_4": { "angaben": { "tuer": "sensor.terrassentuer_4" } },
+		"cover.garagentor": { "name": "Tor", "angaben": { "lang": "Garagentor" } },
+		"lock.garagentuer": { "name": "Schloss", "angaben": { "lang": "Garagentür", "tuer": "binary_sensor.garagentuer" } },
+		"binary_sensor.garagentuer": { "sichtbar": true, "name": "Tür", "angaben": { "lang": "Garagentür", "form": "tuer" } },
+		"binary_sensor.haustuer": { "angaben": { "lang": "Haustür" } },
+		"binary_sensor.badtuer": { "angaben": { "lang": "Badtür", "innen": true } },
+		"binary_sensor.waschmaschine": { "sichtbar": true, "art": "maschine", "symbol": "waschmaschine" },
+		"switch.kaffeemaschine": { "sichtbar": true, "symbol": "kaffee" },
+		"input_boolean.kameras": { "sichtbar": true, "rang": 2, "angaben": { "zweck": "kameras" } },
+		"input_boolean.gaeste": { "sichtbar": true, "symbol": "personen", "rang": 1, "angaben": { "zweck": "gaeste" } },
+		"calendar.muell": { "sichtbar": true, "symbol": "muell" },
+		"media_player.kueche": { "name": "HomePod", "rang": 1, "angaben": { "lang": "Küche", "platz": [10.52, 4.74] } },
+		"media_player.bad": { "name": "HomePod", "rang": 2, "angaben": { "lang": "Bad", "platz": [11.58, 2.48], "radius": 1.8, "musik_assistant": "media_player.radio_bad" } },
+		"camera.garten": { "sichtbar": true, "name": "Garten", "rang": 1, "angaben": { "schalter": "input_boolean.kameras" } },
+		"camera.garage": { "sichtbar": true, "name": "Garage", "rang": 2, "angaben": { "schalter": "input_boolean.kameras" } },
+		"scene.hell": { "rang": 1 },
+		"scene.gemuetlich": { "rang": 2 },
+		"scene.garten_an": { "rang": 3, "symbol": "baum" },
+		"scene.kino": { "rang": 4, "symbol": "fernseher" }
+	},
+	"ablaeufe": [
+		{
+			"id": "gute-nacht",
+			"name": "Ins Bett gehen",
+			"titel": "Gute Nacht",
+			"neben": "Garage zu, unten aus, Kameras an",
+			"symbol": "mond",
+			"entity": "script.gute_nacht",
+			"freigabe": false,
+			"von": 20,
+			"bis": 4,
+			"pruefungen": [
+				{ "soll": "zu", "text": "Garagentor zu", "ids": ["cover.garagentor"], "frist": 40 },
+				{ "soll": "ab", "text": "Garagentür abgeschlossen", "ids": ["lock.garagentuer"] },
+				{ "soll": "licht_aus", "text": "Lichter aus", "neben": "unten, Garage, Garten", "raeume": ["wohnzimmer", "kueche", "gaeste_wc", "hwr", "garage", "garten"] },
+				{ "soll": "an", "text": "Kameras an", "ids": ["input_boolean.kameras"] },
+				{ "soll": "licht_aus", "text": "Flur aus", "neben": "so lange reicht das Licht für die Treppe", "raeume": ["flur"], "nach": 60 }
+			]
+		}
+	],
+	"einstellungen": {
+		"rollladen_mitte": "30",
+		"auto": { "entity": "sensor.kombi_tank", "name": "Kombi", "symbol": "zapfsaeule", "reichweite": "sensor.kombi_reichweite", "preis": "sensor.tankstelle_super_e10" },
+		"grundriss": {
+			"etagen": {
+				"eg": {
+					"raeume": {
+						"wohnzimmer": { "feld": [[0.3, 0.3, 6, 7.6]], "licht": [[3.8, 2], [3, 6.4]], "text": [1.9, 4.15, 3.4, 1.2] },
+						"flur": { "feld": [[6.45, 0.3, 2.45, 3.95]], "licht": [[8.1, 2.4]], "text": [7.4, 2.3, 1.15, 1.4] },
+						"gaeste_wc": { "feld": [[9.05, 0.3, 2.85, 1.6]], "text": [9.7, 0.36, 2.15, 0.7] },
+						"hwr": { "feld": [[9.05, 2.05, 2.85, 2.2]], "text": [9.3, 2.75, 1.8, 1.4] },
+						"kueche": { "feld": [[6.3, 4.4, 5.6, 3.5]], "licht": [[7.6, 6.1], [10, 5.7]], "text": [6.4, 5.9, 2, 1.2] }
+					},
+					"tueren": [
+						{ "feld": [7.5, 0, 1, 0.3], "band": "o", "auf": "s", "id": "binary_sensor.haustuer" },
+						{ "feld": [7.6, 4.25, 0.9, 0.15], "band": "o", "auf": "s" },
+						{ "feld": [8.9, 0.9, 0.15, 0.8], "band": "s", "auf": "o" },
+						{ "feld": [8.9, 3.3, 0.15, 0.85], "band": "s", "auf": "o" }
+					],
+					"fenster": [
+						{ "feld": [0, 1.1, 0.3, 1.6], "fluegel": 2, "id": "cover.rollladen_1" },
+						{ "feld": [0, 5.1, 0.3, 1.8], "fluegel": 2, "id": "cover.rollladen_2" },
+						{ "feld": [0.9, 7.9, 1.8, 0.3], "fluegel": 2, "id": "cover.rollladen_3" },
+						{ "feld": [3.8, 7.9, 1.8, 0.3], "fluegel": 2, "id": "cover.rollladen_4" },
+						{ "feld": [5, 0, 1, 0.3] },
+						{ "feld": [8.3, 7.9, 1.8, 0.3], "fluegel": 2, "id": "sensor.fenster_kueche" },
+						{ "feld": [10.3, 0, 0.8, 0.3] },
+						{ "feld": [11.9, 2.7, 0.3, 0.9] }
+					],
+					"treppen": [{ "feld": [6.45, 0.95, 0.9, 2.45], "nach": "s" }],
+					"fliesen": [[6.45, 0.3, 2.45, 3.95], [9.05, 0.3, 2.85, 1.6], [9.05, 2.05, 2.85, 2.2], [6.3, 4.4, 5.6, 3.5]],
+					"moebel": [
+						["sideboard", 2.9, 0.3, 1.9, 0.42, "n"], ["fernseher", 3.15, 0.32, 1.4, 0.12, "n"], ["regal", 0.3, 0.3, 1.7, 0.35, "n"], ["kaminofen", 0.36, 3.3, 0.5, 0.5],
+						["sofa", 2.7, 2.95, 2.3, 0.92, "s"], ["couchtisch", 3.3, 1.75, 1.1, 0.65], ["sessel", 1.35, 1.65, 0.85, 0.85, "w"], ["esstisch", 1.9, 6, 2.2, 0.95], ["pflanze", 5.62, 7.2, 0.6, 0.6],
+						["garderobe", 8.6, 2, 0.28, 0.9, "o"],
+						["wc", 11.3, 1.1, 0.55, 0.4, "o"], ["waschbecken", 10.3, 1.52, 0.5, 0.38, "s"],
+						["waschmaschine", 9.1, 2.06, 0.6, 0.6, "n"], ["trockner", 9.72, 2.06, 0.6, 0.6, "n"], ["speicher", 11.24, 2.07, 0.62, 0.62], ["schaltschrank", 11.66, 3.65, 0.22, 0.55, "o"],
+						["kuechenzeile", 8.9, 4.4, 3, 0.6, "n"], ["kuehlschrank", 11.3, 5, 0.6, 0.6, "o"], ["spuelmaschine", 11.3, 5.6, 0.6, 0.6, "o"], ["backofen", 11.3, 6.2, 0.6, 0.6, "o"],
+						["zeile", 8.5, 6.1, 1.9, 0.85, "n"]
+					]
+				},
+				"og": {
+					"raeume": {
+						"ankleide": { "feld": [[0.3, 0.3, 3.55, 2.75]], "text": [1, 1.1, 2.2, 1.2] },
+						"schlafzimmer": { "feld": [[0.3, 3.2, 3.55, 4.7]], "text": [0.35, 4.3, 3, 1.2] },
+						"flur_oben": { "feld": [[4, 0.3, 4.9, 3.95]], "licht": [[5.2, 2.3], [8.1, 2.3]], "text": [4.2, 1.6, 2.1, 1.3] },
+						"bad": { "feld": [[9.05, 0.3, 2.85, 3.95]], "text": [9.2, 1.55, 2.1, 1.15] },
+						"ida": { "feld": [[4, 4.4, 3.85, 3.5]], "text": [4.5, 5.4, 1.7, 1.2] },
+						"emil": { "feld": [[8, 4.4, 3.9, 3.5]], "text": [9.2, 5.5, 1.5, 1.1] }
+					},
+					"tueren": [
+						{ "feld": [3.85, 3.3, 0.15, 0.85], "band": "s", "auf": "w" },
+						{ "feld": [2.8, 3.05, 0.9, 0.15] },
+						{ "feld": [8.9, 3.3, 0.15, 0.85], "band": "s", "auf": "o", "id": "binary_sensor.badtuer" },
+						{ "feld": [6.9, 4.25, 0.85, 0.15], "band": "o", "auf": "s" },
+						{ "feld": [8.03, 4.25, 0.85, 0.15], "band": "w", "auf": "s" }
+					],
+					"fenster": [
+						{ "feld": [0, 5.3, 0.3, 1.5], "fluegel": 2, "id": "sensor.fenster_schlafzimmer" },
+						{ "feld": [5.2, 7.9, 1.5, 0.3], "fluegel": 2, "id": "sensor.fenster_ida" },
+						{ "feld": [9.3, 7.9, 1.5, 0.3], "fluegel": 2, "id": "sensor.fenster_emil" },
+						{ "feld": [4.6, 0, 1.4, 0.3], "fluegel": 2 },
+						{ "feld": [0, 1.2, 0.3, 0.9] },
+						{ "feld": [11.9, 1.7, 0.3, 0.9] }
+					],
+					"treppen": [{ "feld": [6.45, 0.95, 0.9, 2.45], "nach": "s" }],
+					"moebel": [
+						["schrank", 0.3, 0.3, 3.55, 0.55, "n"], ["schrank", 0.35, 2.5, 2.2, 0.55, "s"],
+						["doppelbett", 1, 5.8, 1.8, 2.05, "s"], ["nachttisch", 0.5, 7.4, 0.42, 0.42, "s"], ["nachttisch", 2.88, 7.4, 0.42, 0.42, "s"], ["kommode", 3.4, 4.9, 0.42, 1.3, "o"],
+						["regal", 4.02, 0.32, 0.35, 1.2, "w"], ["sessel", 5.3, 0.4, 0.85, 0.85, "n"], ["pflanze", 8.25, 0.35, 0.55, 0.55],
+						["wanne", 9.05, 0.3, 1.75, 0.78, "n"], ["waschbecken", 11.4, 0.5, 0.48, 0.65, "o"], ["waschbecken", 11.4, 2.75, 0.48, 0.65, "o"], ["wc", 11.3, 3.65, 0.55, 0.4, "o"],
+						["bett", 4.04, 6.9, 2.05, 0.95, "w"], ["schreibtisch", 6.3, 5.9, 1.3, 0.65, "o"], ["regal", 4.02, 4.45, 0.34, 1.3, "w"],
+						["bett", 9.8, 6.9, 2.05, 0.95, "o"], ["schreibtisch", 11.2, 4.9, 0.65, 1.3, "o"], ["schrank", 8.05, 6.2, 0.5, 1.6, "w"]
+					]
+				},
+				"draussen": {
+					"raeume": {
+						"garten": { "feld": [[-8, -2, 21, 14.2]], "boden": true, "licht": [[3, 8.6], [-0.8, 5]], "text": [6.8, 9.2, 3.6, 1.8] },
+						"garage": { "feld": [[-7, -0.1, 5.4, 4.2]], "wand": 0.2, "text": [-6.9, -0.05, 5.2, 1.95] },
+						"dachboden": { "feld": [[-0.35, -0.35, 12.9, 8.9]], "dach": "quer", "text": [2, 0.6, 8.2, 2.4] }
+					},
+					"tueren": [{ "feld": [-1.6, 2.9, 0.2, 0.95], "band": "n", "auf": "o", "id": "binary_sensor.garagentuer" }],
+					"tore": [{ "feld": [-7.2, 0.3, 0.2, 3.4], "id": "cover.garagentor" }],
+					"fenster": [{ "feld": [-5.2, 4.1, 1.3, 0.2], "id": "binary_sensor.garage_fenster" }],
+					"kameras": [{ "id": "camera.garten", "ort": [-1.4, 4.2], "blick": 165 }, { "id": "camera.garage", "ort": [-1.75, 0.1], "blick": 235, "weite": 4.5 }],
+					"maeher": [{ "id": "lawn_mower.rasmus", "ort": [-2.6, 4.6], "drehung": 90 }],
+					"pflaster": [[-8, 0.1, 0.8, 3.8], [0.4, 8.55, 5.6, 2.6], [-1.4, 2.9, 1.2, 1]],
+					"moebel": [
+						["auto", -6.7, 1.95, 4.3, 1.7, "o"], ["solar", 0.4, 4.7, 11.4, 2.5], ["schornstein", 5.7, 3.3, 0.55, 0.55],
+						["gartentisch", 2.2, 9.6, 1.8, 0.9], ["baum", -6.6, 7.2, 2.8, 2.8], ["baum", 10.4, 9.2, 2.3, 2.3], ["baum", -3, 9.4, 1.9, 1.9], ["hecke", -7.8, 11.4, 20.6, 0.55]
+					]
+				}
+			}
+		},
+		"leuchten": {
+			"light.esstisch": { "ort": [0.45, 0.812], "lumen": 1200 },
+			"light.stehlampe": { "ort": [0.86, 0.44] },
+			"light.sofa": { "ort": [0.36, 0.47] },
+			"light.regal": { "ort": [0.02, 0.02], "bis": [0.26, 0.02] },
+			"light.tv_licht": { "ort": [0.47, 0.013], "bis": [0.72, 0.013] },
+			"light.kueche_decke": { "ort": [0.3, 0.62] },
+			"light.kueche_zeile": { "ort": [0.48, 0.04], "bis": [0.98, 0.04] },
+			"light.kueche_pendel": { "ort": [0.56, 0.6] },
+			"light.flur": { "ort": [0.67, 0.53] },
+			"light.garderobe": { "ort": [0.93, 0.54] },
+			"light.schlafzimmer": { "ort": [0.5, 0.45] },
+			"light.nachttisch": { "ort": [0.115, 0.936] },
+			"light.ankleide": { "ort": [0.06, 0.11], "bis": [0.93, 0.11] },
+			"light.bad_spiegel": { "ort": [0.93, 0.13] },
+			"light.ida_nachtlicht": { "ort": [0.08, 0.61], "lumen": 40 },
+			"light.garage_werkbank": { "ort": [0.72, 0.93] },
+			"light.hauswand": { "ort": [0.67, 0.75] },
+			"light.terrasse": { "ort": [0.53, 0.78], "lumen": 1500, "weite": 4.5 }
+		}
+	}
+}

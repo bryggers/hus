@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+	<head>
+		<!--
+			Die letzte Fehlerseite, wenn auch routes/+error.svelte nicht mehr geht: Ohne Datenbank weiß Hus nicht, wer da ist, und baut
+			gar keine Seite. Ohne Skript und ohne die Stile der App, gezeichnet wie „Keine Verbindung“ in service-worker.ts. Sie lädt
+			sich selbst neu, denn auf dem Home-Bildschirm fehlt der Knopf dafür.
+		-->
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta http-equiv="refresh" content="30" />
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7" />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+		<title>Das hat nicht geklappt – Hus</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--grund: #f2f2f7;
+				--text: #1c1c1e;
+				--zweit: #66666a;
+				--warnung: #a14d00;
+				--akzent: #3d5573;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--grund: #000000;
+					--text: #f2f2f7;
+					--zweit: #98989f;
+					--warnung: #ffb340;
+					--akzent: #4b6485;
+				}
+			}
+			html,
+			body {
+				margin: 0;
+				height: 100%;
+				background: var(--grund);
+				color: var(--text);
+				font: 17px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+			}
+			@supports (-webkit-touch-callout: none) {
+				html,
+				body {
+					font: -apple-system-body;
+				}
+			}
+			main {
+				box-sizing: border-box;
+				min-height: 100%;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 12px;
+				padding: max(24px, env(safe-area-inset-top)) 32px max(24px, env(safe-area-inset-bottom));
+				text-align: center;
+			}
+			svg {
+				width: 2.6em;
+				height: 2.6em;
+				color: var(--warnung);
+			}
+			h1 {
+				margin: 0;
+				font-size: 1.3em;
+			}
+			p {
+				margin: 0;
+				max-width: 24rem;
+				color: var(--zweit);
+				text-wrap: balance;
+			}
+			a {
+				margin-top: 12px;
+				padding: 0 24px;
+				border-radius: 999px;
+				background: var(--akzent);
+				color: #ffffff;
+				font-weight: 600;
+				line-height: 52px;
+				text-decoration: none;
+			}
+			a:active {
+				opacity: 0.6;
+			}
+			small {
+				color: var(--zweit);
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<!-- `warnung` aus lib/symbole.ts -->
+			<svg viewBox="0 0 56 56" fill="currentColor" aria-hidden="true"><path d="M9.96 50.21L46.04 50.21C50.02 50.21 52.5 47.35 52.5 43.74C52.5 42.66 52.22 41.56 51.64 40.55L33.57 9.07C32.35 6.94 30.21 5.79 28.01 5.79C25.83 5.79 23.68 6.94 22.43 9.07L4.36 40.57C3.78 41.58 3.5 42.66 3.5 43.74C3.5 47.35 6 50.21 9.96 50.21ZM10.01 46.53C8.37 46.53 7.29 45.19 7.29 43.74C7.29 43.32 7.36 42.82 7.6 42.33L25.64 10.86C26.16 9.96 27.1 9.54 28.01 9.54C28.93 9.54 29.82 9.94 30.33 10.86L48.38 42.36C48.61 42.82 48.73 43.32 48.73 43.74C48.73 45.19 47.61 46.53 45.99 46.53ZM28.01 34.41C29.14 34.41 29.79 33.75 29.82 32.54L30.14 20.18C30.17 18.99 29.23 18.1 27.99 18.1C26.72 18.1 25.83 18.96 25.86 20.16L26.16 32.54C26.18 33.73 26.84 34.41 28.01 34.41ZM28.01 42.03C29.37 42.03 30.54 40.95 30.54 39.59C30.54 38.21 29.39 37.15 28.01 37.15C26.63 37.15 25.48 38.23 25.48 39.59C25.48 40.93 26.65 42.03 28.01 42.03Z" /></svg>
+			<h1>Das hat nicht geklappt</h1>
+			<p>Hus kommt gerade nicht an seine Daten und versucht es alle 30&nbsp;Sekunden noch einmal.</p>
+			<p>Bleibt es so, ist auf dem Server oft die Platte voll oder die Datenbank aus.</p>
+			<a href="">Neu laden</a>
+			<small>Fehler %sveltekit.status%</small>
+		</main>
+	</body>
+</html>
