@@ -6,6 +6,7 @@
  */
 import type { Preis } from '#lib/wand';
 import { tag_schluessel } from '#lib/zeit';
+import { euro_je_liter } from './auto';
 import { gemerkt } from './abruf';
 import type { HaZustand } from './ha/modell';
 import { haus, kraftstoff, noetig } from './haus';
@@ -30,7 +31,7 @@ const tage = (l: Stunde[]) => new Set(mit_preis(l).map((s) => tag_schluessel(new
 
 /** Euro je Liter, sonst `null`: Der Sensor schweigt oder meint etwas anderes. Eine falsche Zahl wäre schlimmer als keine. */
 export function preis_von(z: HaZustand | undefined): number | null {
-	if (!z || !/^\d(\.\d+)?$/.test(z.state) || !/^(€|EUR)( ?\/ ?(l|liter))?$/i.test(String(z.attributes.unit_of_measurement ?? '€'))) return null;
+	if (!z || !/^\d(\.\d+)?$/.test(z.state) || !euro_je_liter(z.attributes.unit_of_measurement ?? '€')) return null;
 	return Number(z.state) || null;
 }
 

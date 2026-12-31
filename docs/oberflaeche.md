@@ -591,6 +591,9 @@ der Inhalt. Nur „Leuchten“ bekommt die ganze Breite.
   An der Art liegt es nicht immer. Eine Waschmaschine muss man eintragen, ein Zähler gehört ins Energie-Dashboard, und eine Lampe ist dort vielleicht nur deaktiviert.
 - **[Klingel und Kamera](einrichtung.md#klingel-und-kamera)** steht unter den vier Bereichen. Hier ordnen Erwachsene der Klingel einen Taster und auf Wunsch die Haustür zu,
   jeder Kamera einen Personensensor und jeder Paketablage einen Außenkontakt. Die Suche findet die Seite auch unter „Paket“. Wer welche Mitteilungen bekommt, steht im Konto.
+- **[Bildschirme](einrichtung.md#nur-für-einen-bildschirm-an-der-wand)** steht unter „Klingel und Kamera“. Hier wählst du die Sensoren fürs Auto
+  und woran Hus erkennt, dass die Tonnen draußen stehen. „Unterwegs“ zeigt erst nach deiner Auswahl Personen an der Wand.
+  In der runden Vorschau siehst du, wie sich Ausschnitt und Helligkeit ändern. Unter „Ortsnamen“ gibst du Zonen einen kurzen Namen.
 - **Sortieren** steht neben einer Etage oder einer Gerätegruppe, sobald es dort mehr als einen Eintrag gibt. Die Pfeile verschieben jeweils eine Zeile. Erst „Sichern“ übernimmt die Reihenfolge.
 - **Symbol** steht im Geräteblatt, wenn es eine Auswahl gibt. „Von selbst“ zeigt daneben den Vorschlag von Hus. Bei Lampen bedeutet der Mond „Nachtlicht“.
 - **Bildschirm an der Wand** steht bei den Einladungen unter „Personen“, wenn lokale Konten möglich sind. Eine Anzeige bekommt ein eigenes Konto und behält ihre Rolle.

@@ -108,7 +108,7 @@ const offen = [
 ];
 
 /** Was die Seite selbst abruft. Ohne Sitzung kommt 401 statt der Anmeldeseite, sonst läse sie die als Bild. */
-const ABRUFE = ['/gast/frei', '/live', '/strom', '/rueckblick/film', '/einstellungen/pflege', '/einstellungen/maschinen', '/benutzerbild/[id]', '/wand/daten', '/wand/bild/[nr]', '/kameras/[id]/bild', '/kameras/[id]/live/[...datei]', '/kameras/[id]/moment/[um]/[nr]', '/maeher/[id]/runde/[am]', '/fernbedienung/bilder/[kennung]'];
+const ABRUFE = ['/gast/frei', '/live', '/strom', '/rueckblick/film', '/einstellungen/pflege', '/einstellungen/maschinen', '/benutzerbild/[id]', '/einstellungen/bildschirme/bild/[id]', '/wand/daten', '/wand/bild/[nr]', '/kameras/[id]/bild', '/kameras/[id]/live/[...datei]', '/kameras/[id]/moment/[um]/[nr]', '/maeher/[id]/runde/[am]', '/fernbedienung/bilder/[kennung]'];
 
 /**
  * Mehr gibt es für einen Bildschirm an der Wand nicht (Rolle „Anzeige“): seine Ansicht und was sie braucht, und nur lesend.

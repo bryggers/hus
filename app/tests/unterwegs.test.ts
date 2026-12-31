@@ -5,10 +5,12 @@ import { sitzung_anlegen } from '#lib/server/auth';
 import { db } from '#lib/server/db';
 import { zugang } from '#lib/server/db/schema';
 import { einrichtung_ausgeben, einrichtung_laden } from '#lib/server/einrichtung';
+import { einstellung_setzen } from '#lib/server/einstellung';
 import { TAKT } from '#lib/server/ha/leitung';
-import { haus, haus_beenden, unterwegs_eingetragen, verbinden } from '#lib/server/haus';
-import { unterwegs } from '#lib/server/unterwegs';
+import { haus, haus_beenden, kraftstoff, neu_bauen, noetig, unterwegs_eingetragen, verbinden } from '#lib/server/haus';
+import { person_bild, unterwegs } from '#lib/server/unterwegs';
 import { unterwegs_lesbar } from '#lib/server/unterwegsplan';
+import { wanddaten } from '#lib/server/wand';
 import { aufenthalt, seit_kurz } from '#lib/unterwegs';
 import { neben_personen } from '#lib/wand';
 import { bis, leeren, person, rufen } from './hilfe';
@@ -144,7 +146,98 @@ describe('Am Haus', () => {
 		expect((await einrichtung_ausgeben()).einstellungen).toMatchObject({ unterwegs: { personen: [{ entity: 'person.anna' }, { entity: 'person.ben' }] } });
 		await expect(einrichtung_laden(JSON.stringify({ einstellungen: { unterwegs: { personen: ['person.anna'] } } }))).rejects.toThrow('Unterwegs');
 	});
+	const eintragen = (personen: string[]) =>
+		neu_bauen(() => einstellung_setzen('unterwegs', personen.length ? JSON.stringify({ personen: personen.map((entity) => ({ entity })) }) : null));
+
+	async function bilder_eintragen(personen: string[]) {
+		s.dazu('person.ben', 'not_home', { friendly_name: 'Ben', entity_picture: '/api/image/serve/abc/512x512' }, null);
+		s.setzen('person.anna', 'Büro am Markt');
+		await eintragen(personen);
+		await bis(() => unterwegs_eingetragen().von('person.anna')?.state === 'Büro am Markt' &&
+			unterwegs_eingetragen().von('person.ben')?.attributes.entity_picture === '/api/image/serve/abc/512x512');
+	}
+
+	it('nach dem Tausch gibt die alte Bildadresse auch bei gleichem HA-Bildweg kein anderes Bild frei', async () => {
+		await bilder_eintragen(['person.anna', 'person.ben']);
+		const alt = (await daten())[0].bild;
+		const bild = (v: string) => rufen('GET', `/wand/bild/0?v=${v}`, { cookies: wand });
+		const vorher = await bild(alt);
+		expect(vorher.status).toBe(200);
+		await eintragen(['person.ben', 'person.anna']);
+		const abrufe = s.abrufe.length;
+		const ueberholt = await bild(alt);
+		expect([ueberholt.status, ueberholt.kopf.get('cache-control'), s.abrufe.length]).toEqual([404, 'no-store', abrufe]);
+		const neu = (await daten())[0].bild;
+		expect(neu).not.toBe(alt);
+		const nachher = await bild(neu);
+		expect(nachher.status).toBe(200);
+		expect(nachher.kopf.get('cache-control')).toBe('no-store');
+	});
+
+	it('eine Abwahl widerruft auch einen laufenden Bildabruf und eine laufende Wandabfrage', async () => {
+		await bilder_eintragen(['person.ben', 'person.anna']);
+		await neu_bauen(() => einstellung_setzen('auto', JSON.stringify({ entity: 'sensor.kombi_tank', name: 'Kombi', symbol: 'zapfsaeule', preis: 'sensor.tankstelle_test' })));
+		s.dazu('sensor.tankstelle_test', '1.659', { unit_of_measurement: '€' });
+		await bis(() => kraftstoff()?.zustand?.state === '1.659');
+		const alt = await wanddaten();
+		expect(alt.preis?.wert).toBe(1.659);
+		expect(alt.unterwegs[0]?.bild).toBeTruthy();
+
+		const bild_begann = Promise.withResolvers<void>();
+		const bild_weiter = Promise.withResolvers<void>();
+		const original = globalThis.fetch;
+		const bildbremse = vi.spyOn(globalThis, 'fetch').mockImplementation(async (eingabe, optionen) => {
+			const antwort = await original(eingabe, optionen);
+			if (String(eingabe) === `${s.url}/api/image/serve/abc/512x512`) {
+				bild_begann.resolve();
+				await bild_weiter.promise;
+			}
+			return antwort;
+		});
+		const wand_begann = Promise.withResolvers<void>();
+		const wand_weiter = Promise.withResolvers<void>();
+		// Nach Ablauf der Caches braucht die Wand neue Statistik und neuen Verlauf.
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 660_000 });
+		const leitung = noetig();
+		const fragen = leitung.frage.bind(leitung);
+		const wandbremse = vi.spyOn(leitung, 'frage').mockImplementation((frage, frist) => {
+			if (frage.type === 'recorder/statistics_during_period') {
+				wand_begann.resolve();
+				return wand_weiter.promise.then(() => fragen(frage, frist));
+			}
+			return fragen(frage, frist);
+		});
+		try {
+			const bild = rufen('GET', `/wand/bild/0?v=${alt.unterwegs[0].bild}`, { cookies: wand });
+			const abruf = wanddaten();
+			await Promise.all([bild_begann.promise, wand_begann.promise]);
+			await neu_bauen(async () => {
+				await einstellung_setzen('unterwegs', null);
+				await einstellung_setzen('auto', null);
+			});
+			bild_weiter.resolve();
+			wand_weiter.resolve();
+			const [bildantwort, wandantwort] = await Promise.all([bild, abruf]);
+			expect({ bild: bildantwort.status, preis: wandantwort.preis, unterwegs: wandantwort.unterwegs }).toEqual({ bild: 404, preis: null, unterwegs: [] });
+			expect((await rufen('GET', '/wand/bild/0', { cookies: wand })).status).toBe(404);
+		} finally {
+			bild_weiter.resolve();
+			wand_weiter.resolve();
+			bildbremse.mockRestore();
+			wandbremse.mockRestore();
+			vi.useRealTimers();
+		}
+	});
+
+	it('die Vorschau lädt ein HA-Bild auch ohne Freigabe für die Wand', async () => {
+		await eintragen([]);
+		const { daten, typ } = await person_bild('person.anna');
+		expect(typ).toBe('image/png');
+		expect(daten.length).toBeGreaterThan(0);
+	});
+
 	it('antwortet der Verlauf nicht, kommt der Rest trotzdem', async () => {
+		await eintragen(['person.anna']);
 		s.stoerung.stumm = 'history/history_during_period';
 		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
 		try {

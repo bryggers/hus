@@ -10,7 +10,7 @@
 	import Symbol from './Symbol.svelte';
 	import { blaetter } from '#lib/grundriss';
 	import type { Haus } from '#lib/haus';
-	import { pfad } from '#lib/pfad';
+	import Wandbild from './Wandbild.svelte';
 	import { kw } from '#lib/strom';
 	import type { Symbolname } from '#lib/symbole';
 	import { seit_kurz } from '#lib/unterwegs';
@@ -106,12 +106,12 @@
 			{#each sagt.klein as z (z)}<p class="klein" style:--anteil={verkleinert(z, 'klein', neben.platz)}>{z}</p>{/each}
 			{#if fort.length}
 				<ul class="fort" class:eng={neben.klein}>
-					{#each fort as p (p.nr)}
+					{#each fort as p (`${p.nr}:${p.bild}`)}
 						{@const id = `${p.nr}?v=${p.bild}`}
 						{@const wo = p.wo ?? 'Unterwegs'}
 						{@const seit = seit_kurz(p.seit, jetzt)}
 						<li>
-							<span class="bild">{#if p.bild && !ohne_bild.includes(id)}<img src={pfad(`/wand/bild/${id}`)} alt="" style:--breit={p.ausschnitt ? 100 / p.ausschnitt.breit : 1} style:--x={p.ausschnitt?.x ?? 0} style:--y={p.ausschnitt?.y ?? 0} style:--hell={p.hell ?? 1} onerror={() => bild_fehlt(id)} />{:else}{p.anfang}{/if}</span>
+							<span class="bild">{#if p.bild && !ohne_bild.includes(id)}<Wandbild weg={`/wand/bild/${id}`} ausschnitt={p.ausschnitt} hell={p.hell} onfehler={() => bild_fehlt(id)} />{:else}{p.anfang}{/if}</span>
 							<b style:--anteil={verkleinert(wo, 'ort')}>{wo}</b>
 							<span class="seit" style:--anteil={verkleinert(seit, 'seit')}>{seit}</span>
 						</li>
@@ -446,18 +446,6 @@
 		font-size: calc(var(--rund) * 0.45);
 		font-weight: 550;
 		line-height: 1;
-	}
-
-	/* Etwas gedämpft wie alle Farben hier. */
-	.fort img {
-		position: absolute;
-		left: calc(var(--x) * var(--breit) * -1%);
-		top: calc(var(--y) * var(--breit) * -1%);
-		width: calc(var(--breit) * 100%);
-		height: calc(var(--breit) * 100%);
-		max-width: none;
-		object-fit: cover;
-		filter: brightness(calc(var(--hell) * 0.92)) saturate(0.85);
 	}
 
 	.fort b {

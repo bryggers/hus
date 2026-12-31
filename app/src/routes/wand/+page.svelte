@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * `/wand`: Hus für einen Bildschirm, den niemand anfasst. Was darauf steht, zeichnet components/Wand.svelte. Hier hält
-	 * sich die Seite selbst am Laufen: Das Haus kommt über die Leitung, der Rest jede Minute neu. Endet die Sitzung, gibt es
+	 * sich die Seite selbst am Laufen: Das Haus kommt über die Leitung, der Rest jede Minute und nach einem Neubau. Endet die Sitzung, gibt es
 	 * eine neue Fassung von Hus oder bleibt etwas stecken, lädt sie sich neu, denn niemand sonst täte es. Ein stehen
 	 * gebliebenes „Alles zu“ wäre schlimmer als gar keins.
 	 */
@@ -29,20 +29,39 @@
 	/* ---------- Was nicht über die Leitung kommt ---------- */
 	let daten = $state.raw<Wanddaten>(untrack(() => data.wand));
 	let geholt = $state.raw(untrack(() => data.jetzt));
-	$effect(() => {
-		daten = data.wand;
-		geholt = data.jetzt;
+	let abruf: AbortController | undefined;
+	// Nur ein ganzes Haus bringt die Etagen neu mit. Das passiert auch, wenn sich die Wand-Einstellungen ändern.
+	let etagen = untrack(() => live.bestaetigt.etagen);
+	$effect.pre(() => {
+		const neu = live.bestaetigt.etagen;
+		if (neu === etagen) return;
+		etagen = neu;
+		untrack(() => {
+			daten = { ...daten, unterwegs: [], preis: null, abfuhren: [] };
+			void holen();
+		});
 	});
 	async function holen() {
-		const a = await fetch(pfad('/wand/daten'), { cache: 'no-store', signal: AbortSignal.timeout(45_000) }).catch(() => null);
-		// Die Sitzung ist vorbei: Der Weg zur Anmeldung führt über die Seite selbst.
-		if (a?.status === 401) return location.reload();
-		if (!a?.ok) return;
-		const neu = (await a.json().catch(() => null)) as Wanddaten | null;
-		// Antwortet nur die Messwertdatenbank nicht, bleibt die Kurve stehen und wandert nach links.
-		if (!neu) return;
-		daten = { ...neu, kurve: neu.kurve ?? daten.kurve };
-		geholt = live.uhrzeit().getTime();
+		abruf?.abort();
+		const anfrage = new AbortController();
+		abruf = anfrage;
+		const etagen_beim_abruf = etagen;
+		const gilt = () => !anfrage.signal.aborted && etagen_beim_abruf === live.bestaetigt.etagen;
+		const frist = setTimeout(() => anfrage.abort(), 45_000);
+		try {
+			const antwort = await fetch(pfad('/wand/daten'), { cache: 'no-store', signal: anfrage.signal }).catch(() => null);
+			if (!antwort || !gilt()) return;
+			// Die Sitzung ist vorbei: Der Weg zur Anmeldung führt über die Seite selbst.
+			if (antwort.status === 401) return location.reload();
+			if (!antwort.ok) return;
+			const neu = (await antwort.json().catch(() => null)) as Wanddaten | null;
+			if (!neu || !gilt()) return;
+			// Antwortet nur die Messwertdatenbank nicht, bleibt die Kurve stehen und wandert nach links.
+			daten = { ...neu, kurve: neu.kurve ?? daten.kurve };
+			geholt = live.uhrzeit().getTime();
+		} finally {
+			clearTimeout(frist);
+		}
 	}
 
 	/** Lädt nur neu, wenn es wirklich eine andere Fassung gibt. Fände sich danach wieder dieselbe, wäre es in fünf Minuten noch einmal. */
@@ -53,6 +72,7 @@
 		ticken();
 		const takte = [setInterval(holen, 60_000), setInterval(nachsehen, 300_000)];
 		return () => {
+			abruf?.abort();
 			clearTimeout(uhr);
 			takte.forEach(clearInterval);
 		};

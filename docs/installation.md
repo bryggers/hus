@@ -409,8 +409,9 @@ Sonst sieht er nur, dass Hus gerade zu ist, und bekommt keine Mitteilungen. Geht
 
 Gib dem Tablet ein eigenes Konto mit der Rolle „Anzeige“. Es sieht nur die
 [Wandansicht](oberflaeche.md#an-der-wand) und schaltet nichts. Kameras, Schlösser und private
-Termine bleiben verborgen. Bild und Ort einer Person sieht jeder vor dem Bildschirm, wenn du
-sie unter [`unterwegs`](einrichtung.md#unterwegs) einträgst.
+Termine bleiben verborgen. Unter [Einstellungen › Bildschirme](einrichtung.md#nur-für-einen-bildschirm-an-der-wand)
+richtest du das Auto und die Erinnerung an die Müllabfuhr ein. Unter **Unterwegs** ist anfangs niemand
+ausgewählt. Frag die Personen vorher. Jeder vor dem Bildschirm sieht ihr Bild und ihren Aufenthaltsort.
 
 **Melde dich auf dem Tablet nie mit deinem eigenen Konto an.** Wer davorsteht, hätte damit
 deine Rechte. Nutze einen eigenen Browser ohne gespeicherte Anmeldungen anderer Personen.

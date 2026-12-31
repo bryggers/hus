@@ -2,6 +2,11 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2026-12-31: **Die Wandanzeige in der App einrichten.**
+  - Unter „Einstellungen › Bildschirme“ wählst du die Sensoren für Tank oder Akku, Reichweite und Kraftstoffpreis.
+  - Meldet der gewählte Sensor oder Schalter, dass die Tonnen draußen stehen, verschwindet die Erinnerung an die Müllabfuhr.
+  - Unter „Unterwegs“ wählst du, wer mit Bild und Aufenthaltsort an der Wand erscheint. Du kannst Bilder zuschneiden und Ortsnamen ändern. Ohne Auswahl bleibt „Unterwegs“ aus.
+
 - 2026-12-31: **0.25.0, Klingel, Kamera und Paketablage in der App einrichten.**
   - Unter „Einstellungen › Klingel und Kamera“ wählst du den Klingeltaster und die Tür, an der jemand aufmacht.
   - Du kannst jeder Kamera einen Personensensor zuordnen und den Ort in der Mitteilung angeben.

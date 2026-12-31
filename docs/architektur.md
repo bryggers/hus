@@ -1162,6 +1162,11 @@ statt des ganzen Hauses, was `lib/server/fuer_die_wand.ts` durchlässt, auch in 
 **Wer unterwegs ist,** erfährt er nur von Personen, die der Haushalt dafür nennt (`lib/server/unterwegs.ts`), mit `/wand/daten`, ohne Namen und Entity. Die Bilder holt Hus unter `/wand/bild/<nr>` aus Home Assistant, sein Token und
 der Weg dorthin bleiben auf dem Server. Ort und Zeit rechnet `lib/unterwegs.ts` aus dem Verlauf: `last_changed` beginnt nach jedem Neustart von Home Assistant neu.
 
+Unter **Einstellungen › Bildschirme** bearbeiten Erwachsene `auto`, `muell` und `unterwegs` aus der [Einrichtung](einrichtung.md#nur-für-einen-bildschirm-an-der-wand).
+`lib/server/bildschirme.ts` prüft die Auswahl beim Sichern gegen die Quellen aus Home Assistant und den Stand beim Öffnen.
+Die Vorschau unter `/einstellungen/bildschirme/bild/<id>` ist nur für Erwachsene. Die Wand bekommt eine Nummer und eine Kennung, die zur Person und zum Bild passen muss.
+Nach Änderungen verwirft die offene Wand alte Daten und fragt neu. Eine verspätete Antwort darf weder einen alten Preis noch Bild oder Ort einer entfernten Person zurückbringen.
+
 Vor ihm steht niemand, der etwas antippt. Deshalb hilft sich der ganze Weg nach `/wand` selbst:
 
 - Hus fragt den Anbieter vorher, ob er antwortet. Sonst stünde dort die Fehlerseite des Browsers, und von der kommt niemand zurück.

@@ -47,9 +47,9 @@ import { leuchten_bauen, leuchten_lesbar, leuchtet, meldung, mit_teilen } from '
 import { geht_auf, juengstes, klingel_lesbar, klingelt, type Klingel } from './klingel';
 import { aus_dem_strom, ergaenzen as mit_strom, gemessen, laeuft_gerade, maschinen_einrichten, maschinen_lesen, rechnen, strom_von, vorbilder_lesen, wartezeit, zu_ende } from './durchgaenge';
 import { fertig_melden } from './fertig';
-import { auto_lesbar, auto_stand, type Autoquelle } from './auto';
+import { auto_lesbar, auto_stand, euro_je_liter, type Autoquelle } from './auto';
 import { muell_lesbar, steht_draussen, type Muell } from './muell';
-import { unterwegs_lesbar, type Unterwegsplan } from './unterwegsplan';
+import { bildweg, unterwegs_lesbar, type Unterwegsplan } from './unterwegsplan';
 import { gaeste_modus } from './gaeste';
 import { einzeilig, grund, ist_abfragefehler } from './log';
 import { melden, serverzeit } from './live';
@@ -267,6 +267,32 @@ export function besuchsquellen() {
 		const arten = z.attributes.event_types;
 		return [{ id, name: name_von(id), arten: id.startsWith('event.') && Array.isArray(arten) ? arten.filter((a): a is string => typeof a === 'string' && /^[\w-]{1,40}$/.test(a)) : undefined }];
 	});
+}
+/** Auswahl für die Wand. Keine Standorte oder Bildadressen. Die Vorschau fragt erst nach der Wahl einer Person nach dem Bild. */
+export function wandquellen() {
+	type Quelle = { id: string; name: string };
+	const tank: Quelle[] = [], reichweite: Quelle[] = [], stand: Quelle[] = [], muell: Quelle[] = [];
+	const personen: (Quelle & { bild: boolean })[] = [];
+	const preis: (Quelle & { statistik: boolean })[] = [];
+	const zonen = new Set<string>();
+	for (const [id, { attributes: a }] of zustaende) {
+		if (!ENTITY.test(id)) continue;
+		const q = { id, name: name_von(id) };
+		const einheit = a.unit_of_measurement ?? einheit_von(id);
+		if (id.startsWith('person.')) personen.push({ id, name: String(a.friendly_name ?? id.slice(7)), bild: !!bildweg(a.entity_picture) });
+		else if (id.startsWith('zone.') && id !== 'zone.home' && typeof a.friendly_name === 'string' && a.friendly_name.trim()) zonen.add(a.friendly_name);
+		else if (/^(binary_sensor|input_boolean|switch)\./.test(id)) muell.push(q);
+		else if (id.startsWith('sensor.')) {
+			if (a.device_class === 'timestamp') stand.push(q);
+			else if (einheit === '%') tank.push(q);
+			else if (einheit === 'km') reichweite.push(q);
+			else if (euro_je_liter(einheit)) preis.push({ ...q, statistik: a.state_class === 'measurement' });
+		}
+	}
+	const nach_name = (a: Quelle, b: Quelle) => a.name.localeCompare(b.name, 'de', { numeric: true });
+	for (const liste of [tank, reichweite, stand, preis, muell, personen]) liste.sort(nach_name);
+	const kalender = Object.values(geraete).some((g) => g.art === 'kalender' && g.symbol === 'muell');
+	return { tank, reichweite, stand, preis, muell, personen, zonen: [...zonen].sort((a, b) => a.localeCompare(b, 'de')), kalender };
 }
 /** Woran sich eine Maschine erkennen ließe, für „Maschine hinzufügen“ (maschine_anlegen.ts). Was schon einer gehört oder das ganze Haus misst, fehlt. */
 export function maschinenquellen(jetzt: ReadonlyMap<string, Pick<HaZustand, 'state' | 'attributes'>> = zustaende): Quelle[] {
@@ -1071,6 +1097,11 @@ const regner_lesbar = (w: unknown): Regner[] | undefined => {
 	return gut.slice(0, REGNER_HOECHSTENS);
 };
 export const klingel_deuten = (w: string | null) => lesen_als<Klingel | null>('klingel', w, klingel_lesbar, null);
+export const wand_deuten = {
+	muell: (w: string | null) => lesen_als<Muell | null>('muell', w, muell_lesbar, null),
+	auto: (w: string | null) => lesen_als<Autoquelle | null>('auto', w, auto_lesbar, null),
+	unterwegs: (w: string | null) => lesen_als<Unterwegsplan | null>('unterwegs', w, unterwegs_lesbar, null)
+};
 const appwahl_deuten = (w: string | null) => lesen_als<Appwahl | null>('apps', w, appwahl_lesbar, null);
 
 const worte = (l: unknown) => l === undefined || l === null || (Array.isArray(l) && l.every((x) => typeof x === 'string'));
@@ -1091,9 +1122,9 @@ async function eigenes_lesen(): Promise<() => void> {
 	const sprenger = lesen_als<Regner[]>('regner', rg, regner_lesbar, []);
 	const zusammen = lesen_als<Lichtplan>('licht', li, lichtplan_lesbar, {});
 	const taster = klingel_deuten(kl);
-	const draussen = lesen_als<Muell | null>('muell', mu, muell_lesbar, null);
-	const wagen = lesen_als<Autoquelle | null>('auto', au, auto_lesbar, null);
-	const abwesende = lesen_als<Unterwegsplan | null>('unterwegs', un, unterwegs_lesbar, null);
+	const draussen = wand_deuten.muell(mu);
+	const wagen = wand_deuten.auto(au);
+	const abwesende = wand_deuten.unterwegs(un);
 	const ausgesucht = appwahl_deuten(ap);
 	return () => {
 		for (const alt of ablaeufe) if (JSON.stringify(alt.pruefungen) !== JSON.stringify(a.find((x) => x.id === alt.id)?.pruefungen)) laeufe.vergessen(alt.id);

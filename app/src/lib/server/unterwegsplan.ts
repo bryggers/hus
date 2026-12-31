@@ -1,12 +1,14 @@
 /** Wer an der Wand stehen darf, solange er unterwegs ist, und wie die Orte dort heißen (docs/einrichtung.md › unterwegs). Rein und getestet. */
+import { ORTE_HOECHSTENS, ORTSLAENGE, PERSONEN_HOECHSTENS } from '#lib/wandwahl';
 import type { Bildausschnitt } from '#lib/wand';
 import { ENTITY } from './ha/modell';
+
+/** Nur Bilder, die in Home Assistant selbst liegen. Was woanders liegt, holt Hus nicht. */
+export const bildweg = (w: unknown): string | null => (typeof w === 'string' && /^\/(api\/image\/serve|local)\/[\w./-]+(\?[\w=&.-]*)?$/.test(w) && !w.includes('..') ? w : null);
 
 export type Eintrag = { entity: string; ausschnitt?: Bildausschnitt; /** Mal so hell wie das Bild. */ hell?: number };
 export type Unterwegsplan = { personen: Eintrag[]; /** Zone → wie sie an der Wand heißt. */ orte?: Record<string, string> };
 
-/** Mehr passen dort nicht nebeneinander. */
-const PERSONEN_HOECHSTENS = 4;
 const objekt = (w: unknown): w is Record<string, unknown> => !!w && typeof w === 'object' && !Array.isArray(w);
 const zahl = (w: unknown, von: number, bis: number): w is number => typeof w === 'number' && Number.isFinite(w) && w >= von && w <= bis;
 
@@ -29,8 +31,8 @@ export function unterwegs_lesbar(w: unknown): Unterwegsplan | undefined {
 	const l = personen.map(eintrag);
 	if (l.includes(undefined) || new Set(l.map((p) => p!.entity)).size !== l.length) return undefined;
 	if (orte === undefined) return { personen: l as Eintrag[] };
-	if (!objekt(orte) || Object.keys(orte).length > 100) return undefined;
+	if (!objekt(orte) || Object.keys(orte).length > ORTE_HOECHSTENS) return undefined;
 	const namen = Object.entries(orte).map(([zone, name]) => [zone, typeof name === 'string' ? name.trim() : ''] as const);
-	if (namen.some(([, name]) => !name || name.length > 20)) return undefined;
+	if (namen.some(([, name]) => !name || name.length > ORTSLAENGE)) return undefined;
 	return { personen: l as Eintrag[], orte: Object.fromEntries(namen) };
 }

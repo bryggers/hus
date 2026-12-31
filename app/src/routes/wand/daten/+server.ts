@@ -2,5 +2,10 @@ import type { RequestHandler } from './$types';
 import { als_antwort } from '#lib/server/fehler';
 import { wanddaten } from '#lib/server/wand';
 
-/** Alle halbe Minute neu, solange die Ansicht für die Wand offen ist. */
-export const GET: RequestHandler = als_antwort(async () => wanddaten());
+const antwort: RequestHandler = als_antwort(async () => wanddaten());
+
+export const GET: RequestHandler = async (e) => {
+	const r = await antwort(e);
+	r.headers.set('cache-control', 'no-store');
+	return r;
+};

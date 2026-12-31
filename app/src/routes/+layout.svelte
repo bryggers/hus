@@ -74,8 +74,10 @@
 	 * Was in einem neuen Haushalt noch zu tun ist, rechnet der Server beim Laden aus (lib/server/schritte.ts). Hat er das Haus seitdem umgebaut,
 	 * ist davon vielleicht etwas erledigt, etwa in Home Assistant oder an einem anderen Gerät. Mehrere Umbauten kurz hintereinander zählen einmal.
 	 */
+	const ort = $derived(ohne_basis(page.url.pathname));
 	const bau = $derived(live.haus.bau);
-	const alter_stand = $derived(!!data.schritte && bau !== data.haus.bau);
+	// Die Wand zeigt keine ersten Schritte. Ihr eigener Abruf soll beim Sichern ungestört weiterlaufen.
+	const alter_stand = $derived(ort !== '/wand' && !!data.schritte && bau !== data.haus.bau);
 	$effect(() => {
 		if (!alter_stand) return;
 		void bau;
@@ -98,7 +100,6 @@
 	/** Vorgelesen erst der Name, dann die Zahl: Sie steht im Symbol, also davor. */
 	const tab_name = (t: { href: string; text: string }) => (t.href !== '/tueren' || !auf ? t.text : `${t.text}, ${live.geprueft ? `${auf} offen` : 'wird geprüft'}`);
 
-	const ort = $derived(ohne_basis(page.url.pathname));
 	/** Eine Kamera füllt den ganzen Schirm, die Ansicht für die Wand auch. */
 	const ohne_leiste = $derived(ort === '/abgemeldet' || ort === '/wand' || ort.startsWith('/kameras/') || !data.benutzer);
 

@@ -13,7 +13,7 @@ das Dach darüber, solange dort nur ein Dachboden liegt. Mit mehreren Räumen od
 | [Als Datei](#als-datei) | für das, was es in der App nicht gibt, zum Aufheben und für ein anderes Hus |
 | [Räume](#raeume), [Geräte](#geraete), [Abläufe](#ablaeufe), [Einstellungen](#einstellungen) | was in der Datei stehen kann, mit allen [Symbolen](#symbole) |
 | [Klingel und Kamera](#klingel-und-kamera) | woran Hus merkt, dass jemand klingelt oder vor der Kamera steht |
-| [Nur für einen Bildschirm an der Wand](#nur-für-einen-bildschirm-an-der-wand) | Müll, Auto, Wetter |
+| [Nur für einen Bildschirm an der Wand](#nur-für-einen-bildschirm-an-der-wand) | Auto, Müllabfuhr, Unterwegs und Wetter |
 | [Grundriss](#grundriss), [Leuchten](#leuchten), [Licht nach Ecken](#licht) | die drei großen Einstellungen |
 
 ## In der App
@@ -25,6 +25,9 @@ im Raum steht, auf welcher Etage er liegt und welcher Sensor sagt, wie warm und 
 Was Hus nicht zeigt, ist unten eingeklappt, zuerst auch alle Kameras, Schalter, Skripte
 und Kalender. Was in keinem Raum liegt, steht unter „Ohne Raum“. Die Suche findet Geräte
 auch unter dem Namen aus Home Assistant. Kann Hus eins nicht zeigen, sagt sie das. Auf der Seite eines Geräts führt „Bearbeiten“ gleich zu ihm.
+
+**Einstellungen › Bildschirme.** Hier wählst du aus, was [an der Wand](#nur-für-einen-bildschirm-an-der-wand) steht.
+Die Auswahl gilt für alle Bildschirme im Haushalt. Wer ein Konto dafür braucht, findet die Einladung unter **Einstellungen › Personen**.
 
 **Reihenfolge ändern.** Tippe unter **Einstellungen** neben der Etage auf **Sortieren**.
 Schiebe die Räume mit den Pfeilen nach oben oder unten und tippe auf **Sichern**.
@@ -167,7 +170,8 @@ für zu. Eine Bedingung direkt vor `lock.lock` verhindert das.
 | Wetter | von selbst aus dem Wetterdienst, an der Wand und als Sonne im Grundriss |
 | Strom, Sonne, Speicher | aus dem Energie-Dashboard, unter „Energie“ |
 | Klingel, Personensensor der Kamera, Paketablage | unter [Einstellungen › Klingel und Kamera](#klingel-und-kamera) |
-| Tank oder Akku des Autos, USV, Backofen und andere Maschinen | nur über die [Datei](#als-datei) |
+| Tank oder Akku, Müllabfuhr und wer unterwegs ist | unter [Einstellungen › Bildschirme](#nur-für-einen-bildschirm-an-der-wand) |
+| USV, Backofen und andere Maschinen | nur über die [Datei](#als-datei) |
 | Lautsprecher, Bewegungsmelder, andere Taster, Luftqualität und alles andere | nein |
 
 **Eine Lampe an Zwischenstecker oder Relais** ist in Home Assistant ein Schalter. Dann fehlt sie im Grundriss, in der Zahl der Lichter und bei „Alle aus“,
@@ -647,7 +651,15 @@ Passwort für das Tablet an. Auch [über einen Anbieter](installation.md#ein-bil
 geht es. Mit der Rolle „Anzeige“ sieht das Tablet nur diese Ansicht und schaltet nichts. Mit
 deinem Konto dürfte jeder vor dem Bildschirm alles, was du darfst.
 
+Unter **Einstellungen › Bildschirme** richtest du als Erwachsener das Auto, die Erinnerung an die Müllabfuhr und „Unterwegs“ ein.
+Die Angaben aus einer geladenen Datei stehen dort schon. Du kannst einen Eintrag entfernen, auch wenn Home Assistant nicht erreichbar ist.
+Mit **Rückgängig** holst du ihn zurück, solange niemand die Auswahl geändert hat.
+
 ### `muell`
+
+Blende in den Einstellungen des Raums den Abfuhrkalender ein und wähle für ihn das Symbol **Müll**.
+Öffne unter **Bildschirme** die **Müllabfuhr**. Wähle den Sensor oder Schalter und ob „an“ oder „aus“ bedeutet, dass die Tonnen draußen stehen.
+Ein Helfer in Home Assistant genügt. Stellst du ihn von Hand um, setze ihn nach der Abfuhr wieder zurück. Hus liest nur mit.
 
 Die Abfuhren kommen aus allen Kalendern mit dem Symbol `muell`. Von selbst zeigt Hus keinen Kalender, also gehört `sichtbar` dazu. Welche Tonne es ist, liest Hus aus dem Namen des Termins:
 
@@ -668,6 +680,10 @@ Sensor oder Schalter, der sagt, dass alles draußen steht: einen Helfer zum Anti
 `bei` ist, was er dann meldet, ohne Angabe `on`. Schweigt er, bleibt der Hinweis stehen.
 
 ### `auto`
+
+Tippe unter **Bildschirme** auf **Auto**. Gib dem Auto einen kurzen Namen und wähle den Sensor für Tank oder Akku.
+Hus bietet dafür Sensoren in Prozent an. Für die Reichweite brauchst du Kilometer, für den Kraftstoffpreis Euro pro Liter.
+Unter **Letzte Meldung** kannst du einen Zeitstempel wählen. Diese drei Angaben kannst du auch weglassen.
 
 Unten rechts steht, wie weit es noch kommt, wie voll es ist und auf Wunsch, was Kraftstoff kostet. Woher Home Assistant das weiß, ist egal, etwa aus der Integration des Herstellers.
 
@@ -690,8 +706,16 @@ Türen und Fenster des Autos lässt Hus bei vielen Integrationen von selbst weg.
 
 ### `unterwegs`
 
-Wer hier steht, erscheint [an der Wand](oberflaeche.md#an-der-wand) mit Bild und Ort, solange er nicht zu Hause ist. **Das sieht jeder, der davorsteht.** Deshalb fragt man die Personen vorher. Ohne Eintrag erfährt die Wand nur, ob
-jemand da ist.
+Unter **Bildschirme › Unterwegs › Person hinzufügen** wählst du eine Person aus Home Assistant. Die Vorschau zeigt den Ausschnitt an der Wand.
+Mit **Zoom** vergrößerst du das Bild. Danach kannst du den Ausschnitt verschieben. Auch die Helligkeit lässt sich ändern. Das Original bleibt erhalten.
+Mit **Sichern** gibst du Bild und Aufenthaltsort für alle Wandanzeigen frei. Ohne Auswahl bleibt „Unterwegs“ aus.
+
+Tippe auf eine eingetragene Person, um ihren Platz von links zu ändern oder sie zu entfernen.
+Unter **Ortsnamen › Ort umbenennen** wählst du eine Zone oder trägst ihren Namen genau wie in Home Assistant ein.
+Der kurze Name gilt für alle Personen. Ohne ihn erscheint der volle Zonenname. Entfernst du die letzte Person, löscht Hus auch die eigenen Ortsnamen.
+
+**Frag die Personen vorher.** Jeder vor dem Bildschirm sieht, wer wo und seit wann [unterwegs ist](oberflaeche.md#an-der-wand).
+Ohne Eintrag erfährt die Wand nur, ob jemand da ist.
 
 ```json
 { "einstellungen": { "unterwegs": {

@@ -184,6 +184,7 @@
 
 	<div class="gruppe"><ul class="liste">
 		<li><a class="zeile" href={pfad('/einstellungen/klingel')} aria-current={hier('/einstellungen/klingel')}><span class="haupt">Klingel und Kamera</span>{@render winkel()}</a></li>
+		<li><a class="zeile" href={pfad('/einstellungen/bildschirme')} aria-current={hier('/einstellungen/bildschirme')}><span class="haupt">Bildschirme</span>{@render winkel()}</a></li>
 	</ul></div>
 
 	{#each etagen as e (e.id)}

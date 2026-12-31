@@ -2,6 +2,7 @@
  * Was ein Auto noch im Tank hat, oder im Akku, und wie weit es damit kommt. Home Assistant weiß es aus der Integration des Herstellers, Hus zeigt es an der Wand (lib/wand.ts ›
  * leiste). Welcher Sensor es ist, trägt man ein (docs/einrichtung.md), auch den für den Kraftstoffpreis (kraftstoff.ts). Rein und getestet.
  */
+import { autolaenge } from '#lib/wandwahl';
 import type { Auto } from '#lib/haus';
 import { SYMBOLE, type Symbolname } from '#lib/symbole';
 import { ENTITY, type HaZustand } from './ha/modell';
@@ -22,7 +23,8 @@ export type Autoquelle = {
 };
 
 /** Mehr passt nicht in ein Viertel der Breite, mit einem Symbol davor oder einem Preis dahinter noch weniger. */
-const name_passt = (n: string, symbol: boolean, preis: boolean) => n.length > 0 && n.length <= (preis ? (symbol ? 7 : 8) : symbol ? 13 : 16);
+const name_passt = (n: string, symbol: boolean, preis: boolean) => n.length > 0 && n.length <= autolaenge(symbol, preis);
+export const euro_je_liter = (einheit: unknown) => typeof einheit === 'string' && /^(€|EUR)( ?\/ ?(l|liter))?$/i.test(einheit);
 /** Weiter kommt keins. Was manche statt „weiß ich nicht“ melden, etwa 65535, ist keine Reichweite. */
 const KM_HOECHSTENS = 2000;
 const ist_sensor = (w: unknown): w is string => typeof w === 'string' && w.startsWith('sensor.') && ENTITY.test(w);
