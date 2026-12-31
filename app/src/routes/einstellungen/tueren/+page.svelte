@@ -8,10 +8,11 @@
 	import Gruppenkopf from '#lib/components/Gruppenkopf.svelte';
 	import Leitungsband from '#lib/components/Leitungsband.svelte';
 	import Symbol from '#lib/components/Symbol.svelte';
+	import Tuerwahl from '#lib/components/Tuerwahl.svelte';
 	import Unterseite from '#lib/components/Unterseite.svelte';
 	import { aktion } from '#lib/aktion';
 	import { durchgehen } from '#lib/durchgehen';
-	import { antrieb_wahl, eintrag_art, type Eintrag } from '#lib/einstellungen';
+	import { antrieb_wahl, eintrag_art, tuer_wert, type Eintrag } from '#lib/einstellungen';
 	import { geraet_sichern } from '#lib/geraet_sichern';
 	import { hinweis_zeigen } from '#lib/hinweis.svelte';
 	import { live_holen } from '#lib/live.svelte';
@@ -22,8 +23,8 @@
 	let { data } = $props();
 	const live = live_holen();
 	const raum = $derived(new Map(data.bereiche.map((b) => [b.id, b.name])));
-	const { unklar, stumm, wohl_innen, antriebe, sicher, schloesser, tueren, fenster, innen, an_geraeten, verborgen } = $derived(durchgehen(data));
-	const leer = $derived(![unklar, wohl_innen, antriebe, schloesser, tueren, innen, an_geraeten, verborgen].some((l) => l.length) && !fenster);
+	const { unklar, stumm, wohl_innen, antriebe, sicher, rolllaeden, schloesser, tueren, fenster, innen, an_geraeten, verborgen } = $derived(durchgehen(data));
+	const leer = $derived(![unklar, wohl_innen, antriebe, rolllaeden, schloesser, tueren, innen, an_geraeten, verborgen].some((l) => l.length) && !fenster);
 
 	/* Auf die Kontakte unter „Fehlen in Hus“ hört nur der Server. Solange jemand hier durchs Haus geht, fragt die Seite nach. */
 	const FRAGEN_MS = 2000;
@@ -117,6 +118,23 @@
 		</section>
 	{/if}
 
+	{#if rolllaeden.length}
+		<section class="gruppe">
+			<Gruppenkopf leise titel="Rollläden" zahl={rolllaeden.length} worte={['Rollladen', 'Rollläden']} />
+			<ul class="liste">
+				{#each rolllaeden as g (g.id)}
+					<li><label class="zeile">
+						{@render links(g)}
+						<select value={tuer_wert(g)} aria-label="{g.name}, {raum.get(g.raum ?? '') ?? 'ohne Raum'}, Tür davor" onchange={(e) => void waehlen(e.currentTarget, tuer_wert(g), g.id, { tuer: e.currentTarget.value })}>
+							<Tuerwahl {g} tueren={data.tueren} />
+						</select>
+					</label></li>
+				{/each}
+			</ul>
+			<p class="fuss">Welcher Rollladen hängt vor welcher Tür? Steht die gewählte Tür offen, lässt Hus den Rollladen oben. Ohne Kontakt kann er dich aussperren.</p>
+		</section>
+	{/if}
+
 	{#if schloesser.length}
 		<section class="gruppe">
 			<Gruppenkopf leise titel="Schlösser" zahl={schloesser.length} worte={['Schloss', 'Schlösser']} />
@@ -125,7 +143,7 @@
 					{@const wohl = data.vorschlag[g.id]}
 					<li><label class="zeile">
 						{@render links(g, !g.tuer && wohl ? `wohl an „${tuer_name(wohl)}“` : undefined)}
-						<select value={g.tuer ?? ''} aria-label="{g.name}, Tür dazu" onchange={(e) => void waehlen(e.currentTarget, g.tuer ?? '', g.id, { tuer: e.currentTarget.value })}>
+						<select value={tuer_wert(g)} aria-label="{g.name}, Tür dazu" onchange={(e) => void waehlen(e.currentTarget, tuer_wert(g), g.id, { tuer: e.currentTarget.value })}>
 							<option value="">keine Tür</option>
 							{#if wohl}<optgroup label="Wohl"><option value={wohl}>{tuer_name(wohl)}</option></optgroup>{/if}
 							<optgroup label={wohl ? 'Andere' : 'Tür dazu'}>{#each data.tueren.filter((t) => t.id !== wohl) as t (t.id)}<option value={t.id}>{t.name}</option>{/each}</optgroup>

@@ -72,9 +72,14 @@ describe('In einem neuen Haushalt', () => {
 	it('Türen gibt es nur durchzugehen, wenn Hus bei einer nicht sicher ist, und bestätigt ist es erledigt', async () => {
 		const antworten = async (id: string, felder: Record<string, string>) => expect((await rufen('POST', '/einstellungen/geraete', { aktion: 'geraet', felder: { id, ...felder }, cookies: anna })).status).toBe(200);
 		const fraglich = async () => (await schritte_offen(ich, { herkunft: HTTPS }))!.find((x) => x.art === 'tueren');
-		expect(await fraglich()).toEqual({ art: 'tueren', namen: ['Garagentür', 'Badtür'] });
+		expect(await fraglich()).toEqual({ art: 'tueren', namen: ['Garagentür', 'Badtür'], rolllaeden: 4 });
 		await antworten('lock.garagentuer', { tuer: 'binary_sensor.garagentuer' });
 		await antworten('binary_sensor.badtuer', { innen: 'aus' });
+		expect(await fraglich()).toEqual({ art: 'tueren', namen: [], rolllaeden: 4 });
+		await antworten('cover.rollladen_2', { tuer: 'sensor.terrassentuer_2' });
+		expect(haus().geraete['cover.rollladen_2'].kontakt?.stand).toBe('offen');
+		for (const n of [1, 3, 4]) await antworten(`cover.rollladen_${n}`, { tuer: '' });
+		await neu_bauen();
 		expect(await fraglich()).toBeUndefined();
 		s.dazu('binary_sensor.kellertuer', 'off', { friendly_name: 'Kellertür Kontakt' }, 'flur');
 		s.dazu('cover.hoftor', 'closed', { friendly_name: 'Hoftor' }, 'garage');

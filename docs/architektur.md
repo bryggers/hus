@@ -161,6 +161,12 @@ meiste erkennt Hus selbst:
   ob sie zu ist. Der Server rechnet das aus, Seite, Ablauf und Schalten lesen es nur (`lib/riegel.ts`, `lib/vorab.ts`). Dieselbe
   Rechnung gilt für die Zeile der Tür und jeden Satz: Widersprechen sich zwei Kontakte, ist sie nirgends zu. Nur wenn der eine am
   Griff schweigt, genügt für die Tür selbst der andere.
+- **Alter der Meldung** (`lib/server/ha/meldepause.ts`). Hus liest `last_seen` am Kontakt oder an einem eindeutigen Sensor desselben Geräts.
+  Sonst zählt `last_reported` aus `get_states`. Das Abo meldet nur Änderungen. Sie können einen Stand bestätigen, ihr Ausbleiben beweist nichts.
+  Bei Berichten ab einem Tag prüft Hus stündlich mit `get_states` nach und übernimmt nur die Meldezeiten passender Zustände aus derselben Verbindung.
+  Fehlen beide Zeiten, löst ein altes `last_changed` allein keine Warnung aus. Ein Griff kann sich auf zwei Wegen melden. In einer Gruppe zählt jeder Flügel für sich.
+  Ab der Frist (`angaben.meldetage`, normalerweise drei Tage) trägt `ueberfaellig` die letzte Meldezeit. Ein altes „zu“ gilt als unbekannt.
+  Ein altes „offen“ sperrt die Fahrt nach unten weiter.
 - **Was niemand gemeldet hat, ist nicht zu.** Hus hört nur auf einen Teil von Home Assistant (`zuhoeren()`). Von allem anderen kennt es den
   Stand vom letzten Einlesen, und der ist womöglich von heute Morgen. An Türen und in Gruppen zählt er deshalb nicht: Kommt ein Kontakt
   neu in die Gruppe an der Tür, gilt er vom selben Augenblick an, und hört Hus noch nicht auf ihn, meldet er sich so lange nicht.
@@ -222,7 +228,7 @@ und dort lässt es sich ändern oder bestätigen. Mehr Schutz geht ohne Nachfrag
 | Was | Dafür hält es Hus |
 |---|---|
 | `cover` mit Klasse `garage`, `gate` oder `door` | immer etwas, das nur mit Face ID aufgeht, egal was in Hus eingestellt ist. Stimmt es nicht, ist es in Home Assistant falsch |
-| `cover` mit einem klaren Namen („Hoftor“, „Kipptor“, „Schranke“, „Pforte“, „Garage Door“), auch nur in Hus oder in der Kennung, ohne den Bereich davor | ein Tor, **auch gegen die Klasse**. „Anzeigen als: Rollladen“ in Home Assistant hilft dagegen nicht: Ob es jemand so gewählt hat oder die Integration jeden so nennt, steht nicht in der Liste, die Hus liest. Es hilft „Das ist“ in Hus |
+| `cover` mit einem klaren Namen („Hoftor“, „Kipptor“, „Schranke“, „Pforte“, „Garage Door“, „Portail“, „Garageport“), auch nur in Hus oder in der Kennung, ohne den Bereich davor | ein Tor, **auch gegen die Klasse**. „Anzeigen als: Rollladen“ in Home Assistant hilft dagegen nicht: Ob es jemand so gewählt hat oder die Integration jeden so nennt, steht nicht in der Liste, die Hus liest. Es hilft „Das ist“ in Hus |
 | `cover` ohne Klasse, oder mit einer, die ihre Integration jedem Antrieb gibt (`IMMER_ROLLLADEN`, etwa Shelly) | ein Tor auch dann, wenn es „Garage“, „Hofeinfahrt“ oder wie ein Eingang heißt („Haustür“, „Kellertür“) oder in einer Garage hängt, außer dort steht Rollladen dabei. „Terrassentür“ ist nur ohne Klasse eins: Am Relais heißt so eher der Rollladen davor |
 | `cover`, zu dem auch das nichts sagt („Kanal 2“) | ein Rollladen, aber einer, nach dem Hus fragt (`antrieb_klar()` in `lib/einstellungen.ts`) |
 | Eine Gruppe aus Antrieben | ein Tor nur bei einem klaren Namen. „Garage“ allein genügt nicht, sonst wären die Rollläden darin auf einmal Tore |
@@ -238,6 +244,9 @@ und dort lässt es sich ändern oder bestätigen. Mehr Schutz geht ohne Nachfrag
 | `vacuum` aus `litterrobot` | nichts, das ist ein Katzenklo |
 | Kontakt ohne Klasse, Griff ohne `options` | nichts. Er steht zur Wahl (`Kandidat.ohne_klasse`), denn dahinter kann alles stecken, und mancher Haushalt hat davon Hunderte |
 
+- **Namen und Kennungen von Toren und Türöffnern** prüft Hus einzeln. Neben Deutsch und Englisch kennt es Begriffe auf
+  Dänisch, Norwegisch, Schwedisch, Niederländisch, Französisch, Italienisch, Spanisch, Portugiesisch und Polnisch.
+  „Garageport“ und `garage_port` meinen ein Tor. „Garageportlys“ meint die Beleuchtung. „Port“ allein genügt nicht.
 - **Einmal erkannt, bleibt es dabei** (`lib/server/erkannt.ts`). Was Hus am Namen oder am Raum als Tor, Fenster, Markise oder Türöffner
   erkannt hat, merkt es sich in der Einstellung `erkannt`. Heißt es in Home Assistant danach nur noch „Links“ oder hängt es in einem anderen
   Bereich, nähme das sonst den Schutz still mit weg. Fenster und Markisen merkt es sich auch, wenn Home Assistant selbst sie so nennt: Steht
@@ -263,7 +272,8 @@ und dort lässt es sich ändern oder bestätigen. Mehr Schutz geht ohne Nachfrag
   gelten dieselben Namen wie für Schalter, und kommt ein Skript daran, fragt es nach Face ID.
 - **Nachfragen** (`lib/server/nachfragen.ts`) sagt, was davon einmal jemand durchgehen sollte: Kontakte, die nach Tür oder Fenster klingen,
   Antriebe, bei denen Hus es nur am Namen sieht oder einen Rollladen bloß annimmt, Türen, die wohl ins Nebenzimmer führen, und welcher Kontakt
-  zu einem Schloss passt.
+  zu einem Schloss passt. Bei sichtbaren Rollläden mit Behang und möglichen Kontakten fragt Hus nach der Tür davor, bis die
+  Zuordnungen feststehen oder jemand „So stimmt es“ wählt. Die ausdrückliche Antwort „keine Tür“ speichert Hus als `angaben.tuer: false`.
 
 ### Was nur angenommen ist
 

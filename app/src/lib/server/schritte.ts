@@ -3,6 +3,7 @@
  * ist ein eingerichteter Haushalt mit einer einzigen Abfrage fertig. Bestehende bekommen es beim Aktualisieren gleich ausgeschaltet.
  */
 import { count, isNull } from 'drizzle-orm';
+import { als_tuer } from '#lib/einstellungen';
 import { OHNE_HOEHE } from '#lib/etagen';
 import { passkey_geht } from '#lib/geraet';
 import { blaetter } from '#lib/grundriss';
@@ -59,8 +60,10 @@ export async function schritte_offen(ich: Benutzer, { herkunft, in_ha = false }:
 	// Kennt Home Assistant gar keine Etagen, ist es eine Wohnung, und niemandem fehlt etwas.
 	if (ohne && alle_etagen().some((e) => e.art === 'haus' && e.id !== ohne.id)) l.push({ art: 'ohne_etage', etage: ohne.id, raeume: h.raeume.filter((r) => r.etage === ohne.id).map((r) => r.name).sort((a, b) => a.localeCompare(b, 'de', { numeric: true })) });
 	const fraglich = fertig.includes('tueren') ? [] : [...vermutete_oeffnungen(alles), ...fragliche_antriebe(alles), ...alles.filter((k) => k.art === 'schloss' && k.sichtbar && tuer_vorschlag(alles, k.id)), ...vermutete_innentueren(alles)];
-	// Wie in Home Assistant: In Hus hießen zwei davon ohne ihren Raum einfach „Tür“. Schloss und Kontakt heißen oft gleich, einmal genügt.
-	if (fraglich.length) l.push({ art: 'tueren', namen: [...new Set(fraglich.map((k) => k.ha_name))] });
+	const kontakt = alles.some(als_tuer);
+	const rolllaeden = !fertig.includes('tueren') && kontakt ? alles.filter((k) => k.sichtbar && k.art === 'rollladen' && k.tuer === undefined && !h.geraete[k.id]?.nur_lamellen).length : 0;
+	// Zwei davon heißen in Hus ohne ihren Raum einfach „Tür“. Schloss und Kontakt heißen oft gleich, einmal genügt.
+	if (fraglich.length || rolllaeden) l.push({ art: 'tueren', namen: [...new Set(fraglich.map((k) => k.ha_name))], ...(rolllaeden ? { rolllaeden } : {}) });
 	if (!fertig.includes('grundriss')) {
 		const etagen = blaetter(h).filter((b) => b.id !== 'draussen');
 		const offen = etagen.find((b) => b.schluessel === null && b.zimmer.length > 1 && aenderbar(h.grundriss, b));

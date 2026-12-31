@@ -71,7 +71,8 @@ Hus zeigt sie deshalb erst, wenn jemand sie in den Einstellungen einblendet, und
 sind gleich da. Eine Szene ohne Raum steht auf „Jetzt“, bis du sie ausblendest oder ihr einen Raum gibst.
 
 „Bist du es?“ fragt Hus beim Einrichten, wenn danach etwas Neues ohne Face ID zu schalten
-wäre, ein Tor keins mehr bräuchte oder „Alles zu“ eine Tür nicht mehr sähe.
+wäre, ein Tor keins mehr bräuchte oder „Alles zu“ eine Tür nicht mehr sähe. Das gilt auch, wenn
+du die Türzuordnung änderst oder entfernst, die Warnfrist verlängerst oder die Warnung ausschaltest.
 
 ## Türen zuordnen
 
@@ -80,10 +81,20 @@ Welche Tür an einem Schloss sitzt und welche vor einem Rollladen liegt, weiß H
 | | Wo du es sagst | Damit | Ohne |
 |---|---|---|---|
 | **Schloss** | in den Einstellungen nach „Türen durchgehen“ suchen, oder im Blatt des Schlosses „Tür dazu“ | schließt Hus nur ab, wenn sie zu ist | kennt Hus nur den Riegel. Es fährt ihn auch bei offener Tür aus und weiß nicht, dass sie offen steht |
-| **Rollladen** | im Raum „Bearbeiten“, dann der Rollladen, „Tür davor“ | bleibt er oben, solange sie offen steht, auch wenn alle anderen herunterfahren | fährt er herunter und sperrt aus, wer gerade auf der Terrasse sitzt |
+| **Rollladen** | unter „Türen durchgehen › Rollläden“ oder im Blatt des Rollladens „Tür davor“ | bleibt er oben, solange sie offen steht, auch wenn alle anderen herunterfahren | fährt er herunter und sperrt aus, wer gerade auf der Terrasse sitzt |
 
-Hängt am Gerät eines Schlosses ein Türkontakt, wie bei Nuki, gehört er von selbst dazu. Bei einem Rollladen fragt Hus nicht nach. Geh deshalb einmal alle durch, die
-vor einer Tür hängen. In der Datei sieht es so aus:
+Hängt am Gerät eines Schlosses ein Türkontakt, wie bei Nuki, gehört er von selbst dazu.
+Bei Rollläden fragt Hus in den ersten Schritten nach, sobald es Kontakte zur Auswahl gibt.
+Die Kontakte aus demselben Raum stehen zuerst in der Liste. Hängt der Rollladen vor einem Fenster, wähle
+„keine Tür“. Hus ordnet einem Rollladen nie von selbst eine Tür zu.
+
+War „zu“ die letzte Meldung und kommt drei Tage lang keine neue, warnt Hus und
+schließt das zugehörige Schloss nicht ab. Der Rollladen fährt beim Schließen aller Rollläden
+nicht mit. Wenn du ihn einzeln schließen willst, schau vorher nach der Tür. Lautet die letzte
+Meldung „offen“, lässt Hus ihn auch einzeln oben. Die Frist änderst du am Kontakt unter
+„Ohne Meldung warnen“. [Wann die Warnung hilft](installation.md#damit-alles-zu-stimmt).
+
+So ordnest du die Türen in der Datei zu.
 
 ```json
 { "geraete": {
@@ -92,9 +103,10 @@ vor einer Tür hängen. In der Datei sieht es so aus:
 } }
 ```
 
-**Schließt ein Skript ab, muss es selbst nach der Tür sehen.** Hus fährt den Riegel nur aus, wenn die Tür dazu geschlossen ist, aber in ein
-Skript sieht es nicht hinein. Steht die Tür offen, führe der Riegel dort ins Leere, und das Schloss hielte sich für zu. Unmittelbar vor
-`lock.lock` gehört deshalb eine Bedingung, etwa so:
+**Skripte und Automationen in Home Assistant müssen die Tür selbst prüfen.** Das gilt auch,
+wenn du ein Skript aus Hus startest. Prüfe die Tür, bevor das Skript einen Rollladen
+senkt oder abschließt. Steht die Tür offen, fährt der Riegel ins Leere und das Schloss hält sich
+für zu. Eine Bedingung direkt vor `lock.lock` verhindert das.
 
 ```yaml
 - if:
@@ -162,10 +174,11 @@ In Hus steht alles davon auf einer Seite: in den Einstellungen nach „Türen du
 - **Kühlschrank, Waschmaschine, Schrank und Briefkasten** zählen nicht, auch wenn Home Assistant dort eine Tür kennt. Hus sieht es am Namen, am Modell
   oder daran, was sonst am selben Gerät hängt. Unter „Türen durchgehen“ stehen sie für sich, falls es sich irrt. Hängt ein Sensor inzwischen woanders, gib ihm in Hus
   oder in Home Assistant einen neuen Namen: Dann zählt nur noch der.
-- **Heißt ein Antrieb wie ein Tor,** ist er für Hus eins: „Hoftor“, „Kipptor“, „Schranke“, „Gate“. Auch dann, wenn unter „Anzeigen als“ Rollladen steht, aber nicht bei Markise oder Fenster. Heißt er
+- **Heißt ein Antrieb wie ein Tor,** erkennt Hus ihn zum Beispiel an „Hoftor“, „Kipptor“, „Schranke“, „Gate“, „Portail“, „Garageport“, „Garagepoort“, „Cancello“, „Portón“, „Portão“ oder „Brama“. Auch dann, wenn unter „Anzeigen als“ Rollladen steht, aber nicht bei Markise oder Fenster. Heißt er
   „Garage“, „Hofeinfahrt“ oder „Haustür“, gilt das nur, solange dort nichts steht oder an seinem Relais alles Rollladen heißt (Shelly). Ohne
   Klasse genügt auch, dass er in der Garage hängt: in einem Raum, der so heißt, in Home Assistant ihr Symbol trägt oder im Grundriss eine ist. Liegt es falsch, stell es in seinem Blatt unter „Das ist“ richtig.
-- **Heißt er später anders,** etwa „Links“, bleibt er ein Tor, bis du dort etwas anderes sagst. Dasselbe gilt für einen Türöffner.
+- **Auch Türöffner** erkennt Hus an Namen und Kennungen wie „Gâche électrique“, „Døråbner“, „Deuropener“ oder „Apriporta“. Prüfe bei Schaltern und Szenen, die eine Tür öffnen, ob „Nur mit Face ID“ eingeschaltet ist.
+- **Heißt ein Tor später anders,** etwa „Links“, bleibt es ein Tor, bis du dort etwas anderes sagst. Dasselbe gilt für einen Türöffner.
 - **Hängt am Gerät eines Schlosses ein Türkontakt,** wie bei Nuki, gehört er von selbst dazu. Sonst wähl ihn beim Schloss unter „Tür dazu“ aus.
   Ohne ihn weiß Hus nur vom Riegel und nicht, ob die Tür zu ist.
 - **Zählt eine Tür, die nur ins Nebenzimmer führt,** mach sie zur Innentür.
@@ -274,7 +287,8 @@ Schlüssel ist die Entity.
 | `symbol` | eins von [diesen](#symbole) |
 | `art` | was es ist, nur wo Hus es nicht oder falsch erkennt ([Tabelle](#arten)) |
 | `angaben.lang` | der Name im Satz: „Garagentür“ statt „Schloss Garage“ |
-| `angaben.tuer` | die Öffnung vor einem Rollladen oder an einem Schloss, auch eine Gruppe ([Türen zuordnen](#türen-zuordnen)). Eine Markise hat keine. Meldet sich ein Griff doppelt, zählt sein zweiter Kontakt von selbst mit. Bei einem Schloss heißt `false`: keine, auch nicht der Kontakt am selben Gerät |
+| `angaben.tuer` | die Öffnung vor einem Rollladen oder an einem Schloss, auch eine Gruppe ([Türen zuordnen](#türen-zuordnen)). Eine Markise hat keine. Meldet sich ein Griff doppelt, zählt sein zweiter Kontakt von selbst mit. `false` heißt „keine Tür“. Bei einem Schloss gilt dann auch der Kontakt am selben Gerät nicht |
+| `angaben.meldetage` | nach wie vielen Tagen ohne Meldung Hus beim Tür- oder Fensterkontakt warnt. Möglich sind 1, 3 (Voreinstellung), 7, 14 und 30 Tage. 0 schaltet die Warnung aus |
 | `angaben.form` | `fenster`, `terrasse`, `tuer` |
 | `angaben.innen` | Innentür, zählt nicht zu „Alles zu“. `false`: Sie führt nach draußen, und Hus fragt nicht mehr |
 | `angaben.nur_weg` | bei einer Tür oder einem Fenster, auch einem mit Antrieb: Offen fällt es nur auf, wenn alle weg sind, auch nachts. Dasselbe gilt für ein Schloss, bei dem genau diese Tür als `tuer` eingetragen ist, nur dass es klemmt, steht nachts immer da. Gut für die Tür zum Garten. Bei einer Person: Sie steht auf „Jetzt“ nur da, wenn sie unterwegs ist |

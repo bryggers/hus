@@ -1,6 +1,6 @@
 /** Die Seite „Türen“: Gruppen nach Etage, was offen ist zuerst, viele geschlossene in einer Zeile. Rein und getestet. */
 import { auffaellig, darf_offen, ist_einfahrt, nach_aussen, offene, von_art, type Geraet, type Haus } from './haus';
-import { fehlt, fehlt_mitten, taub, taub_text, vermutet_text, weg_text, type Teil } from './jetzt';
+import { fehlt, fehlt_mitten, mit_stand, taub, taub_text, vermutet_text, weg_text, type Teil } from './jetzt';
 import { NIEMAND_MELDET, tuer_auf, tuer_unklar, tuername } from './riegel';
 
 /** Ein Gerät, oder mehrere geschlossene Fenster und Türen eines Raums zusammen. */
@@ -93,13 +93,13 @@ export function tueren_satz(h: Haus): Teil[] {
 	if (!nach_aussen(h).length) return schloss_satz(h);
 	const auf = auffaellig(h);
 	/** Hier steht auch, was offen stehen darf, nur ohne Farbe: Wer nachsieht, will es wissen. */
-	const erlaubt = offene(h).filter((g) => darf_offen(h, g)).map((g) => `${g.lang} ${g.stand}`);
+	const erlaubt = offene(h).filter((g) => darf_offen(h, g)).map(mit_stand);
 	const offenes_schloss = von_art(h, 'schloss').some((s) => s.zu === false);
 	if (taub(h)) return [{ text: `${taub_text(h)}.${offenes_schloss ? ' Nicht alles abgeschlossen.' : ''}` }];
 	if (!auf.length && erlaubt.length) return [{ text: `${erlaubt.join(', ')},${fehlt_mitten(h)} sonst alles zu.` }];
 	const rest = `alles zu${offenes_schloss ? ', aber nicht alles abgeschlossen' : ''}.`;
 	if (!auf.length) return fehlt(h) ? [{ text: `${fehlt(h)}, sonst ${rest}` }] : [{ text: rest.replace(/^a/, 'A'), art: 'gut' }];
-	const l = auf.slice(0, 3).map((g) => `${g.lang} ${g.stand}`);
+	const l = auf.slice(0, 3).map(mit_stand);
 	if (auf.length > 3) l.push(`${auf.length - 3}\u00a0mehr`);
 	return [{ text: `${l.join(', ')},`, art: 'offen' }, { text: `${erlaubt.map((x) => ` ${x},`).join('')}${fehlt_mitten(h)} sonst alles zu.` }];
 }

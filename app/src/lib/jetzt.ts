@@ -3,7 +3,7 @@
  * Laufen ist, jeweils mit dem Handgriff dazu. Rein und getestet.
  */
 import { wie_lange } from './beregnung';
-import { auffaellig, darf_offen, jemand_da, lichter_an, nach_aussen, oeffnung_symbol, offene, tuer_am_schloss, ungewisse, von_art, type Geraet, type Haus } from './haus';
+import { auffaellig, darf_offen, jemand_da, lichter_an, nach_aussen, oeffnung_symbol, offene, tuer_am_schloss, tuer_kennung, ungewisse, von_art, type Geraet, type Haus } from './haus';
 import { lamellen_wort } from './lamellen';
 import { ist_unterwegs, maeher_pfad, neben as maeher_neben, was_er_tut } from './maeher';
 import { alarm_satz, anschlagende, MELDER } from './melder';
@@ -22,7 +22,7 @@ const ZAHL = ['Keiner', 'Einer', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs'];
 export const seit_text = (g: Geraet, jetzt: Date) => seit_wann(g.seit, jetzt);
 
 /** „Fenster Ida gekippt“ */
-export const mit_stand = (g: Geraet) => `${g.lang} ${g.stand ?? ''}`.trim();
+export const mit_stand = (g: Geraet) => `${g.lang} ${g.ueberfaellig && !g.fehlt ? 'zuletzt ' : ''}${g.stand ?? ''}`.trim();
 
 export function wer_ist_da(h: Haus): string | null {
 	const n = von_art(h, 'person').filter((p) => p.da).length;
@@ -195,6 +195,12 @@ function raeume_mit_licht(h: Haus): string {
 	return namen.length < 3 ? namen.join(', ') : `${namen[0]}, ${namen[1]} und ${namen.length - 2}\u00a0mehr`;
 }
 
+export function kontakt_hinweis(um: number, jetzt: Date, wer?: string[]): string {
+	const tage = Math.max(1, Math.floor((jetzt.getTime() / 1000 - um) / 86_400));
+	const von = wer?.length ? ` von ${wer.join(', ')}` : '';
+	return `Letzte Meldung${von} vor ${tage === 1 ? 'einem Tag' : `${tage} Tagen`}. Prüfe Kontakt und Batterie.`;
+}
+
 /** „meldet sich nicht“. In einer Gruppe steht da, wer: „Links meldet sich nicht“. */
 export const weg_text = ({ fehlt: l = [] }: Geraet) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at(-1)} melden sich nicht` : [...l, 'meldet sich nicht'].join(' '));
 
@@ -237,10 +243,25 @@ export function meldungen(h: Haus, jetzt: Date, stunde: number): Meldung[] {
 				: { id: g.id, symbol: oeffnung_symbol(g), art: 'offen', titel: g.lang, neben, href: '/tueren' }
 		);
 	}
+	// Auch der Kontakt, den nur noch Schloss oder Rollladen kennt. Je Tür einmal, selbst wenn beides daran hängt.
+	const genannt = new Set<string>();
+	for (const g of von_art(h, 'oeffnung', 'schloss', 'rollladen')) {
+		const um = g.ueberfaellig ?? g.kontakt?.ueberfaellig;
+		const id = g.kontakt?.griff ?? g.tuer ?? g.id;
+		if (!um || genannt.has(id)) continue;
+		genannt.add(id);
+		const tuer = h.geraete[id];
+		const schloss = !tuer && von_art(h, 'schloss').find((s) => s.tuer === id);
+		const titel = tuer?.lang ?? g.kontakt?.name ?? g.lang;
+		const neben = kontakt_hinweis(um, jetzt, tuer?.fehlt);
+		const offen = l.find((m) => m.id === (schloss ? tuer_kennung(schloss) : id));
+		if (offen) offen.neben = `${tuer?.fehlt ? '' : 'zuletzt '}${offen.neben}. ${neben}`;
+		else l.push({ id: `kontakt:${id}`, symbol: 'warnung', art: 'warnung', titel, neben, href: tuer || schloss ? '/tueren' : g.raum ? `/raeume/${g.raum}` : undefined });
+	}
 	for (const s of von_art(h, 'schloss')) {
 		if (!faellt_schloss_auf(h, s, stunde)) continue;
 		// Bei offener Tür ginge Abschließen nicht.
-		const offen = !!tuer_auf(s);
+		const offen = !!tuer_auf(s) || !!s.kontakt?.ueberfaellig;
 		l.push({ id: s.id, symbol: 'schloss-offen', art: s.stoerung ? 'warnung' : 'offen', titel: s.lang, neben: s.stoerung ? 'klemmt' : s.faehrt ? (s.faehrt === 'zu' ? 'schließt ab …' : 'schließt auf …') : s.vermutet ? vermutet_text(s) : 'nicht abgeschlossen', geraet: s.id, ...(offen || s.code_fehlt ? {} : { tun: { text: 'Abschließen', id: s.id, was: 'ab', laeuft: !!s.faehrt } }) });
 	}
 	/* Mäh- und Saugroboter, wenn sie unterwegs sind. Kommt einer nicht weiter, steht er bei dem, was offen ist. */

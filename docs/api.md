@@ -75,7 +75,7 @@ zeigt Hus nur an.
 | `offen` | `stand` ist `offen` oder `gekippt`, `art` ist `tor`, `tuer`, `terrasse` oder `fenster`, auch bei einem Fenster mit Antrieb. Ist der Kontakt an einem Schloss in Hus ausgeblendet, steht die Tür hier mit der Kennung `tuer:<Schloss>`. Innentüren zählen nicht. Was zu Hause offen stehen darf (`angaben.nur_weg`), steht immer dabei, auch für `alles_zu`. Das Wichtigste zuerst |
 | `schloesser` | `stand` ist `zu`, `offen` oder `null` (unbekannt), das ist der Riegel. `tuer` ist die Tür dazu: `zu`, `offen`, `gekippt`, oder `null`, wenn sie keinen Kontakt hat oder sich einer nicht meldet |
 | `lichter` | was brennt |
-| `stumm` | Geräte, die sich nicht melden. `art` ist `licht`, `rollladen`, `markise`, `tor`, `tuer`, `terrasse`, `fenster`, `schloss`, `klima`, `schalter`, `szene`, `maschine`, `sauger`, `ventil`, `tv`, `homepod` oder `kamera`. Ein Melder für Rauch oder Wasser steht hier nie, ein Fernseher nur, wenn er ein Apple TV ist: Andere sind über Nacht oft ganz aus. `innen`: eine Innentür, sie zählt bei `alles_zu` nicht mit. Ist der Kontakt an einem Schloss in Hus ausgeblendet, steht die Tür hier mit der Kennung `tuer:<Schloss>`. Eine Gruppe steht hier, sobald sich eins ihrer Tore oder Fenster nicht meldet und die anderen zu sind |
+| `stumm` | Geräte, die sich nicht melden. Dazu gehört ein Tür- oder Fensterkontakt, dessen letzte Meldung „zu“ älter als die [eingestellte Frist](einrichtung.md#türen-zuordnen) ist. Ein altes „offen“ bleibt unter `offen`. `art` ist `licht`, `rollladen`, `markise`, `tor`, `tuer`, `terrasse`, `fenster`, `schloss`, `klima`, `schalter`, `szene`, `maschine`, `sauger`, `ventil`, `tv`, `homepod` oder `kamera`. Ein Melder für Rauch oder Wasser steht hier nie, ein Fernseher nur, wenn er ein Apple TV ist: Andere sind über Nacht oft ganz aus. `innen`: eine Innentür, sie zählt bei `alles_zu` nicht mit. Ist der Kontakt an einem Schloss in Hus ausgeblendet, steht die Tür hier mit der Kennung `tuer:<Schloss>`. Eine Gruppe steht hier, sobald sich eins ihrer Tore oder Fenster nicht meldet und die anderen zu sind |
 | `ungewiss` | Tore und Schlösser, die ihren Stand nie zurückmelden, auch eine Gruppe mit so einem darin: Home Assistant weiß nur, was es zuletzt schickte. Sie sind nicht stumm und lassen sich in Hus bedienen, zählen aber nie als zu |
 | `seit` | `null`, wenn es niemand weiß |
 
@@ -165,7 +165,7 @@ Bei `giessen` sind es ganze Minuten von 1 bis 60. Nur Gardena smart system kann 
 → `{ "ok": true, "hinweis": "Rollladen 2 bleibt oben, die Tür steht offen.", "ausgelassen": [ { "id": "cover.rollladen_2", "name": "Rollladen 2 Wohnzimmer", "grund": "tuer_offen" } ] }`
 
 `hinweis` sagt, was wegen einer Tür oben bleibt oder keine Stellung dazwischen kennt, sonst ist er `null`. `grund` ist `tuer_offen`, `tuer_stumm`
-(kein Kontakt an der Tür davor meldet sich, das gilt nur für `haus` und `raum:…`), `nur_ganz` (er kennt keine
+(kein Kontakt an der Tür davor meldet sich oder seine Meldung ist überfällig, das gilt nur für `haus` und `raum:…`), `nur_ganz` (er kennt keine
 Stellung dazwischen) oder `stumm` (der Antrieb selbst). Ein Rollladen, der sich nicht meldet, steht nur in `ausgelassen`, ein Tor aus einer Gruppe auch im `hinweis`.
 
 Hält jemand das Gerät im selben Augenblick an oder bleibt es unterwegs stehen, geht das vor: **409**, und es ist nichts geschehen.

@@ -13,7 +13,7 @@ import { fahrten } from '#lib/server/auftraege';
 import { sitzung_anlegen } from '#lib/server/auth';
 import { db } from '#lib/server/db';
 import { geraet, protokoll, raum, zugang, type Benutzer } from '#lib/server/db/schema';
-import { einrichtung_laden } from '#lib/server/einrichtung';
+import { einrichtung_ausgeben, einrichtung_laden } from '#lib/server/einrichtung';
 import { einstellung_lesen } from '#lib/server/einstellung';
 import { gibt_einlass, haus, haus_beenden, neu_einlesen, verbinden } from '#lib/server/haus';
 import { serverzeit } from '#lib/server/live';
@@ -422,7 +422,9 @@ describe('In den Einstellungen', () => {
 	it('Wird aus einem Rollladen eine Markise, vergisst er die Tür davor, und aus einem Fenster mit Antrieb ein Tor, dass es offen stehen darf', async () => {
 		const angaben = async (id: string) => (await db.select().from(geraet).where(eq(geraet.id, id)))[0]?.angaben ?? null;
 		await geraet_anpassen('cover.kueche', { tuer: 'binary_sensor.knx_4' }, NEIN);
-		await geraet_anpassen('cover.kueche', { ist: 'markise' }, NEIN);
+		await expect(geraet_anpassen('cover.kueche', { ist: 'markise' }, NEIN)).rejects.toThrow('nein');
+		expect(g('cover.kueche').tuer).toBe('binary_sensor.knx_4');
+		await geraet_anpassen('cover.kueche', { ist: 'markise' }, JA);
 		expect([await angaben('cover.kueche'), g('cover.kueche').kontakt]).toEqual([null, undefined]);
 		await geraet_anpassen('cover.kueche', { ist: 'rollladen' }, NEIN);
 		expect((await eintrag('cover.dachfenster')).nur_weg).toBe(false);
@@ -482,8 +484,14 @@ describe('In den Einstellungen', () => {
 		expect([await x(), g('binary_sensor.badtuer').innen]).toEqual([undefined, undefined]);
 	});
 	it('In der Datei geht dasselbe', async () => {
-		await einrichtung_laden(JSON.stringify({ geraete: { 'cover.kueche': { art: 'markise' }, 'lock.nuki': { angaben: { tuer: false } }, 'switch.oeffner': { sichtbar: true, art: 'schalter', angaben: { freigabe: false } } } }));
+		await einrichtung_laden(JSON.stringify({ geraete: { 'cover.rollladen_1': { angaben: { tuer: false } }, 'binary_sensor.badtuer': { angaben: { meldetage: 0 } }, 'cover.kueche': { art: 'markise' }, 'lock.nuki': { angaben: { tuer: false } }, 'switch.oeffner': { sichtbar: true, art: 'schalter', angaben: { freigabe: false } } } }));
+		expect((await eintrag('cover.rollladen_1')).tuer).toBe(false);
+		expect((await eintrag('binary_sensor.badtuer')).meldetage).toBe(0);
+		expect((await einrichtung_ausgeben()).geraete).toMatchObject({ 'binary_sensor.badtuer': { angaben: { meldetage: 0 } }, 'cover.rollladen_1': { angaben: { tuer: false } } });
+		for (const [id, meldetage] of [['light.sofa', 3], ['binary_sensor.badtuer', 2]] as const) {
+			await expect(einrichtung_laden(JSON.stringify({ geraete: { [id]: { angaben: { meldetage } } } }))).rejects.toThrow('meldetage');
+		}
 		expect([g('cover.kueche').art, g('lock.nuki').tuer, g('switch.oeffner').freigabe]).toEqual(['markise', undefined, undefined]);
-		for (const [d, satz] of [[{ 'light.sofa': { art: 'markise' } }, 'keine Markise'], [{ 'cover.kueche': { angaben: { tuer: false } } }, 'nur bei Schlössern'], [{ 'cover.kueche': { art: 'markise', angaben: { tuer: 'binary_sensor.knx_4' } } }, 'gibt es bei einer Markise nicht']] as const) await expect(einrichtung_laden(JSON.stringify({ geraete: d })), satz).rejects.toThrow(satz);
+		for (const [d, satz] of [[{ 'light.sofa': { art: 'markise' } }, 'keine Markise'], [{ 'light.sofa': { angaben: { tuer: false } } }, 'nur bei Schlössern'], [{ 'cover.kueche': { art: 'markise', angaben: { tuer: 'binary_sensor.knx_4' } } }, 'gibt es bei einer Markise nicht']] as const) await expect(einrichtung_laden(JSON.stringify({ geraete: d })), satz).rejects.toThrow(satz);
 	});
 });

@@ -50,7 +50,7 @@ function klang(name: string | null | undefined): string {
 	if (!name) return '';
 	const da = bekannt.get(name);
 	if (da !== undefined) return da;
-	const so = ` ${name.toLowerCase().normalize('NFC').replaceAll('schränk', 'schrenk').normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/([aou])e/g, '$1').replace(/\d+/g, ' $& ').replace(/[^a-z\d]+/g, ' ').trim()} `;
+	const so = ` ${name.toLowerCase().normalize('NFC').replaceAll('schränk', 'schrenk').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ø', 'o').replaceAll('ł', 'l').replaceAll('ß', 'ss').replace(/([aou])e/g, '$1').replace(/\d+/g, ' $& ').replace(/[^a-z\d]+/g, ' ').trim()} `;
 	if (bekannt.size > 20_000) bekannt.clear();
 	bekannt.set(name, so);
 	return so;
@@ -76,6 +76,38 @@ export function andere_tuer(a: string, b: string): boolean {
 	return x.length > 0 && y.length > 0 && !x.some((w) => y.includes(w));
 }
 
+/**
+ * Dieselbe Schreibweise wie bei den Namen, auch für die Kennungen von Home Assistant. „Garageport“ und „garage_port“ zählen beide,
+ * „Garageportlys“ nicht. Ein „Port“ allein kann auch ein Netzwerkanschluss sein.
+ */
+const ganze_worte = (...namen: string[]) => new RegExp(` (?:${namen.map((n) => klang(n).trim().replaceAll(' ', ' ?')).join('|')}) `);
+const WEITERE_TORE = ganze_worte(
+	'portail', 'portails', 'portillon', 'porte garage', 'porte de garage', 'porte du garage', 'ouvre portail',
+	'garage port', 'garage porten', 'garasje port', 'garasje porten', 'indkørselsport', 'innkjørselsport', 'haveport', 'hageport', 'grind', 'grinden', 'infartsgrind', 'trädgårdsgrind',
+	'port åbner', 'port åpner', 'port öppnare', 'garage port åbner', 'garage port öppnare', 'garasje port åpner', 'grind öppnare',
+	'poort', 'garage poort', 'garage deur', 'toegangspoort', 'inrijpoort', 'opritpoort', 'schuifpoort', 'tuinpoort', 'hek', 'tuinhek', 'inrijhek',
+	'poort opener', 'hek opener', 'garage deur opener', 'garage poort opener',
+	'cancello', 'cancelletto', 'portone', 'porta garage', 'porta del garage', 'apri portone', 'apri cancello',
+	'portón', 'cancela', 'puerta garaje', 'puerta de garaje', 'puerta del garaje', 'puerta de cochera',
+	'portão', 'portões', 'porta garagem', 'porta de garagem', 'porta da garagem',
+	'brama', 'bramy', 'bramę', 'furtka', 'furtki', 'furtkę'
+);
+const WEITERE_EINGAENGE = ganze_worte(
+	'porte d’entrée', 'hoveddør', 'inngangsdør', 'ytterdør', 'ytterdörr', 'entrédörr', 'voordeur', 'achterdeur',
+	'porta d’ingresso', 'porta di ingresso', 'puerta de entrada', 'porta de entrada', 'drzwi wejściowe'
+);
+const WEITERE_OEFFNER = ganze_worte(
+	'ouvre porte', 'ouvrir porte', 'ouvrir la porte', 'ouverture porte', 'ouverture de la porte', 'ouverture de porte', 'gâche électrique', 'serrure électrique',
+	'dør åbner', 'dør åpner', 'dörr öppnare', 'åbn dør', 'åbn døren', 'åpne dør', 'åpne døren', 'åpne døra', 'öppna dörr', 'öppna dörren',
+	'deur opener', 'voordeur opener', 'deur openen', 'voordeur openen', 'open de voordeur', 'open de deur', 'deurslot',
+	'apri porta', 'apri la porta', 'apertura porta', 'elettroserratura',
+	'abre puertas', 'abre puerta', 'abrir puerta', 'abrir la puerta', 'cerradura eléctrica',
+	'abre portas', 'abre porta', 'abrir porta', 'abrir a porta', 'fechadura elétrica',
+	'elektrozaczep', 'otwórz drzwi', 'otwieranie drzwi', 'otwarcie drzwi'
+);
+const WEITERE_ROLLLAEDEN = ganze_worte('volet', 'volets', 'rolluik', 'rolluiken', 'rullgardin', 'rullegardin', 'tapparella', 'tapparelle', 'persiana', 'persianas', 'roleta', 'rolety');
+const WEITERES_LICHT = ganze_worte('éclairage', 'lumière', 'lys', 'ljus', 'belysning', 'verlichting', 'luce', 'luci', 'luz', 'luces', 'iluminación', 'iluminação', 'oświetlenie', 'światło');
+
 /** Was hinter „Tor“ noch im selben Wort steht. */
 const AM_TOR = '(?:offner|antrieb|steurung|motor|flugel|anlage|einfahrt|relais|impuls|taster|schalter)?';
 /**
@@ -91,6 +123,11 @@ const TOR = new RegExp(
 	].join('|')
 );
 const ROLLLADEN = /rol+aden|rollo|jalous|raffstore|storen |[lnr]stores? | stores? |(?:fenster|klapp|schiebe|schlag)laden|plisse|lamell|vorhang|gardine|blinds? |shutter|shades? |screens? |curtain|drapes? |verdunk|beschatt|sonnenschutz/;
+const LICHT = /licht(?!hof)|leucht|lamp| lights? | led /;
+const nennt_rollladen = (n: string) => ROLLLADEN.test(n) || WEITERE_ROLLLAEDEN.test(n);
+const nennt_licht = (n: string) => LICHT.test(n) || WEITERES_LICHT.test(n);
+/** „Volet portail“ nennt auch den Rollladen. Eine eigene Kennung wie „cover.portail“ zählt trotzdem für sich. */
+const nennt_tor = (n: string) => TOR.test(n) || (WEITERE_TORE.test(n) && !nennt_licht(n) && !nennt_rollladen(n));
 const MARKISE = /markise|awning|sonnensegel|pergola/;
 const FENSTER = /fenster|oberlicht|lichtkuppel|dachluke|gaube|window|skylight/;
 /** Ein Antrieb, der bloß so heißt, ist vermutlich das Tor dazu. */
@@ -125,13 +162,14 @@ export function antrieb_erkennen({ klasse, platform = '', namen, garage = false,
 	if (klasse === 'awning') return { ist: 'markise', weil: 'klasse' };
 	if (klasse === 'window' && sagt_etwas) return { ist: 'fenster', weil: 'klasse' };
 	// Ein „Rollladenaktor“ ist das Relais. Was daran hängt, sagt das nicht.
-	const name = klaenge(namen).replace(/rol+aden(?=aktor|relais|modul|schalter|steurung)/g, '');
-	const [laden, fenster] = [ROLLLADEN.test(name), FENSTER.test(name)];
-	if (TOR.test(name) && !(gruppe && (laden || fenster))) return { ist: 'tor', weil: 'name' };
+	const alle = namen.map((n) => klang(n).replace(/rol+aden(?=aktor|relais|modul|schalter|steurung)/g, ''));
+	const name = alle.join('|');
+	const [laden, fenster] = [nennt_rollladen(name), FENSTER.test(name)];
+	if (alle.some(nennt_tor) && !(gruppe && (laden || fenster))) return { ist: 'tor', weil: 'name' };
 	if (gruppe) return { ist: 'rollladen', ...(laden ? { weil: 'name' } : {}) };
 	if (MARKISE.test(name)) return { ist: 'markise', weil: 'name' };
 	if (fenster && !laden && (!klasse || klasse === 'window')) return { ist: 'fenster', weil: 'name' };
-	const eingang = !laden && !fenster && (GARAGE.test(name) || EINGANG.test(name));
+	const eingang = !laden && !fenster && (GARAGE.test(name) || EINGANG.test(name) || WEITERE_EINGAENGE.test(name));
 	// „Terrassentür“ heißt am Relais eher der Rollladen davor, die „Haustür“ nicht.
 	if (!sagt_etwas && (eingang || (!klasse && !laden && !fenster && TUER.test(name)))) return { ist: 'tor', weil: 'name' };
 	if (garage && (!klasse || (!sagt_etwas && !laden && !fenster))) return { ist: 'tor', weil: 'garage' };
@@ -147,8 +185,8 @@ const OEFFNET = new RegExp(
 		'(?:tur(?:en?)?|garagen?|fahrt|schloss) (?:[a-z]+ )?(?:offn|auf )| offne[nt]? .*(?:tur|garage|fahrt|schloss)| garagen? (?:relais|relay|impuls|taster) '
 	].join('|')
 );
-const LICHT = /licht(?!hof)|leucht|lamp| lights? | led /;
 /** Hängt nur am Tor oder an der Tür und öffnet beides nicht. */
+const WEITERES_ZUBEHOER = ganze_worte('sonnette', 'capteur', 'détecteur', 'deurbel', 'campanello', 'timbre', 'campainha', 'dzwonek', 'czujnik');
 const NUR_DARAN = /stern |weihnacht|christmas|steckdose|outlet|pump|heiz|(?<!t)heat|klingel|gong|chime|bell |kamera|camera|beweg|motion|sensor|meld|alarm|siren|ventil| fan |bewasser|sprinkler|radio|musik|speaker|lautsprecher|erinner|benachricht|mitteil|hinweis|notif|remind|alert/;
 /** Was ein Relais sonst im Namen trägt. */
 const TECHNIK = /^(?:relais|relay|aktor|impuls|pulse|taster|button|schalter|switch|kanal|channel|ausgang|output|shelly|sonoff|plus|pro|mini|e|links|rechts|vorne?|hinten|oben|unten|aussen|nord|ost|sud|west|eg|og|ug|kg|left|right|front|back|rear|side|main|entry|entrance|\d+)$/;
@@ -164,11 +202,13 @@ export function klingt_nach_oeffner(namen: (string | null | undefined)[], sprach
 	const hier = new Set(raum.flatMap((r) => klang(r).split(' ')));
 	return alle.some((n) => {
 		if (LICHT.test(n)) return false;
-		if (OEFFNET.test(n) || (sprache.startsWith('de') && /summer /.test(n))) return true;
+		if (OEFFNET.test(n) || WEITERE_OEFFNER.test(n) || (sprache.startsWith('de') && /summer /.test(n))) return true;
 		if (NUR_DARAN.test(n)) return false;
 		if (TOR.test(n) && !(schraenke && n.includes('schranke'))) return true;
+		if (WEITERES_LICHT.test(n) || WEITERES_ZUBEHOER.test(n)) return false;
+		if (WEITERE_TORE.test(n) && !nennt_rollladen(n)) return true;
 		// Heißt er bloß „Haustür“, ist es meist der Öffner. „Stern Haustür“ nicht.
-		const worte = n.split(' ').filter((w) => w && !hier.has(w) && !TECHNIK.test(w));
+		const worte = n.replace(WEITERE_EINGAENGE, ' haustur ').split(' ').filter((w) => w && !hier.has(w) && !TECHNIK.test(w));
 		return worte.length > 0 && worte.every((w) => BLOSS_TUER.test(w));
 	});
 }
@@ -179,7 +219,7 @@ const KEINE_TUER = /klingel|bell|batter|akku|sabotage|tamper|verbind|connect|upd
 export function kontakt_klingt(name: string): NonNullable<Geraet['form']> | null {
 	const n = klang(name).replace('oberlicht', 'fenster');
 	if (KEINE_TUER.test(n)) return null;
-	const tuer = TOR.test(n) || EINGANG.test(n) || TUER.test(n) || /tur(?:kontakt|sensor|griff|zustand|status|offen) |klappe |luke |hatch |kontakt |contact |reed/.test(n);
+	const tuer = nennt_tor(n) || EINGANG.test(n) || TUER.test(n) || /tur(?:kontakt|sensor|griff|zustand|status|offen) |klappe |luke |hatch |kontakt |contact |reed/.test(n);
 	// Auf der Terrasse und dem Balkon hängt auch anderes.
 	if (/terrass|balkon|patio|balcony/.test(n)) return tuer || FENSTER.test(n) || /griff | handle | offen | open /.test(n) ? 'terrasse' : null;
 	return FENSTER.test(n) ? 'fenster' : tuer ? 'tuer' : null;

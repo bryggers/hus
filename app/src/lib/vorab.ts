@@ -238,15 +238,19 @@ export function vorab(h: Haus, a: Auftrag): Record<string, Vorab> {
 export const licht_zurueck = (h: Haus, lampen: Zurueck['lampen']): Record<string, Vorab> =>
 	Object.fromEntries(Object.entries(lampen).flatMap(([id, hell]) => (h.geraete[id] && !h.geraete[id].an && !h.geraete[id].weg ? [[id, licht(true, hell ?? undefined)]] : [])));
 
+/** Zwei Rollläden vor derselben Tür sind zwei Antriebe, aber nur eine offene Tür. */
+export const zahl_der_tueren = (l: Geraet[]) => new Set(l.map((g) => g.kontakt?.griff ?? g.tuer ?? g.id)).size;
+export const tuer_stumm = (g: Geraet) => !g.nur_lamellen && !!g.kontakt && g.kontakt.stand !== 'offen' && (g.kontakt.stand === null || !!g.kontakt.ueberfaellig);
+
 /**
- * Steht die Tür davor offen, fährt ein Rollladen nicht herunter: Sonst steht jemand draußen. `stumm`: Keiner ihrer Kontakte
- * meldet sich. Dann bleibt er oben, wenn alle fahren. Wer genau diesen einen schließt, sieht hin. Lamellen sperren niemanden aus.
+ * Steht die Tür davor offen, fährt ein Rollladen nicht herunter: Sonst steht jemand draußen. `stumm`: Ein Kontakt ist überfällig
+ * oder keiner meldet sich. Dann bleibt er oben, wenn alle fahren. Wer genau diesen einen schließt, sieht hin. Lamellen sperren niemanden aus.
  */
 export function bleibt_oben(g: Geraet, ziel: number): 'offen' | 'stumm' | null {
 	const pos = g.pos ?? 100;
 	// Fährt er gerade hoch, ist er schon höher, als er zuletzt sagte.
 	const herunter = ziel < pos || (ziel === pos && g.faehrt === 'auf' && ziel < 100);
-	return !g.kontakt || !herunter || g.nur_lamellen ? null : g.kontakt.stand === 'offen' ? 'offen' : g.kontakt.stand === null ? 'stumm' : null;
+	return !g.kontakt || !herunter || g.nur_lamellen ? null : g.kontakt.stand === 'offen' ? 'offen' : tuer_stumm(g) ? 'stumm' : null;
 }
 
 /** Mancher kennt nur ganz auf und ganz zu. */

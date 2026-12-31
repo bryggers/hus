@@ -6,13 +6,15 @@
 	 */
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { MELDETAGE, NACH_TAGEN } from '#lib/kontakt';
 	import { RADIUS } from '#lib/musik';
 	import type { Punkt } from '#lib/flaechen';
 	import Musikplatz from './Musikplatz.svelte';
+	import Tuerwahl from './Tuerwahl.svelte';
 	import Formblatt from './Formblatt.svelte';
 	import Schalter from './Schalter.svelte';
 	import Symbol from './Symbol.svelte';
-	import { antrieb_stimmt, antrieb_text, antrieb_wahl, eintrag_art, type EinstellungenDaten, type Eintrag } from '#lib/einstellungen';
+	import { antrieb_stimmt, antrieb_text, antrieb_wahl, eintrag_art, tuer_wert, type EinstellungenDaten, type Eintrag } from '#lib/einstellungen';
 	import { reichweite_text, von_selbst, type Reichweite } from '#lib/ablauf_form';
 	import { aktion } from '#lib/aktion';
 	import { live_holen } from '#lib/live.svelte';
@@ -44,6 +46,7 @@
 	let sichtbar = $state(true);
 	let tuer = $state('');
 	let schalter = $state('');
+	let tage = $state<number>(NACH_TAGEN);
 	let innen = $state(false);
 	let nur_weg = $state(false);
 	let freigabe = $state(false);
@@ -91,8 +94,9 @@
 			name = geraet.name;
 			raum = geraet.raum ?? '';
 			sichtbar = geraet.sichtbar;
-			tuer = geraet.tuer ?? '';
+			tuer = tuer_wert(geraet);
 			schalter = geraet.schalter ?? '';
+			tage = geraet.meldetage ?? NACH_TAGEN;
 			innen = !!geraet.innen;
 			nur_weg = !!geraet.nur_weg;
 			freigabe = !!geraet.freigabe;
@@ -118,8 +122,9 @@
 			...(raum !== (g.raum ?? '') ? { raum } : {}),
 			...(sichtbar !== g.sichtbar ? { sichtbar: an(sichtbar) } : {}),
 			...(g.antrieb && ist !== g.antrieb.ist ? { ist } : {}),
-			...(g.tuer !== undefined && tuer !== (g.tuer ?? '') ? { tuer } : {}),
+			...(g.tuer !== undefined && tuer !== '?' && tuer !== tuer_wert(g) ? { tuer } : {}),
 			...(g.schalter !== undefined && schalter !== (g.schalter ?? '') ? { schalter } : {}),
+			...(g.meldetage !== undefined && tage !== g.meldetage ? { meldetage: String(tage) } : {}),
 			...(g.innen !== undefined && (innen !== g.innen || (nur_weg && !innen) !== g.nur_weg) ? { innen: an(innen), nur_weg: an(nur_weg && !innen) } : {}),
 			...(g.antrieb && ist === 'fenster' && nur_weg !== !!g.nur_weg ? { nur_weg: an(nur_weg) } : {}),
 			...(g.freigabe !== undefined && freigabe !== bisher(g) ? { freigabe: an(freigabe) } : {}),
@@ -199,12 +204,11 @@
 				<p class="blatt-fussnote">„{fest(g.darin.name)}“ gehört dazu und geht nur mit {passkey_wort}. Deshalb gilt das auch für {g.art === 'szene' ? 'diese Szene' : 'diesen Schalter'}.</p>
 			{:else if (g.tuer !== undefined && (!g.antrieb || ist === 'rollladen')) || g.schalter !== undefined || g.innen !== undefined || g.freigabe !== undefined}
 				<div class="blatt-karte">
-					{#if g.tuer !== undefined}
+					{#if g.tuer !== undefined && !g.nur_lamellen && (daten.tueren.length || g.tuer)}
 						<label class="blatt-zeile">
 							<span>{g.art === 'schloss' ? 'Tür dazu' : 'Tür davor'}</span>
 							<select bind:value={tuer}>
-								<option value="">keine</option>
-								{#each daten.tueren as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+								<Tuerwahl {g} tueren={daten.tueren} />
 							</select>
 						</label>
 					{/if}
@@ -221,10 +225,22 @@
 						<Schalter text="Innentür" bind:checked={innen} />
 						{#if !innen}<Schalter text="Nur melden, wenn alle weg sind" bind:checked={nur_weg} />{/if}
 					{/if}
+					{#if g.meldetage !== undefined}
+						<label class="blatt-zeile">
+							<span>Ohne Meldung warnen</span>
+							<select bind:value={tage}>
+								{#each MELDETAGE as n (n)}<option value={n}>{n === 0 ? 'nie' : n === 1 ? 'nach einem Tag' : `nach ${n} Tagen`}</option>{/each}
+							</select>
+						</label>
+					{/if}
 					{#if g.freigabe !== undefined}<Schalter text="Nur mit {passkey_wort}" bind:checked={freigabe} disabled={g.id.startsWith('script.') && !reichweite} />{/if}
 				</div>
 				<p class="blatt-fussnote">
-					{#if g.art === 'rollladen'}{g.nur_lamellen ? 'Lamellen drehen sich auch, wenn die Tür davor offen steht.' : 'Steht die Tür davor offen, fährt der Rollladen nicht herunter.'}
+					{#if g.art === 'rollladen'}
+						{#if g.nur_lamellen}Lamellen drehen sich auch, wenn die Tür davor offen steht.
+						{:else if !tuer || tuer === '?'}Ohne Türkontakt fährt der Rollladen auch bei offener Tür herunter.
+						{:else if !daten.tueren.some((t) => t.id === tuer)}Der Kontakt fehlt in Home Assistant. Prüfe die Zuordnung.
+						{:else}Steht die Tür davor offen, fährt der Rollladen nicht herunter.{/if}
 					{:else if g.art === 'schloss'}{tuer ? 'Abgeschlossen wird nur, wenn sie zu ist.' : 'Ohne sie weiß Hus nur, ob der Riegel draußen ist, und nicht, ob die Tür zu ist.'}
 					{:else if g.art === 'kamera'}Bilder sehen nur Erwachsene. Ist der Schalter aus, zeigt Hus keins.
 					{:else if g.ohne_klasse && !g.sichtbar}Home Assistant sagt nicht, was dieser Kontakt meldet. Zeigst du ihn, zählt er als {g.form === 'fenster' ? 'Fenster' : 'Tür'}.
@@ -236,6 +252,7 @@
 				</p>
 			{/if}
 
+			{#if g.meldetage !== undefined && tage}<p class="blatt-fussnote">Meldet der Kontakt nur beim Öffnen und Schließen, wähle „nie“.</p>{/if}
 			{#if g.id.startsWith('switch.') && g.art === 'schalter'}<p class="blatt-fussnote">Hängt daran eine Lampe, stell den Schalter in Home Assistant unter „Anzeigen als“ auf Licht. Dann ist sie auch hier eine{g.sichtbar ? ', und den Schalter kannst du ausblenden' : ''}.</p>{/if}
 
 			{#if g.pflege !== undefined}

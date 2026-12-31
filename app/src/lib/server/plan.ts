@@ -10,7 +10,7 @@ import { pegel } from '#lib/musik';
 import { taste_von } from '#lib/fernbedienung';
 import { riegel_bleibt } from '#lib/riegel';
 import { darf_oeffnen, darf_schalten, type Rolle } from '#lib/rollen';
-import { auszumachen, bleibt_oben, fuer_lampen, fuer_viele, im_bereich, kann_dorthin, kann_neigen, kann_ton, lampen_von, mitfahrende, neigende, rolllaeden, type Auftrag } from '#lib/vorab';
+import { auszumachen, bleibt_oben, fuer_lampen, fuer_viele, im_bereich, kann_dorthin, kann_neigen, kann_ton, lampen_von, mitfahrende, neigende, rolllaeden, zahl_der_tueren, type Auftrag } from '#lib/vorab';
 import type { ProtokollArt } from './ereignisse';
 import { EingabeFehler } from './fehler';
 import { neigen } from './ha/lamellen';
@@ -106,9 +106,9 @@ function oben_text(oben: Geraet[], p: number): string | undefined {
 	if (!oben.length) return undefined;
 	const [eins, unterwegs] = [oben.length === 1, oben.some((g) => g.faehrt === 'zu')];
 	const stumm = [...new Set(oben.filter((g) => bleibt_oben(g, p) === 'stumm').map((g) => g.kontakt!.name))];
-	const offen = oben.filter((g) => bleibt_oben(g, p) === 'offen').length;
+	const offen = zahl_der_tueren(oben.filter((g) => bleibt_oben(g, p) === 'offen'));
 	const wer = `${eins ? oben[0].name : `${oben.length} Rollläden`} ${unterwegs ? (eins ? 'fährt nicht mit' : 'fahren nicht mit') : eins ? 'bleibt oben' : 'bleiben oben'}`;
-	const auf = !offen ? '' : eins ? 'die Tür steht offen' : !stumm.length ? 'die Türen stehen offen' : offen === 1 ? 'eine Tür steht offen' : `${offen} Türen stehen offen`;
+	const auf = !offen ? '' : offen === 1 && !stumm.length ? 'die Tür steht offen' : !stumm.length ? 'die Türen stehen offen' : offen === 1 ? 'eine Tür steht offen' : `${offen} Türen stehen offen`;
 	return `${[wer, auf, stumm.length ? `${liste(stumm)} ${stumm.length === 1 ? 'meldet' : 'melden'} sich nicht` : ''].filter(Boolean).join(', ')}.`;
 }
 

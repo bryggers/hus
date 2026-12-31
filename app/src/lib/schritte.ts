@@ -14,7 +14,7 @@ export type Schritt =
 	| { art: 'raeume' }
 	| { art: 'ohne_raum'; zahlen: Partial<Record<Fehlende, number>> }
 	| { art: 'ohne_etage'; etage: string; raeume: string[] }
-	| { art: 'tueren'; /** Wobei Hus nicht sicher ist. */ namen: string[] }
+	| { art: 'tueren'; /** Wobei Hus nicht sicher ist. */ namen: string[]; rolllaeden?: number }
 	| { art: 'grundriss'; etage: string; name?: string }
 	| { art: 'face_id' }
 	| { art: 'https' }
@@ -41,6 +41,7 @@ export function in_worten(s: Schritt, passkey_wort: string): { titel: string; ne
 			return { titel: 'Räume ohne Etage', neben: rest.length ? `${a}, ${b} und ${rest.length === 1 ? rest[0] : `${rest.length}\u00a0weitere`}` : und([a, b].filter(Boolean)), href: `/einstellungen/grundriss?etage=${encodeURIComponent(s.etage)}`, symbol: 'raeume' };
 		}
 		case 'tueren': {
+			if (s.rolllaeden) return { titel: 'Türen durchgehen', neben: s.rolllaeden === 1 ? 'Hängt der Rollladen vor einer Tür?' : 'Welche Rollläden hängen vor einer Tür?', href: '/einstellungen/tueren', symbol: 'tuer-zu' };
 			const [a, b, ...rest] = s.namen;
 			return { titel: 'Türen durchgehen', neben: `Bei ${rest.length ? `${a}, ${b} und ${rest.length === 1 ? rest[0] : `${rest.length}\u00a0weiteren`}` : und([a, b].filter(Boolean))} ist Hus nicht sicher`, href: '/einstellungen/tueren', symbol: 'tuer-zu' };
 		}

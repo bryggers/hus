@@ -166,6 +166,7 @@ Schritten) stellt dafür alles zusammen, woran es hängt. Vorn steht, was Hus ni
 - **Fehlen in Hus:** Kontakte, die nach Tür oder Fenster klingen, denen in Home Assistant aber die Klasse fehlt. Auch „nicht zeigen“ ist dort eine Antwort, danach fragt niemand mehr.
 - **Wohl innen:** Türen, die ihrem Namen oder ihrem Raum nach nur in ein anderes Zimmer führen. Bis jemand antwortet, zählen sie mit.
 - **Antriebe:** was ein Tor, ein Fenster oder eine Markise ist, und woran Hus das sieht. Rollläden, die in Home Assistant so heißen, als Klasse oder mit Namen, stehen nur als Zahl darunter. Nennt sie nur ihr Relais so, stehen sie einzeln da.
+- **Rollläden** mit einer Auswahl pro Antrieb, auch wenn die Art schon feststeht. Kontakte aus demselben Raum stehen oben. Ein Griff mit zwei Meldungen steht nur einmal da. „Keine Tür“ zählt als Antwort. Wer nur Lamellen drehen kann, braucht keine Zuordnung.
 - **Schlösser:** welche Tür zu welchem gehört. Hängt im selben Raum wohl die richtige, steht sie in der Auswahl oben (`tuer_vorschlag` in `lib/server/nachfragen.ts`).
 - **An Geräten und Schränken:** Kühlschrank, Waschmaschine, Briefkasten. Sie zählen nicht, bis jemand es anders sagt.
 - **Nach draußen, Innen:** der Rest. Fenster sind nur eine Zahl, sie führen nie in ein anderes Zimmer.
@@ -174,10 +175,12 @@ Schritten) stellt dafür alles zusammen, woran es hängt. Vorn steht, was Hus ni
 
 Was in welchen Abschnitt gehört, steht in `lib/durchgehen.ts`. Der Stand jeder Tür springt mit, auch unter „Fehlen in Hus“. So findet man heraus, welche „Kontakt 3“ ist. Was weniger schützt als vorher, fragt „Bist du es?“, wie überall.
 
+Hat ein Kontakt die eingestellte Frist überschritten, steht auf „Jetzt“ und unter „Türen“, wann er sich zuletzt gemeldet hat. Ein altes „zu“ zählt als fehlende Meldung. „Ohne Meldung warnen“ steht am Kontakt im Raum unter „Bearbeiten“.
+
 ## Erste Schritte
 
 In einem neuen Haushalt steht auf „Jetzt“, was noch zu tun ist, höchstens drei Zeilen auf einmal (`components/ErsteSchritte.svelte`, `lib/server/schritte.ts`): verbinden,
-Geräte ohne Raum, Räume ohne Etage, Türen, bei denen Hus nicht sicher ist, der Grundriss, Face ID, jemanden einladen, eine Maschine eintragen. Jede Zeile ergibt sich aus dem Stand und
+Geräte ohne Raum, Räume ohne Etage, unklare Türen und Rollläden ohne Zuordnung, der Grundriss, Face ID, jemanden einladen, eine Maschine eintragen. Jede Zeile ergibt sich aus dem Stand und
 verschwindet von selbst. Schlägt ein [Melder](#melder) an, fehlt die Karte so lange. Gespeichert wird nur, was sich nicht ablesen lässt: dass stimmt, was Hus bei den Türen und im Plan geraten hat, und dass niemand mehr etwas davon sehen will. Das gilt
 dann für alle. Baut Hus das Haus um, weil sich in Home Assistant oder an einem anderen Gerät etwas getan hat, holt eine offene Seite die Schritte neu (`Haus.bau`).
 

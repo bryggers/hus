@@ -28,7 +28,7 @@
 	import { hinweis_zeigen } from '#lib/hinweis.svelte';
 	import { behang_wort, bewegt_sich, lamellen_wort, neigung_bei } from '#lib/lamellen';
 	import type { Live } from '#lib/live.svelte';
-	import { bleibt_oben } from '#lib/vorab';
+	import { bleibt_oben, tuer_stumm, zahl_der_tueren } from '#lib/vorab';
 
 	let { l, raum, live }: { l: Geraet[]; raum: string; live: Live } = $props();
 
@@ -54,7 +54,9 @@
 	const ungesagt = $derived(l.filter(ohne_stand));
 	const oben = $derived(l.filter((g) => g.kontakt?.stand === 'offen' && !g.nur_lamellen));
 	/** Von der Tür davor sagt niemand, ob sie zu ist. Bei „Zu“ für alle bleibt er oben, einzeln fährt er. */
-	const unklar = $derived(l.filter((g) => g.kontakt?.stand === null && !g.nur_lamellen));
+	const unklar = $derived(l.filter(tuer_stumm));
+	const offen = $derived(zahl_der_tueren(oben));
+	const stumm = $derived(zahl_der_tueren(unklar));
 
 	/** Hat hier einer Lamellen, die sich stellen lassen, ist dafür immer Platz, auch wenn gerade ein anderer ausgewählt ist. Gibt es nur sie und nur ganz auf und ganz zu, genügen die Knöpfe. */
 	const mit_lamellen = $derived(l.some((g) => g.neigbar === 'genau' || (g.neigbar && !g.nur_lamellen)));
@@ -213,13 +215,12 @@
 </div>
 <p class="fuss" aria-live="polite">
 	{#if ziel}
+		{#if unklar.includes(ziel)}Prüfe die Tür. Einzeln fährt der Rollladen auch ohne Meldung. {/if}
 		{mit_lamellen && ziel.neigbar ? 'Knöpfe und Lamellen' : 'Die Knöpfe'} gelten für {ziel.name}. Noch ein Tipp darauf, und sie gelten wieder für alle.
-	{:else if oben.length === 1}
-		{oben[0].kontakt!.name} steht offen, „Zu“ lässt den Rollladen davor aus.
-	{:else if oben.length}
-		{oben.length} Türen stehen offen, „Zu“ lässt die Rollläden davor aus.
-	{:else if unklar.length}
-		{unklar.length === 1 ? `${unklar[0].kontakt!.name} meldet` : `${unklar.length} Türen melden`} sich nicht, „Zu“ lässt {unklar.length === 1 ? 'den Rollladen' : 'die Rollläden'} davor aus.
+	{:else if offen}
+		{offen === 1 ? `${oben[0].kontakt!.name} steht` : `${offen} Türen stehen`} offen, „Zu“ lässt {oben.length === 1 ? 'den Rollladen' : 'die Rollläden'} davor aus.
+	{:else if stumm}
+		{stumm === 1 ? `${unklar[0].kontakt!.name} meldet` : `${stumm} Türen melden`} sich nicht, „Zu“ lässt {unklar.length === 1 ? 'den Rollladen' : 'die Rollläden'} davor aus.
 	{:else}
 		{#if ungesagt.length}
 			{l.length === 1 ? 'Er meldet' : ungesagt.length === l.length ? 'Sie melden' : ungesagt.length === 1 ? `${ungesagt[0].name} meldet` : `${ungesagt.length} melden`} nicht, wie weit {ungesagt.length === 1 ? 'er offen ist' : 'sie offen sind'}.

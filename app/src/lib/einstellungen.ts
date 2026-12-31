@@ -12,6 +12,12 @@ import type { Rolle } from './rollen';
 export type EinstellungenDaten = LayoutData;
 export type Eintrag = LayoutData['geraete'][number];
 
+/** „?“ ist noch offen, die leere Wahl heißt ausdrücklich „keine Tür“. */
+export const tuer_wert = (g: Eintrag) => (g.art === 'rollladen' && g.tuer === null ? '?' : g.tuer || '');
+
+export const als_tuer = (k: Pick<Eintrag, 'sichtbar' | 'verborgen' | 'abgelehnt' | 'ohne_klasse' | 'art'>) =>
+	k.art === 'oeffnung' && (k.sichtbar || (!k.verborgen && !k.abgelehnt && k.ohne_klasse !== true));
+
 /** Ein Gerät dieser Art, und die Überschrift über mehreren. */
 export const ARTEN: Record<Art, { eins: string; viele: string; symbol: string }> = {
 	rollladen: { eins: 'Rollladen', viele: 'Rollläden', symbol: 'rollladen-halb' },
@@ -139,7 +145,7 @@ const STELLEN: (Ziel & { worte: string })[] = [
 	{ text: 'Grundriss', wo: 'Zimmer verschieben, Größe, Fenster', href: '/einstellungen/grundriss', symbol: 'raeume', worte: 'plan wand wände zimmer raum räume tauschen maße meter breite tiefe etage aufteilung haus' },
 	{ text: 'Leuchten im Grundriss', wo: 'versetzen, Leuchtkraft, Reichweite', href: '/einstellungen/leuchten', symbol: 'licht', worte: 'lampe lampen licht platz helligkeit lumen schein plan verschieben' },
 	{ text: 'Regner im Grundriss', wo: 'setzen, Reichweite, Zone', href: '/einstellungen/regner', symbol: 'pumpe', worte: 'beregnung bewässerung rasensprenger sprinkler garten ventil radius plan verschieben' },
-	{ text: 'Türen durchgehen', wo: 'was innen ist, was ein Tor ist', href: '/einstellungen/tueren', symbol: 'tuer-zu', worte: 'tür innentür haustür fenster tor garage garagentor antrieb markise schloss kontakt alles zu offen zuordnen' },
+	{ text: 'Türen durchgehen', wo: 'Türen, Tore und Rollläden zuordnen', href: '/einstellungen/tueren', symbol: 'tuer-zu', worte: 'tür innentür haustür fenster tor garage garagentor antrieb markise schloss kontakt alles zu offen zuordnen aussperrschutz rollladen tür davor' },
 	{ text: 'Abläufe', wo: 'anlegen und ändern', href: '/einstellungen/ablaeufe', symbol: 'wiedergabe', worte: 'skript szene bett gute nacht nachsehen knopf' },
 	{ text: 'Person einladen', wo: 'Personen', href: '/einstellungen/personen#einladen', symbol: 'personen', worte: 'konto kind gast link zugang neu hinzufügen familie' },
 	{ text: 'Zu Hause nicht zeigen', wo: 'Personen', href: '/einstellungen/personen', symbol: 'personen', worte: 'wer ist da anwesend unterwegs jetzt ausblenden' },

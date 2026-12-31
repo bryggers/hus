@@ -9,6 +9,7 @@ import { in_watt } from '#lib/einheit';
 import { antrieb_klar } from '#lib/einstellungen';
 import { hoehe_von, OHNE_HOEHE, wohin } from '#lib/etagen';
 import type { Art, Etage, Geraet, Kontakt, Raum, Stellung } from '#lib/haus';
+import { NACH_TAGEN } from '#lib/kontakt';
 import { GRENZEN } from '#lib/leuchten';
 import { MELDER, melder_text } from '#lib/melder';
 import { art_nach_symbol, art_von, type Zimmerart } from '#lib/moebel';
@@ -21,11 +22,12 @@ import { fremdes_wort, lage } from '#lib/selbst';
 import type { GeraetAbweichung, GeraetAngaben, RaumAbweichung } from '../db/schema';
 import { kennt_tage } from '../wetterquelle';
 import { an_einem_geraet, antrieb_erkennen, fernseher_rang, ist_apple_tv, ist_fernseher, ist_lampengruppe, ist_sauger, klasse_sagt_etwas, klingt_nach_innentuer, klingt_nach_oeffner, kontakt_klingt, meint_den_raum, melderart, meldet_schaden, nicht_am_haus, nur_licht, sagt_nur_weiter, type Antriebsart, type Erkannt } from './erkennen';
+import { ueberfaellig, zuletzt_gesehen } from './meldepause';
 import { musik_lesen } from './musik';
 import { laut_hersteller } from './leuchtmittel';
 import { lamellen, lamellen_stopp, mit_enden, nur_lamellen } from './lamellen';
 
-export type HaZustand = { state: string; attributes: Record<string, unknown>; seit: number };
+export type HaZustand = { state: string; attributes: Record<string, unknown>; seit: number; /** last_reported und Zeitpunkt der Abfrage, beide in Sekunden. */ bericht?: { um: number; geprueft: number } };
 
 export type Register = {
 	/** In welcher Sprache Home Assistant läuft. So heißen dort meist auch die Geräte. */
@@ -62,9 +64,19 @@ export type Erkanntes = ReadonlyMap<string, string>;
 
 /** Was am selben Griff noch sagt, ob es zu ist: Mancher meldet sich doppelt, mit drei Stellungen und als Kontakt. */
 type Doppelt = (id: string) => readonly string[];
+type Kontakte = {
+	id: string;
+	name?: string;
+	innen?: true;
+	griff?: string;
+	doppelt: Doppelt;
+	/** Der Sensor für „zuletzt gesehen“ am jeweiligen Gerät, auch in einer Gruppe. */
+	gesehen?: ReadonlyMap<string, string>;
+	tage?: number;
+};
 
 /** Alles an einem Gerät, was sich nicht mit dem Zustand ändert. */
-export type Def = Pick<Geraet, 'id' | 'art' | 'name' | 'lang' | 'raum' | 'symbol' | 'rang' | 'form' | 'innen' | 'nur_weg' | 'tuer' | 'zweck' | 'leise' | 'freigabe' | 'schalter' | 'oben' | 'platz' | 'radius' | 'dosiert' | 'fahrenheit' | 'melder' | 'weitergesagt' | 'ohne_fernbedienung'> & { fern?: Fern; begleiter?: Begleiter; /** Woran Hus merkt, dass ein Thermostat heizt, wenn es selbst nichts sagt (`angaben.heizt`, `heizt_ab`). */ heizsensor?: { entity: string; ab?: number; ort?: string }; /** So viele Stunden ohne Pause sind zu lange (`angaben.dauerlauf`). */ dauerlauf?: number; /** Ist das aus, ruht es (`angaben.nur_wenn`). */ nur_wenn?: string; /** Wer sagt, ob es zu ist: an einer Öffnung sie selbst, an Schloss und Rollladen die Tür davor (`tuer`), wie die heißt und ob sie eine Innentür ist. */ kontakte?: { id: string; name?: string; innen?: true; doppelt: Doppelt }; /** Ein Schloss, für das in Home Assistant kein Standardcode steht. */ ohne_code?: true; /** Ein Mähroboter, dessen Integration auch seine Karte schickt (dreame.ts). */ dreame?: true; /** Welches Gerät in Pleje dasselbe ist, `false`: keins (pflege.ts). */ pflege?: number | false; /** Hier legen Boten Pakete ab, und was dabei aufgeht (lib/abwesend.ts). */ paket?: string; paket_tuer?: string; /** Woran Hus merkt, dass eine Kamera eine Person sieht, und wo das ist. */ person?: { entity: string; ort?: string } };
+export type Def = Pick<Geraet, 'id' | 'art' | 'name' | 'lang' | 'raum' | 'symbol' | 'rang' | 'form' | 'innen' | 'nur_weg' | 'tuer' | 'zweck' | 'leise' | 'freigabe' | 'schalter' | 'oben' | 'platz' | 'radius' | 'dosiert' | 'fahrenheit' | 'melder' | 'weitergesagt' | 'ohne_fernbedienung'> & { fern?: Fern; begleiter?: Begleiter; /** Woran Hus merkt, dass ein Thermostat heizt, wenn es selbst nichts sagt (`angaben.heizt`, `heizt_ab`). */ heizsensor?: { entity: string; ab?: number; ort?: string }; /** So viele Stunden ohne Pause sind zu lange (`angaben.dauerlauf`). */ dauerlauf?: number; /** Ist das aus, ruht es (`angaben.nur_wenn`). */ nur_wenn?: string; /** Wer sagt, ob es zu ist: an einer Öffnung sie selbst, an Schloss und Rollladen die Tür davor (`tuer`), wie die heißt und ob sie eine Innentür ist. */ kontakte?: Kontakte; /** Ein Schloss, für das in Home Assistant kein Standardcode steht. */ ohne_code?: true; /** Ein Mähroboter, dessen Integration auch seine Karte schickt (dreame.ts). */ dreame?: true; /** Welches Gerät in Pleje dasselbe ist, `false`: keins (pflege.ts). */ pflege?: number | false; /** Hier legen Boten Pakete ab, und was dabei aufgeht (lib/abwesend.ts). */ paket?: string; paket_tuer?: string; /** Woran Hus merkt, dass eine Kamera eine Person sieht, und wo das ist. */ person?: { entity: string; ort?: string } };
 
 /** Was zu einem Apple TV gehört: die Fernbedienung, ob ein Textfeld wartet, und der Eintrag, über den Text geht. */
 export type Fern = { remote: string; tastatur: string | null; eintrag: string | null };
@@ -102,6 +114,8 @@ export type Kandidat = {
 	darin?: { id: string; name: string; raum: string | null };
 	/** Ein Schloss oder Rollladen: die Tür dazu. `false`: Jemand will keine. */
 	tuer?: string | false;
+	/** Der sichtbare Griff, der denselben Kontakt schon anzeigt. */
+	griff?: string;
 	/** Eine Innentür, hat jemand gesagt. */
 	innen?: true;
 	/** Warum Hus es von selbst nicht zeigt. `dort`: Home Assistant blendet es aus oder führt es unter Diagnose. `ersetzt`: Dafür steht schon etwas anderes da, der Griff am selben Gerät oder eine Gruppe. `fremd`: Es gehört zu einem Auto, einem Kühlschrank oder etwas anderem, durch das niemand ins Haus kommt. */
@@ -813,9 +827,23 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 		const eigen = a.geraete.get(d.id)?.angaben?.lang;
 		return eigen ? tuername(eigen) : im_satz(tuername(d.name), raumname(d.raum), { ha_name: tuername(heisst(d.id)), bereich: bereich.get(d.raum ?? '')?.name ?? null, sprache: r.sprache });
 	};
+	const als_griff = new Map<string, string>();
+	for (const k of kandidaten) {
+		if (k.art !== 'oeffnung' || k.verborgen !== 'ersetzt' || domain(k.id) !== 'binary_sensor') continue;
+		const [griff, mehr] = doppelt(k.id);
+		if (griff && !mehr && geraete.has(griff) && doppelt(griff).length === 1) {
+			k.griff = griff;
+			als_griff.set(k.id, griff);
+		}
+	}
+	const meldezeiten = zuletzt_gesehen(r.entities);
+	const kontakte = (id: string): Kontakte => {
+		const tage = [id, ...doppelt(id)].map((x) => a.geraete.get(x)?.angaben?.meldetage).find((n) => n !== undefined);
+		return { id, doppelt, griff: als_griff.get(id), gesehen: meldezeiten, tage };
+	};
 	for (const d of geraete.values()) {
-		if (d.art === 'oeffnung') d.kontakte = { id: d.id, doppelt };
-		else if (d.tuer) d.kontakte = { id: d.tuer, doppelt, name: [d.tuer, ...doppelt(d.tuer)].map((id) => geraete.get(id)?.lang).find(Boolean) ?? (wie_das_schloss.has(d.tuer) ? tuer_im_satz(d) : undefined), ...(a.geraete.get(d.tuer)?.angaben?.innen ? { innen: true as const } : {}) };
+		if (d.art === 'oeffnung') d.kontakte = kontakte(d.id);
+		else if (d.tuer) d.kontakte = { ...kontakte(d.tuer), name: [d.tuer, ...doppelt(d.tuer)].map((id) => geraete.get(id)?.lang).find(Boolean) ?? (wie_das_schloss.has(d.tuer) ? tuer_im_satz(d) : undefined), ...(a.geraete.get(d.tuer)?.angaben?.innen ? { innen: true as const } : {}) };
 	}
 
 	/** Fernbedienung und Tastatur hängen am selben Gerät wie der `media_player`. */
@@ -1135,7 +1163,7 @@ function aus_antrieben({ vermutet: _, ...g }: Geraet, gehoert: Sicht, name: (id:
  * Ein Kontakt und eine Gruppe kennen nur „zu“ und „nicht zu“: Sagt der Griff daneben oder darin „gekippt“, meint ihr „an“ dasselbe. Steht der
  * Griff auf „zu“ und der Kontakt sagt „an“, ist die Tür offen und nur der Griff schon gedreht.
  */
-function kontakt_lesen({ id, name: tuer, doppelt }: NonNullable<Def['kontakte']>, gehoert: Sicht, name: (id: string) => string): { kontakt: Kontakt; stumm: string[] } {
+function kontakt_lesen({ id, name: tuer, doppelt, gesehen, tage = NACH_TAGEN }: Kontakte, gehoert: Sicht, name: (id: string) => string): { kontakt: Kontakt; stumm: string[] } {
 	const mit_doppelten = (l: string[]) => [...new Set(l.flatMap((x) => [x, ...doppelt(x)]))];
 	const baum = mit_allem(id, gehoert);
 	const alle = mit_doppelten(baum);
@@ -1144,15 +1172,37 @@ function kontakt_lesen({ id, name: tuer, doppelt }: NonNullable<Def['kontakte']>
 		const z = gehoert.get(x);
 		return z?.state === 'on' && nur_gekippt(x) ? { ...z, state: 'tilted' } : z;
 	});
-	const fehlt = alle.find((_, i) => !stellung(l[i]));
-	const stumm = baum.filter((x) => !mit_doppelten([x]).some((y) => stellung(gehoert.get(y))));
-	return { kontakt: { name: tuer ?? name(id), stand: null, seit: 0, ...weiteste(l), ...(fehlt ? { fehlt: name(fehlt) } : {}) }, stumm };
+	// Eine Gruppe meldet oft nur, wenn sich ihr Stand ändert. Entscheidend ist das letzte Lebenszeichen jedes einzelnen Griffs.
+	const jetzt = Math.floor(Date.now() / 1000);
+	let alt: { id: string; um: number } | undefined;
+	const stumm: string[] = [];
+	for (const x of baum) {
+		const da = mit_doppelten([x]).flatMap((y) => {
+			const z = gehoert.get(y);
+			return z && stellung(z) ? [z] : [];
+		});
+		if (!da.length) stumm.push(x);
+		else if (!mitglieder(gehoert.get(x)).length) {
+			const sensor = gesehen?.get(x);
+			const um = ueberfaellig(da, sensor ? gehoert.get(sensor)?.state : undefined, tage, jetzt);
+			if (um) {
+				stumm.push(x);
+				if (!alt || um < alt.um) alt = { id: x, um };
+			}
+		}
+	}
+	const fehlt = alt?.id ?? alle.find((_, i) => !stellung(l[i]));
+	const wie = weiteste(l);
+	// Ein altes „offen“ schützt weiter vor dem Aussperren. Ein altes „zu“ gibt weder Schloss noch Sammelfahrt frei.
+	const stand = alt && wie?.stand === 'zu' ? null : wie?.stand ?? null;
+	return { kontakt: { name: tuer ?? name(id), stand, seit: wie?.seit ?? 0, ...(fehlt ? { fehlt: name(fehlt) } : {}), ...(alt ? { ueberfaellig: alt.um } : {}) }, stumm };
 }
 /** Eine Tür oder ein Fenster, mit demselben Stand, den auch Schloss und Rollladen lesen. Widersprechen sich zwei, ist sie nicht zu. */
 function aus_kontakten(g: Geraet, k: NonNullable<Def['kontakte']>, gehoert: Sicht, name: (id: string) => string): Geraet {
-	const { kontakt: { stand, seit }, stumm } = kontakt_lesen(k, gehoert, name);
-	if (stand && (stand !== 'zu' || !stumm.length)) return { ...g, weg: false, stand, seit };
+	const { kontakt: { stand, seit, ueberfaellig }, stumm } = kontakt_lesen(k, gehoert, name);
 	const darin = stumm.filter((x) => x !== g.id);
+	if (ueberfaellig) g = { ...g, ueberfaellig, ...(darin.length ? { fehlt: darin.map(name) } : {}) };
+	if (stand && (stand !== 'zu' || !stumm.length)) return { ...g, weg: false, stand, seit };
 	return { ...g, weg: true, stand: null, ...(stand && darin.length ? { fehlt: darin.map(name) } : {}) };
 }
 
@@ -1177,7 +1227,7 @@ export function ablesen(d: Def, zustaende: Sicht, name: (id: string) => string =
 	// Eine Gruppe aus Schlössern behauptet immer, sie könne die Falle ziehen. Kann es eins darin nicht, lehnt Home Assistant den ganzen Auftrag ab.
 	if (g.falle && !einzelne(d.id, gehoert).every((x) => zieht_falle(gehoert.get(x)))) delete g.falle;
 	if (d.kontakte && d.art === 'oeffnung') return aus_kontakten(g, d.kontakte, gehoert, name);
-	if (d.kontakte) g.kontakt = { ...kontakt_lesen(d.kontakte, gehoert, name).kontakt, ...(d.kontakte.innen ? { innen: true as const } : {}) };
+	if (d.kontakte) g.kontakt = { ...kontakt_lesen(d.kontakte, gehoert, name).kontakt, ...(d.kontakte.griff ? { griff: d.kontakte.griff } : {}), ...(d.kontakte.innen ? { innen: true as const } : {}) };
 	if (d.schalter) {
 		// Weiß niemand, ob sie an sein soll, zeigt Hus lieber nichts.
 		const s = zustaende.get(d.schalter);

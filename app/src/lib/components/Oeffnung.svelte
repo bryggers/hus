@@ -11,7 +11,7 @@
 	import Zugang from './Zugang.svelte';
 	import { handgriffe } from '#lib/handgriffe';
 	import { darf_offen, oeffnung_symbol, type Geraet } from '#lib/haus';
-	import { seit_text, tor_tut, vermutet_text, weg_text } from '#lib/jetzt';
+	import { kontakt_hinweis, seit_text, tor_tut, vermutet_text, weg_text } from '#lib/jetzt';
 	import type { Live } from '#lib/live.svelte';
 	import { NIEMAND_MELDET, tuer_auf, tuer_unklar, tuer_von, tuername } from '#lib/riegel';
 	import { darf_oeffnen, darf_schalten, darf_was_war, type Rolle } from '#lib/rollen';
@@ -38,7 +38,10 @@
 		const wann = tuer_offen ? seit_text(tuer!, live.jetzt) : seit;
 		return (wann && ` ${wann}`) + (tuer_offen && g.zu ? ', der Riegel ist ausgefahren' : '');
 	});
+	const um = $derived(g.ueberfaellig ?? g.kontakt?.ueberfaellig);
+	const hinweis = $derived(um ? kontakt_hinweis(um, live.jetzt, g.fehlt ?? tuer?.fehlt) : '');
 	const text = $derived.by(() => {
+		if (g.ueberfaellig && g.weg) return '';
 		if (g.weg) return weg_text(g);
 		if (g.art === 'schloss') {
 			if (g.faehrt && g.vorab && g.vermutet) return g.faehrt === 'zu' ? 'soll abschließen …' : 'soll aufschließen …';
@@ -47,6 +50,7 @@
 			if (g.stoerung) return 'klemmt';
 			if (tuer_offen) return `${wer_offen}${tuer_offen}${seit_offen}`;
 			if (g.vermutet) return vermutet_text(g);
+			if (hinweis) return g.zu ? 'Riegel ausgefahren' : g.zu === false ? 'nicht abgeschlossen' : 'Stand unbekannt';
 			if (g.zu && tuer_unklar(g)) return `abgeschlossen, ${NIEMAND_MELDET}`;
 			return g.zu ? `abgeschlossen ${seit}` : g.zu === false ? 'nicht abgeschlossen' : 'unbekannt';
 		}
@@ -60,8 +64,14 @@
 	const knopf = $derived(knoepfe.length > 0);
 </script>
 
-{#snippet neben()}<Zugang>{#if ton === 'offen' && !g.faehrt && !(g.vermutet && !tuer_offen)}<span class="ist-offen">{wer_offen}{g.stand ?? tuer_offen}</span>{seit_offen}{:else}{text}{/if}</Zugang>{/snippet}
+{#snippet neben()}
+	<Zugang>
+		{#if hinweis && (auf || tuer_offen) && !(g.fehlt || tuer?.fehlt)}zuletzt {/if}
+		{#if ton === 'offen' && !g.faehrt && !(g.vermutet && !tuer_offen)}<span class="ist-offen">{wer_offen}{g.stand ?? tuer_offen}</span>{seit_offen}{:else}{text}{/if}
+		{#if hinweis}{text ? '. ' : ''}{hinweis}{/if}
+	</Zugang>
+{/snippet}
 
-<Zeile symbol={zeichen} ton={live.geprueft ? ton : 'ungewiss'} titel={name} neben={text ? neben : undefined} wert={!knopf && !auf && !g.weg && g.art !== 'schloss' && g.stand ? (live.geprueft ? g.stand : '…') : undefined} gesagt={knopf && !text && g.stand ? (live.geprueft ? g.stand : 'wird geprüft') : undefined} href={darf_was_war(rolle) ? geraet_pfad(g.id) : undefined} winkel={false} vorladen={false} {gleiten}>
+<Zeile symbol={zeichen} ton={live.geprueft ? ton : 'ungewiss'} titel={name} neben={text || hinweis ? neben : undefined} wert={!knopf && !auf && !g.weg && g.art !== 'schloss' && g.stand ? (live.geprueft ? g.stand : '…') : undefined} gesagt={knopf && !text && g.stand ? (live.geprueft ? g.stand : 'wird geprüft') : undefined} href={darf_was_war(rolle) ? geraet_pfad(g.id) : undefined} winkel={false} vorladen={false} {gleiten}>
 	{#snippet rechts()}<Handgriffe {g} l={knoepfe} {live} />{/snippet}
 </Zeile>

@@ -67,7 +67,7 @@ describe('Ein Antrieb', () => {
 describe('Ein Schalter', () => {
 	it.each([
 		...['Türöffner', 'Tueroeffner', 'switch.tueroeffner', 'Summer', 'Türsummer Haustür', 'E-Öffner', 'Klingel und Türöffner', 'Tür auf', 'Türe auf', 'Türe öffnen', 'Öffne Haustür', 'Haustüre öffnen', 'Wohnungstüre öffnen', 'Eingangstüre öffnen', 'Kellertür öffnen', 'Kellertür aufschließen', 'Garagentür öffnen', 'Gartentür öffnen', 'Nebentür öffnen', 'Hintertür auf', 'Terrassentür öffnen', 'Seitentür öffnen', 'Tür unten entriegeln', 'Garage öffnen', 'Einfahrt öffnen'],
-		...['Hoftor', 'Garagentor', 'Torrelais', 'Torimpuls', 'Tortaster', 'Torschalter', 'Garage Impuls', 'Schranke', 'Türschloss', 'Haustürschloss', 'Elektroschloss', 'Motorschloss', 'E-Schloss', 'Türverriegelung', 'Türriegel', 'Riegel Haustür', 'Haustür abschließen', 'Haupteingang Entsperren', 'Lichthof Türöffner', 'Sprechanlage Relais 2'],
+		...['Hoftor', 'Garagentor', 'Torrelais', 'Torimpuls', 'Tortaster', 'Torschalter', 'Garage Impuls', 'Schranke', 'Türschloss', 'Haustürschloss', 'Elektroschloss', 'Motorschloss', 'E-Schloss', 'Türverriegelung', 'Türriegel', 'Riegel Haustür', 'Haustür abschließen', 'Haupteingang Entsperren', 'Lichthof Türöffner', 'Türöffner Lys', 'Garage Gate Capteur', 'Sprechanlage Relais 2'],
 		...['Door Opener', 'Buzzer', 'Doorbuzzer', 'Gate', 'Garage Door', 'Unlock Front Door', 'Front Door Lock', 'Door lock', 'Lock front door', 'Open front door', 'Open the garage', 'Intercom Open door', 'DoorBird Relay 1', 'DoorBird D2101V Relay 1', 'Main Entrance Unlock', 'Nuki Unlatch', 'Nuki Aufschließen', 'Smart Lock Aufsperren']
 	])('„%s“ öffnet vermutlich eine Tür', (name) => {
 		expect(klingt_nach_oeffner([name])).toBe(true);
@@ -87,6 +87,47 @@ describe('Ein Schalter', () => {
 		for (const l of [['Garagentor Licht', 'garagentor_licht'], ['Schränke', 'schranke'], ['Treppenlicht', 'treppenlicht_2']]) expect(klingt_nach_oeffner(l), l.join()).toBe(false);
 	});
 	it('In einem englischen Haus ist „Summer“ die Jahreszeit', () => expect([klingt_nach_oeffner(['Summer Mode'], 'en'), klingt_nach_oeffner(['Summer'], 'en-GB'), klingt_nach_oeffner(['Summer'], 'de-CH')]).toEqual([false, false, true]));
+});
+
+describe('Tore und Öffner in weiteren Sprachen', () => {
+	it.each([
+		...['Portail', 'Portillon côté rue', 'Porte de garage', 'cover.porte_garage', 'cover.porte_du_garage_2'],
+		...['Garageport', 'Garageporten', 'Garasjeport', 'cover.garasje_port_1', 'Indkørselsport', 'Infartsgrind', 'Grind', 'Garageportöppnare', 'Garasjeportåpner'],
+		...['Garagepoort', 'Garagedeur', 'Toegangspoort', 'Schuifpoort', 'Tuinhek', 'Poort', 'Garagepoortopener'],
+		...['Cancello', 'Cancelletto', 'Portone', 'Apricancello', 'Porta del garage', 'Portón', 'Puerta de garaje', 'cover.puerta_garaje', 'cover.puerta_del_garaje'],
+		...['Portão', 'cover.portao_2', 'Porta da garagem', 'cover.porta_garagem', 'Brama garażowa', 'cover.brama_wjazdowa', 'Furtka']
+	])('„%s“ bezeichnet ein Tor, auch als Kennung und unabhängig von der Sprache des Hauses', (name) => {
+		expect(antrieb(name, { klasse: 'shutter' })).toBe('tor, name');
+		expect(klingt_nach_oeffner([name], 'en')).toBe(true);
+	});
+	it.each([
+		...['Ouvre-porte', 'Gâche électrique', 'button.ouvrir_la_porte', 'Ouverture porte', 'Døråbner', 'switch.dorabner', 'Døråpner', 'Åpne døren', 'Dörröppnare', 'Öppna dörren', 'switch.dorroppnare', 'button.abn_doren', 'button.apne_dor', 'Öppna dörr'],
+		...['Deuropener', 'Voordeur openen', 'Hekopener', 'Apriporta', 'Apri cancello', 'Apriportone', 'Abrepuertas', 'Abrir la puerta', 'Abre-portas', 'Abrir a porta'],
+		...['Elektrozaczep', 'Otwórz drzwi', 'button.otworz_furtke', 'Otwórz bramę']
+	])('„%s“ öffnet eine Tür oder ein Tor', (name) => expect(klingt_nach_oeffner([name])).toBe(true));
+	it.each([
+		...['Port', 'Port 2', 'Carport', 'Transport', 'Airport', 'Portal', 'PortailService', 'Rapport', 'Grinder', 'Supporto', 'Porta', 'Porte', 'Puerta', 'Portaombrelli', 'Poortverlichting', 'Garageportlys', 'Programowanie'],
+		...['Éclairage du portail', 'switch.lumiere_portail', 'Garageport lys', 'Belysning grind', 'Verlichting poort', 'Luce cancello', 'Luz del portón', 'Iluminação portão', 'Oświetlenie bramy', 'Caméra portail', 'Alarm garageport', 'Sonnette portail', 'Capteur portillon', 'switch.belysning_garageport', 'Rollladen Garageport']
+	])('„%s“ ist kein Öffner', (name) => expect(klingt_nach_oeffner([name])).toBe(false));
+	it.each(['Porte d’entrée', 'Hoveddør', 'Ytterdörr', 'Voordeur', 'Porta d’ingresso', 'Puerta de entrada', 'Porta de entrada', 'Drzwi wejściowe'])('„%s“ allein klingt nach einem Eingang, mit „Rollladen“ davor nicht', (name) => {
+		expect(klingt_nach_oeffner([name])).toBe(true);
+		expect(klingt_nach_oeffner([`Stern ${name}`])).toBe(false);
+		expect(antrieb(name)).toBe('tor, name');
+		expect(antrieb(`Rollladen ${name}`)).toBe('rollladen, name');
+		expect(antrieb(name, { klasse: 'shutter' })).toBe('rollladen');
+	});
+	it('erkennt den Namen eines Tors auch am Kontakt, die Beleuchtung daneben nicht', () => {
+		expect(['Portail', 'Garageport', 'Éclairage portail'].map(kontakt_klingt)).toEqual(['tuer', 'tuer', null]);
+	});
+	it('wertet die Namen einzeln aus, bei einer gemischten Gruppe zählt auch der Rollladen', () => {
+		const namen = ['Volets', 'cover.portail'];
+		expect(antrieb('', { namen })).toBe('tor, name');
+		expect(antrieb('', { namen, gruppe: true })).toBe('rollladen, name');
+		expect(klingt_nach_oeffner(['Luce cancello', 'switch.apriporta'])).toBe(true);
+	});
+	it.each(['Volet roulant garage', 'Rolluik garage', 'Rullgardin garage', 'Tapparella garage', 'Persiana garaje', 'Roleta garażowa', 'Rollladen am Portail', 'Garageport Beleuchtung', 'PortailService', 'Garageportlys', 'Transport', 'Grinder'])('„%s“ ist kein Tor', (name) => {
+		expect(antrieb_erkennen({ klasse: null, namen: [name] }).ist).toBe('rollladen');
+	});
 });
 
 describe('Ein Kontakt ohne Klasse', () => {

@@ -23,7 +23,7 @@ import { RASMUS, spielmaeher, type Lage, type Spielmaeher } from './spielmaeher.
 import { spielpleje, type Spielpleje } from './spielpleje.ts';
 
 export const TOKEN = 'spielhaus';
-type Zustand = { state: string; attributes: Record<string, unknown>; seit: number };
+type Zustand = { last_reported?: string; state: string; attributes: Record<string, unknown>; seit: number };
 type Eintrag = { entity_id: string; area_id: string | null; device_id: string | null; platform: string; config_entry_id: string | null; entity_category: string | null; hidden_by: 'user' | 'integration' | null; disabled_by: null; options?: Record<string, unknown>; labels?: string[] };
 type Tageszeit = 'tag' | 'abend' | 'weg';
 /** Seit wann Home Assistant das kann, aus seinem Quelltext. Mit einer älteren `version` kennt das Spielhaus es auch nicht. */
@@ -624,7 +624,7 @@ export function spielhaus(o: { port?: number; zeit?: Tageszeit; tempo?: number; 
 				return { id: nummer_von(e), ...e };
 			}
 			case 'get_states':
-				return [...zustaende].map(([entity_id, z]) => ({ entity_id, state: z.state, attributes: z.attributes, last_changed: new Date(z.seit * 1000).toISOString() }));
+				return [...zustaende].map(([entity_id, z]) => ({ entity_id, state: z.state, attributes: z.attributes, last_changed: new Date(z.seit * 1000).toISOString(), last_reported: z.last_reported }));
 			case 'subscribe_entities': {
 				const ids = new Set(m.entity_ids as string[]);
 				// Eine unmögliche Kennung, und Home Assistant lehnt das Ganze ab.

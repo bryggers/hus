@@ -197,9 +197,15 @@ describe('Rollläden für den ganzen Raum', () => {
 		const v = planen(laeden, 'kind', { id: 'raum:x', was: 'stopp' }, { ohne: (id) => id === 'cover.r3' });
 		expect([v.rufe.length, v.hinweis]).toEqual([2, 'Rollladen 3 fährt weiter, dafür gilt etwas Neueres.']);
 	});
+	it('lässt beide Rollläden an derselben Tür aus und zählt die Tür nur einmal', () => {
+		const beide = [1, 2].map((n) => g(`cover.r${n}`, 'rollladen', { raum: 'x', pos: 100, tuer: 'binary_sensor.t', kontakt: { name: 'Terrassentür', stand: 'offen', seit: 0 } }));
+		const plan = planen(h(beide, [r('x')]), 'alles', { id: 'raum:x', was: 'pos', wert: 0 });
+		expect(plan.ausgelassen).toHaveLength(2);
+		expect(plan.hinweis).toBe('2 Rollläden bleiben oben, die Tür steht offen.');
+	});
 	it('sagt, warum beim „Alle zu“ einer oben bleibt, und verspricht nicht, dass einer steht, der noch von vorhin fährt', () => {
 		const zu = (...tueren: ([Stellung | null, boolean?] | undefined)[]) => {
-			const l = tueren.map((t, i) => g(`cover.r${i + 1}`, 'rollladen', { raum: 'x', pos: 100, name: `Rollladen ${i + 1}`, faehrt: t?.[1] ? 'zu' : null, ...(t ? { tuer: 'b', kontakt: { name: `Tür ${i + 1}`, stand: t[0], seit: 0 } } : {}) }));
+			const l = tueren.map((t, i) => g(`cover.r${i + 1}`, 'rollladen', { raum: 'x', pos: 100, name: `Rollladen ${i + 1}`, faehrt: t?.[1] ? 'zu' : null, ...(t ? { tuer: `b${i}`, kontakt: { name: `Tür ${i + 1}`, stand: t[0], seit: 0 } } : {}) }));
 			return planen(h(l, [r('x')]), 'alles', { id: 'raum:x', was: 'pos', wert: 0 }).hinweis;
 		};
 		expect([zu(undefined, ['zu']), zu(['offen']), zu(['offen', true]), zu([null]), zu(['offen'], ['offen']), zu(['offen'], [null]), zu([null], [null])]).toEqual([

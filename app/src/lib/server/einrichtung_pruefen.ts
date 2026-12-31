@@ -9,6 +9,7 @@
 import type { Pruefung } from '#lib/ablauf';
 import { appwahl_lesbar } from '#lib/apps';
 import type { Oben } from '#lib/haus';
+import { meldetage } from '#lib/kontakt';
 import { ist_platz, ist_radius } from '#lib/musik';
 import { regner_liste_fehler } from '#lib/regner';
 import { GRENZEN } from '#lib/leuchten';
@@ -97,7 +98,7 @@ function oben(w: unknown, wo: string): Oben | undefined {
 export const ARTEN = ['licht', 'rollladen', 'markise', 'tor', 'schloss', 'oeffnung', 'klima', 'schalter', 'szene', 'person', 'maschine', 'kalender', 'tv', 'homepod', 'kamera'] as const;
 export const RAUM = { sichtbar: ja_nein, name: text(60), etage: text(80), rang: ganz(-1000, 1000), gross: ja_nein, temperatur: muster(ENTITY), feuchte: muster(ENTITY) };
 const HOMEPOD = { radius: (w: unknown) => ist_radius(w) ? w : undefined, platz: (w: unknown) => ist_platz(w) ? w : undefined, musik_assistant: (w: unknown) => typeof w === 'string' && w.startsWith('media_player.') && ENTITY.test(w) ? w : undefined };
-export const ANGABEN = { ...HOMEPOD, heizt: muster(ENTITY), heizt_ab: ganz(1, 10_000), zuletzt: muster(ENTITY), liter: muster(ENTITY), lang: text(80), tuer: (w: unknown) => (w === false ? (false as const) : muster(ENTITY)(w)), form: eins_von('fenster', 'terrasse', 'tuer'), innen: ja_nein, nur_weg: ja_nein, paket: text(40), paket_tuer: text(40), person: muster(/^(binary_sensor|input_boolean)\.[a-z0-9_]+$/), ort: text(40), zweck: eins_von('kameras', 'gaeste', 'abwesend'), leise: ja_nein, freigabe: ja_nein, schalter: muster(ENTITY), laeuft: muster(ENTITY), leistung: muster(ENTITY), stoerung: muster(ENTITY), dauerlauf: ganz(1, 48), programm: muster(ENTITY), fertig_um: muster(ENTITY), wartet: muster(ENTITY), nur_wenn: muster(ENTITY), ladung: muster(ENTITY), rest: muster(ENTITY), aus_um: muster(ENTITY), lumen: ganz(...GRENZEN.lumen), oben, pflege: (w: unknown) => (w === false ? false : ganz(1, 2_147_483_647)(w)) };
+export const ANGABEN = { ...HOMEPOD, heizt: muster(ENTITY), heizt_ab: ganz(1, 10_000), zuletzt: muster(ENTITY), liter: muster(ENTITY), lang: text(80), meldetage, tuer: (w: unknown) => (w === false ? (false as const) : muster(ENTITY)(w)), form: eins_von('fenster', 'terrasse', 'tuer'), innen: ja_nein, nur_weg: ja_nein, paket: text(40), paket_tuer: text(40), person: muster(/^(binary_sensor|input_boolean)\.[a-z0-9_]+$/), ort: text(40), zweck: eins_von('kameras', 'gaeste', 'abwesend'), leise: ja_nein, freigabe: ja_nein, schalter: muster(ENTITY), laeuft: muster(ENTITY), leistung: muster(ENTITY), stoerung: muster(ENTITY), dauerlauf: ganz(1, 48), programm: muster(ENTITY), fertig_um: muster(ENTITY), wartet: muster(ENTITY), nur_wenn: muster(ENTITY), ladung: muster(ENTITY), rest: muster(ENTITY), aus_um: muster(ENTITY), lumen: ganz(...GRENZEN.lumen), oben, pflege: (w: unknown) => (w === false ? false : ganz(1, 2_147_483_647)(w)) };
 /** Was eine Maschine hinter einem Schalter beschreibt. Eine Tür verschwände damit aus „Alles zu“. */
 const NUR_SCHALTER = ['laeuft', 'leistung', 'stoerung', 'dauerlauf', 'programm', 'fertig_um', 'wartet', 'nur_wenn'] as const;
 /** Davon auch bei Spülmaschine, Waschmaschine und Trockner. */
@@ -166,9 +167,10 @@ function unpassend(id: string, { art, angaben: a = {} }: Geraetefelder): { feld:
 	const nur_an = art ? NUR_AN[art] : undefined;
 	if (nur_an && !nur_an[1].test(id)) return falsch('art', `: „art“ ${art} geht nur, wo es auch in Home Assistant ${nur_an[0]} ist.${art === 'licht' ? ' Hängt eine Lampe an einem Schalter, stell ihn dort unter „Anzeigen als“ auf Licht.' : ''}`);
 	if (art === 'markise' && !antrieb) return falsch('art', ' kann keine Markise sein, nur ein Antrieb.');
-	if (art === 'markise' && a.tuer) return falsch('tuer', ': „tuer“ gibt es bei einer Markise nicht. Sie fährt auch bei offener Tür ein.');
+	if (art === 'markise' && a.tuer != null) return falsch('tuer', ': „tuer“ gibt es bei einer Markise nicht. Sie fährt auch bei offener Tür ein.');
 	if (art === 'kamera' && !id.startsWith('camera.')) return falsch('art', ' ist keine Kamera. „art“ passt hier nicht.');
-	if (a.tuer === false && !id.startsWith('lock.')) return falsch('tuer', ': „tuer“ false gibt es nur bei Schlössern. Sonst einfach weglassen.');
+	if (a.meldetage != null && (!/^(binary_sensor|sensor|group)\./.test(id) || (art && art !== 'oeffnung'))) return falsch('meldetage', ': „meldetage“ gibt es nur bei Tür- und Fensterkontakten.');
+	if (a.tuer === false && !id.startsWith('lock.') && !(antrieb && (!art || art === 'rollladen'))) return falsch('tuer', ': „tuer“ false gibt es nur bei Schlössern und Rollläden.');
 	if (a.freigabe && !kann_freigabe(id, art)) return falsch('freigabe', ': „freigabe“ gibt es nur bei Schaltern, Skripten und Szenen. Schlösser und Tore gehen ohnehin nur mit Passkey auf.');
 	const nur_kamera = (['schalter', 'person', 'ort'] as const).find((k) => a[k] && !(k === 'ort' && id.startsWith('climate.')));
 	if (nur_kamera && !id.startsWith('camera.')) return falsch(nur_kamera, ` ist keine Kamera. „${nur_kamera}“ passt hier nicht.`);

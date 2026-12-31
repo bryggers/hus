@@ -12,7 +12,7 @@ import { alle_programme_trennen } from '#lib/server/ereignisse';
 import { ausgesperrt } from '#lib/server/gaeste';
 import { abwesend_nachholen } from '#lib/server/abwesend';
 import { anfrage_ablehnen, antwort_fuer_ingress, direkte_origin_lesen, ha_benutzer_lesen, ha_benutzer_zulassen, herkunft_pruefen, ingress_konfig, ingress_pfad_pruefen, ist_vertraute_ip, peer_ip_lesen, pfad_mit_basis, seite_im_browser } from '#lib/server/ingress';
-import { apps_pruefen, haus_beenden, himmel_sehen, kalender_holen, kalender_nachsehen, maeher_pruefen, maschinen_pruefen, verbinden, vorhersage_holen, wetter_holen } from '#lib/server/haus';
+import { apps_pruefen, haus_beenden, himmel_sehen, kalender_holen, kalender_nachsehen, kontakte_pruefen, maeher_pruefen, maschinen_pruefen, verbinden, vorhersage_holen, wetter_holen } from '#lib/server/haus';
 import { alle_stroeme_schliessen } from '#lib/server/live';
 import { alte_momente_weg } from '#lib/server/momente';
 import { fuers_log, grund } from '#lib/server/log';
@@ -66,6 +66,7 @@ export const init: ServerInit = async () => {
 	regelmaessig('Maschinen', maschinen_pruefen, MINUTE, MINUTE / 2);
 	regelmaessig('Mitteilungen nachholen', abwesend_nachholen, MINUTE, MINUTE);
 	regelmaessig('Alte Kamerabilder vergessen', async () => alte_momente_weg(), MINUTE, MINUTE);
+	regelmaessig('Tür- und Fensterkontakte', kontakte_pruefen, 60 * MINUTE, 30 * MINUTE);
 	regelmaessig('Mähroboter', async () => maeher_pruefen(), 5 * MINUTE, 5 * MINUTE);
 	regelmaessig('Apps auf dem Apple TV', apps_pruefen, 60 * MINUTE, 60 * MINUTE);
 	regelmaessig('Protokoll aufräumen', protokoll_aufraeumen, 24 * 60 * MINUTE);

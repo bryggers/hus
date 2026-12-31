@@ -101,3 +101,31 @@ it('sagt auch der Name nichts, steht nur da, wie viele es sind', async () => {
 	s.entfernen('binary_sensor.knx_1_1_7');
 	await neu_einlesen();
 });
+
+it('fragt auch bei sicheren Rollläden nach der Tür, aber nicht bei reinen Lamellen oder ausgeblendeten Antrieben', async () => {
+	await einstellen('geraet', { id: 'cover.rollladen_1', sichtbar: 'aus' });
+	await einstellen('geraet', { id: 'cover.rollladen_2', tuer: 'sensor.terrassentuer_2' });
+	await einstellen('geraet', { id: 'cover.rollladen_3', tuer: '' });
+	const { rolllaeden } = await stand();
+	expect(rolllaeden.filter((g) => g.raum === 'wohnzimmer').map((g) => [g.id, g.tuer])).toEqual([
+		['cover.rollladen_2', 'sensor.terrassentuer_2'], ['cover.rollladen_3', false], ['cover.rollladen_4', null]
+	]);
+	expect(rolllaeden.every((g) => !g.nur_lamellen && g.art === 'rollladen')).toBe(true);
+});
+
+it('bietet denselben Griff einmal an, auch wenn am Rollladen schon sein zweiter Kontakt eingetragen ist', async () => {
+	const id = 'cover.rollladen_2';
+	const kurz = 'binary_sensor.terrassentuer_2';
+	await einstellen('geraet', { id, tuer: kurz });
+	const { tueren, geraete } = await auswahl(false);
+	const wahl = tueren.filter((t) => t.id.endsWith('.terrassentuer_2'));
+	expect(wahl).toHaveLength(1);
+	expect(wahl[0].id).toBe(geraete.find((g) => g.id === id)?.tuer);
+	expect(haus().geraete[id].tuer).toBe(kurz);
+});
+
+it('lässt einen Rollladen nicht an ein Licht oder einen verschwundenen Kontakt hängen', async () => {
+	for (const tuer of ['light.sofa', 'binary_sensor.weg']) {
+		expect((await einstellen('geraet', { id: 'cover.rollladen_2', tuer })).status).toBe(400);
+	}
+});

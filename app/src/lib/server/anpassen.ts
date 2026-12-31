@@ -5,7 +5,6 @@
  */
 import { eq } from 'drizzle-orm';
 import { von_selbst as fragt_von_selbst } from '#lib/ablauf_form';
-import type { Art } from '#lib/haus';
 import { liegt_am_skript } from './ablaufschutz';
 import { db } from './db';
 import { geraet, raum, type GeraetAbweichung, type GeraetAngaben, type RaumAbweichung } from './db/schema';
@@ -17,6 +16,7 @@ import { ENTITY } from './ha/modell';
 import { alle_ablaeufe, alle_bereiche, apps_aufloesen, apps_neu_lesen, dreht_nur, geraete_ohne_art, gibt_integration, haus, kandidaten, lampen_zum_setzen, leuchten_neu_bauen, messstellen, neu_bauen, probeplan, regner_neu_lesen, reichweite, wetter_holen, wetter_zur_wahl } from './haus';
 import { leuchte_fehler } from './leuchten';
 import { appwahl_lesbar, gleich, zum_aendern, type Appwahl } from '#lib/apps';
+import { meldetage, NACH_TAGEN } from '#lib/kontakt';
 import { kann_pflege } from '#lib/pflege';
 import { geaendert, HOECHSTENS, mit_neuem as mit_regner_neu, regner_fehler, type RegnerNeu } from '#lib/regner';
 import { alle_teile, mit_neuem, OHNE_ALLES, type LeuchteEigen, type LeuchteNeu } from '#lib/leuchten';
@@ -71,13 +71,14 @@ async function wirkung_bestaetigen(aenderung: { geraet?: GeraetAbweichung; raum?
 	if (bewacht(vorher).some((id) => !wache.has(id)) || verschlossen(vorher).some((id) => !zu.has(id)) || blind_schaltbar(nachher).some((id) => !blind.has(id))) await bestaetigen();
 }
 
-type GeraetAenderung = { /** Ein Antrieb: was er ist. */ ist?: Antriebsart; platz?: unknown; radius?: unknown; sichtbar?: boolean; name?: string | null; raum?: string | null; tuer?: string | null; innen?: boolean; nur_weg?: boolean; freigabe?: boolean; schalter?: string | null; pflege?: number | false | null };
+type GeraetAenderung = { /** Ein Antrieb: was er ist. */ ist?: Antriebsart; platz?: unknown; radius?: unknown; sichtbar?: boolean; name?: string | null; raum?: string | null; tuer?: string | null; meldetage?: number; innen?: boolean; nur_weg?: boolean; freigabe?: boolean; schalter?: string | null; pflege?: number | false | null };
 export const geraet_anpassen = (id: string, w: GeraetAenderung, bestaetigen: () => Promise<void>) => nacheinander(() => geraet_aendern(id, w, bestaetigen));
 const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promise<void>) => neu_bauen(async () => {
 	const k = kandidaten().find((x) => x.id === id);
 	if (!k) throw new EingabeFehler('Dieses Gerät gibt es in Home Assistant nicht mehr.', 404);
 	if (w.raum && !alle_bereiche().some((b) => b.id === w.raum)) throw new EingabeFehler('Diesen Bereich gibt es in Home Assistant nicht mehr.', 404);
-	if (w.tuer && !ENTITY.test(w.tuer)) throw new EingabeFehler('Diese Tür gibt es in Home Assistant nicht mehr.', 404);
+	if (w.tuer !== undefined && k.art !== 'rollladen' && k.art !== 'schloss') throw new EingabeFehler('Nur ein Rollladen oder ein Schloss bekommt eine Tür.');
+	if (w.tuer && (!ENTITY.test(w.tuer) || !kandidaten().some((x) => x.id === w.tuer && x.art === 'oeffnung'))) throw new EingabeFehler('Diese Tür gibt es in Home Assistant nicht mehr.', 404);
 	if (w.schalter && !(k.art === 'kamera' && kandidaten().some((x) => x.id === w.schalter && x.art === 'schalter'))) throw new EingabeFehler('Diesen Schalter gibt es in Home Assistant nicht mehr.', 404);
 	if ((w.pflege ?? null) !== null && !kann_pflege(k.art)) throw new EingabeFehler('Für diese Art Gerät zeigt Hus keine Pflege.');
 	const [alt] = await db.select().from(geraet).where(eq(geraet.id, id));
@@ -106,12 +107,8 @@ const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promi
 			angaben.platz = w.platz;
 		}
 	}
-	if (w.tuer !== undefined) {
-		if (w.tuer) angaben.tuer = w.tuer;
-		// Sonst nähme Hus wieder den Kontakt am selben Gerät.
-		else if (k.art === 'schloss') angaben.tuer = false;
-		else delete angaben.tuer;
-	}
+	// „Keine Tür“ ist eine Antwort. Am Schloss gilt dann auch der Kontakt am selben Gerät nicht.
+	if (w.tuer !== undefined) angaben.tuer = w.tuer || false;
 	/**
 	 * Sagt Home Assistant selbst dasselbe, steht davon nichts in der Datenbank. Sah es nur Hus am Namen, schon. Einen Rollladen merkt es sich nur
 	 * gegen das, was es sieht: Heißt er morgen „Garagentor“, soll das noch etwas gelten.
@@ -127,6 +124,11 @@ const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promi
 	if (w.schalter !== undefined) {
 		if (w.schalter) angaben.schalter = w.schalter;
 		else delete angaben.schalter;
+	}
+	if (w.meldetage !== undefined) {
+		if (k.art !== 'oeffnung' || meldetage(w.meldetage) === undefined) throw new EingabeFehler('Wähle für den Kontakt, nach wie vielen Tagen Hus warnen soll.');
+		if (w.meldetage === NACH_TAGEN) delete angaben.meldetage;
+		else angaben.meldetage = w.meldetage;
 	}
 	if (w.innen !== undefined) {
 		if (w.innen) angaben.innen = true;
@@ -155,7 +157,11 @@ const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promi
 		art: !w.ist ? (alt?.art ?? (k.ohne_klasse && w.sichtbar ? 'oeffnung' : null)) : von_selbst ? null : w.ist === 'fenster' ? 'tor' : w.ist,
 		angaben: Object.keys(angaben).length ? angaben : null
 	};
-	if (r && w.freigabe === false && wohl) await bestaetigen();
+	// Auch das Entfernen oder Tauschen der Tür und eine längere Frist können Abschließen oder Herunterfahren wieder erlauben.
+	const bisher = alt?.angaben?.meldetage ?? NACH_TAGEN;
+	const spaeter = w.meldetage !== undefined && bisher > 0 && (w.meldetage === 0 || w.meldetage > bisher);
+	const andere_tuer = k.tuer && ((w.tuer !== undefined && w.tuer !== k.tuer) || (w.ist && w.ist !== 'rollladen'));
+	if (andere_tuer || spaeter || (r && w.freigabe === false && wohl)) await bestaetigen();
 	else await wirkung_bestaetigen({ geraet: { ...(alt ?? { symbol: null, rang: null }), id, ...werte } }, bestaetigen);
 	await db.insert(geraet).values({ id, ...werte }).onConflictDoUpdate({ target: geraet.id, set: werte });
 });
@@ -317,10 +323,18 @@ export async function auswahl(mit_pflege: boolean) {
 	const eigene = new Map(g.map((x) => [x.id, x]));
 	const raeume = new Map(r.map((x) => [x.id, x]));
 	const l = kandidaten();
-	const braucht_tuer: Art[] = ['rollladen', 'schloss'];
-	const an_etwas = new Set(l.flatMap((k) => k.tuer || []));
+	// Auch bei alten Zuordnungen nur eine Wahl je Griff. Die gespeicherte Kennung bleibt beim Bearbeiten anderer Felder erhalten.
+	const griffe = new Map(l.flatMap((k) => k.griff ? [[k.id, k.griff] as const] : []));
+	const tuer = (k: (typeof l)[number]) => k.tuer ? griffe.get(k.tuer) ?? k.tuer : k.tuer;
+	const an_etwas = new Set(l.flatMap((k) => tuer(k) || []));
 	// Von den Kontakten ohne Klasse nur, was nach Tür oder Fenster klingt, zu sehen oder schon eingetragen ist: Mancher Haushalt hat davon Hunderte.
-	const tueren = l.filter((k) => k.art === 'oeffnung' && (k.ohne_klasse !== true || k.sichtbar || an_etwas.has(k.id))).map((k) => ({ id: k.id, name: k.ha_name }));
+	const kontakte = l.filter((k) => k.art === 'oeffnung' && !k.griff && (an_etwas.has(k.id) || k.sichtbar || (k.ohne_klasse !== true && k.verborgen !== 'fremd')));
+	const gleich = Map.groupBy(kontakte, (k) => k.ha_name);
+	const hier = Map.groupBy(kontakte, (k) => `${k.raum}:${k.name}`);
+	const tueren = kontakte.map((k) => {
+		const name = gleich.get(k.ha_name)!.length > 1 ? `${k.ha_name} (${k.id})` : k.ha_name;
+		return { id: k.id, name, kurz: hier.get(`${k.raum}:${k.name}`)!.length > 1 ? name : k.name, raum: k.raum };
+	});
 	// Hunderte Schalter zur Auswahl halfen niemandem: die, die Hus zeigt, und der, der schon eingetragen ist.
 	const gewaehlt = new Set(g.flatMap((x) => x.angaben?.schalter ?? []));
 	const mit_pleje = mit_pflege && gibt_integration('pleje');
@@ -333,9 +347,10 @@ export async function auswahl(mit_pflege: boolean) {
 		bereiche: alle_bereiche().map((b) => ({ ...b, ausgeblendet: raeume.get(b.id)?.sichtbar === false, gross: raeume.get(b.id)?.gross ?? false })),
 		geraete: l.map((k) => ({
 			...k,
-			tuer: braucht_tuer.includes(k.art) ? k.tuer || null : undefined,
+			tuer: k.art === 'rollladen' ? tuer(k) ?? null : k.art === 'schloss' ? tuer(k) || null : undefined,
 			...(k.art === 'rollladen' && dreht_nur(k.id) ? { nur_lamellen: true as const } : {}),
 			schalter: k.art === 'kamera' ? (eigene.get(k.id)?.angaben?.schalter ?? null) : undefined,
+			...(k.art === 'oeffnung' ? { meldetage: eigene.get(k.id)?.angaben?.meldetage ?? NACH_TAGEN } : {}),
 			innen: k.art === 'oeffnung' ? !!eigene.get(k.id)?.angaben?.innen : undefined,
 			nur_weg: k.art === 'oeffnung' || k.art === 'person' || k.antrieb ? !!eigene.get(k.id)?.angaben?.nur_weg : undefined,
 			freigabe: k.art === 'schalter' || k.art === 'szene' ? !!k.freigabe : undefined,

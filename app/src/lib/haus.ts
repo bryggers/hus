@@ -28,7 +28,7 @@ export type Stellung = 'zu' | 'gekippt' | 'offen';
  * Was alle Kontakte einer Tür zusammen sagen. Einer genügt für „offen“, und meldet sich einer nicht, steht sein Name in
  * `fehlt`: Dann weiß niemand, ob sie ganz zu ist. `stand`: `null`, wenn sich gar keiner meldet.
  */
-export type Kontakt = { name: string; stand: Stellung | null; seit: number; fehlt?: string; /** Eine Innentür. */ innen?: true };
+export type Kontakt = { /** Wenn der Kontakt zusätzlich als Griff zu sehen ist. */ griff?: string; ueberfaellig?: number; name: string; stand: Stellung | null; seit: number; fehlt?: string; /** Eine Innentür. */ innen?: true };
 
 /** Wann ein Fernseher am iPhone ganz oben auf „Jetzt“ steht: immer, wenn man zu Hause ist, oder nur zwischen diesen vollen Stunden und nur, solange in seinem Raum Licht brennt (lib/jetzt.ts › fernseher_oben). */
 export type Oben = true | { von?: number; bis?: number; licht?: true };
@@ -56,6 +56,8 @@ export type Geraet = {
 	weg: boolean;
 	/** tor, oeffnung, als Gruppe: wer darin sich nicht meldet, während die anderen „zu“ sagen. Dann weiß niemand, ob sie zu ist. */
 	fehlt?: string[];
+	/** Tür oder Fenster: letzte Meldung in Sekunden, nur wenn sie zu alt ist. */
+	ueberfaellig?: number;
 	/** Seit wann der Zustand gilt, Sekunden. */
 	seit: number;
 

@@ -39,6 +39,10 @@ const ANNA = { rolle: 'alles', anzeigename: 'Anna' };
 
 describe('Ein Raum', () => {
 	const raum = (id: string, ...l: Geraet[]) => zeichnen('raum', h(l, [flur, keller]), { data: { id, benutzer: ANNA } });
+	it('zählt eine offene Tür nur einmal, auch wenn davor zwei Rollläden hängen', () => {
+		const beide = [1, 2].map((n) => g(`cover.r${n}`, 'rollladen', { raum: 'flur', pos: 100, tuer: 'binary_sensor.t', kontakt: { name: 'Terrassentür', stand: 'offen', seit: 0 } }));
+		expect(zu_lesen(raum('flur', ...beide))).toContain('Terrassentür steht offen, „Zu“ lässt die Rollläden davor aus.');
+	});
 	it('nennt den Saugroboter bei den Geräten, mit dem, was er tut, und führt zu seiner Seite', () => {
 		expect([robi(), robi({ macht: 'saugt', an: true }), robi({ macht: 'steht', stoerung: true }), robi({ weg: true })].map((x) => /Geräte Robi (.*)$/.exec(zu_lesen(raum('flur', x)))?.[1])).toEqual(['in der Station', 'saugt', 'braucht Hilfe, steht', 'meldet sich nicht']);
 		expect(raum('flur', robi())).toContain('href="/sauger/vacuum.robi"');
@@ -86,7 +90,8 @@ describe('Die Suche in den Einstellungen', () => {
 	it('sagt, dass es das Gerät gibt und woran es liegt, sichtbar und vorgelesen', () => {
 		for (const s of ['sonos', 'lautsprecher flur']) expect(suchen(s).split(SATZ), s).toHaveLength(3);
 		expect(suchen('sonos')).not.toContain('Nichts gefunden');
-		expect(suchen('rollladen')).toContain('Nichts gefunden');
+		expect(suchen('aussperrschutz')).toContain('Türen durchgehen');
+		expect(suchen('Kopfhörer')).toContain('Nichts gefunden');
 	});
 	it('zeigt Hus etwas, das passt, ist es wohl das, und der Satz fehlt', () => {
 		expect(suchen('flur', { ohne_art: [SONOS], geraete: [eintrag('light.f', 'licht', 'Decke')] })).not.toContain('Sonos');
@@ -107,9 +112,9 @@ describe('Das Blatt eines Geräts', () => {
 		expect(blatt(eintrag('switch.s', 'schalter', 'Stecker'))).toContain(`${TIPP} Dann ist sie auch hier eine, und den Schalter kannst du ausblenden. `);
 		for (const id of ['input_boolean.gaeste', 'fan.decke']) expect(blatt(eintrag(id, 'schalter', 'X')), id).not.toContain('Anzeigen als');
 	});
-	it('sagt am Rollladen, dass er vor einer offenen Tür oben bleibt, und an einer Jalousie, dass sie sich trotzdem dreht', () => {
+	it('sagt am Rollladen, wenn der Schutz fehlt, und an einer Jalousie, dass sie sich trotzdem dreht', () => {
 		const [laden, jalousie] = [{}, { nur_lamellen: true as const }].map((mehr) => blatt(eintrag('cover.r', 'rollladen', 'Rollladen', { tuer: null, ...mehr })));
-		expect(laden).toContain('Steht die Tür davor offen, fährt der Rollladen nicht herunter.');
+		expect(laden).toContain('Ohne Türkontakt fährt der Rollladen auch bei offener Tür herunter.');
 		expect([jalousie.includes('Lamellen drehen sich auch, wenn die Tür davor offen steht.'), jalousie.includes('fährt der Rollladen nicht herunter')]).toEqual([true, false]);
 	});
 	it('sagt am Melder, wann er zu sehen ist, und an der Tür des Kühlschranks, warum nicht', () => {

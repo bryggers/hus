@@ -27,7 +27,7 @@ export const tuer_unklar = (g: Geraet) => !!g.kontakt && !tuer_auf(g) && (!!g.ko
 /** Die Tür selbst, so wie es um sie steht: die Zeile dazu, falls Hus eine zeigt, mit dem, was alle Kontakte zusammen sagen. */
 export function tuer_von(h: Pick<Haus, 'geraete'>, g: Geraet): Geraet | undefined {
 	const [k, da] = [g.kontakt, h.geraete[g.tuer ?? '']];
-	return k && { ...(da ?? { id: g.tuer!, art: 'oeffnung', name: k.name, lang: k.name, raum: g.raum, symbol: '', rang: 0 }), weg: !k.stand, stand: k.stand, seit: da?.stand === k.stand ? da.seit : k.seit };
+	return k && { ...(k.ueberfaellig ? { ueberfaellig: k.ueberfaellig } : {}), ...(da ?? { id: g.tuer!, art: 'oeffnung', name: k.name, lang: k.name, raum: g.raum, symbol: '', rang: 0 }), weg: !k.stand, stand: k.stand, seit: da?.stand === k.stand ? da.seit : k.seit };
 }
 
 /** Riegel draußen, und falls es Kontakte gibt, sagen sie alle „zu“. */

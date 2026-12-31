@@ -30,7 +30,7 @@ export function handgriffe(g: Geraet, { darf, darf_auf }: { darf: boolean; darf_
 			if (g.weg || g.faehrt) return [];
 			const [auf, ab] = [{ text: 'Aufschließen', was: 'auf' }, { text: 'Abschließen', was: 'ab' }];
 			// Vor einer offenen Tür führe der Riegel ins Leere.
-			const tuer_zu = !tuer_auf(g);
+			const tuer_zu = !tuer_auf(g) && !g.kontakt?.ueberfaellig;
 			if (g.vermutet) return nur([auf, darf_auf], [ab, darf_auf && tuer_zu]);
 			return g.zu ? nur([auf, darf_auf]) : nur([ab, tuer_zu]);
 		}

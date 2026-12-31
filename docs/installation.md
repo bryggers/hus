@@ -176,9 +176,11 @@ Geh danach einmal durchs Haus: jede Tür, jedes Fenster und jedes Tor aufmachen 
 **Türen** nachsehen. Was dort nicht als offen erscheint, fehlt auch in „Alles zu“. Meist liegt es
 an der Klasse oder an der Batterie.
 
-**Vor welcher Tür ein Rollladen hängt,** fragt Hus nicht. Sag es ihm im Raum unter **Bearbeiten**, sonst
-fährt er herunter, während jemand auf der Terrasse sitzt
-([Türen zuordnen](einrichtung.md#türen-zuordnen)).
+**Hängt ein Rollladen vor einer Tür?** Wähle unter **Türen durchgehen › Rollläden** den
+Kontakt dieser Tür. Öffne sie zur Probe. Im Raum muss jetzt am Rollladen „offen“ stehen.
+Dann lässt Hus ihn oben, auch wenn du alle zusammen schließt. Ohne Zuordnung kann der
+Rollladen dich aussperren. Für Skripte und Automationen in Home Assistant brauchst du
+[einen eigenen Schutz](einrichtung.md#türen-zuordnen).
 
 **Die Geräteklasse fehlt oder ist falsch.** An ihr erkennt Hus, was etwas ist. Ein Garagentor an
 Shelly, ESPHome, Tasmota oder MQTT nennt sich oft Rollladen oder gar nichts, Kontakte aus KNX und
@@ -187,12 +189,19 @@ Geräte & Dienste › Entitäten**: die Entität öffnen, in ihre Einstellungen 
 als** wählen, was sie ist. Hus merkt es nach ein paar Sekunden. Was welche Klasse bedeutet, und
 was Hus ohne sie annimmt, steht in [einrichtung.md](einrichtung.md#was-als-tür-tor-und-fenster-zählt).
 
-**Die Batterie ist leer.** Ein Kontakt meldet sich nur, wenn sich etwas tut. Stirbt seine
-Batterie, während die Tür zu ist, steht er in Home Assistant womöglich für immer auf „zu“, und
-Hus sagt „Alles zu“, während die Tür offen steht. Merken kann es Hus nur, wenn Home Assistant
-den Kontakt als nicht verfügbar führt. Dann steht da, welche Meldung fehlt.
+**Ein Kontakt meldet sich nicht mehr.** Nach drei Tagen warnt Hus auf „Jetzt“ und unter
+„Türen“. Ein altes „zu“ reicht dann für „Alles zu“ nicht mehr. Öffne und schließe die Tür
+einmal. Bleibt die Warnung, prüfe die Batterie und die Verbindung zu Home Assistant.
 
-- **Zigbee2MQTT** sagt das erst, wenn du dort die Verfügbarkeit einschaltest, ab Werk ist sie aus.
+Manche Kontakte senden nur beim Öffnen und Schließen. Wähle dann im Raum unter
+**Bearbeiten** den Kontakt und stell **Ohne Meldung warnen** auf „nie“ oder eine längere Frist.
+
+Hus kann nur warnen, wenn Home Assistant die Zeit der letzten Meldung kennt. Eine Tür
+kann wochenlang zu sein und der Kontakt sendet trotzdem jeden Tag. Umgekehrt kann
+Home Assistant beim Neustart einen alten Stand neu melden.
+Schalte deshalb nach Möglichkeit die Prüfung der Verfügbarkeit ein.
+
+- **Zigbee2MQTT** prüft die Verfügbarkeit ab Werk nicht.
   In seine `configuration.yaml` kommen diese Zeilen, danach startest du es neu. Ein Kontakt gilt
   dann nach 25 Stunden ohne Lebenszeichen als nicht verfügbar.
 

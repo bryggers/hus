@@ -37,6 +37,7 @@ import type { Bestand } from './fremdes';
 import { grundriss_fehler } from './grundriss_pruefen';
 import { lamellen, neigen, nur_lamellen } from './ha/lamellen';
 import { HaFehler, Leitung, mit_frage } from './ha/leitung';
+import { meldezeit } from './ha/meldepause';
 import { ENTITY, ablesen, angenommen, antrieb_zustand, bauplan, deuten, einzelne, etagen_bauen, kann_stopp, kern, koennen, kontakt_steht, kurzname, merkmal, mit_allem, mit_mitgliedern, nimmt_an, schweigt, ungewisse, zuhoeren, type Bauplan, type Def, type HaZustand, type Kandidat, type Register } from './ha/modell';
 import { ohne_art } from './ha/ohne_art';
 import { eilig, folge, HAEUFUNG_MS, sammeln_ms, SAMMELN_MS, wovon, type Registermeldung } from './ha/register';
@@ -543,12 +544,16 @@ function lesen(d: Def): Geraet {
 
 /** Was hinter einem gezeigten Gerät steckt → das Gerät: der Tastaturfokus eines Apple TV, der Schalter einer Kamera, ob eine Pumpe läuft, die Antriebe und Fenster einer Gruppe, die Kontakte an der Tür vor einem Rollladen. */
 let dahinter = new Map<string, string[]>();
+const kontakt_ids = new Set<string>();
 function dahinter_sammeln(p: Bauplan) {
 	dahinter = new Map();
+	kontakt_ids.clear();
 	for (const d of p.geraete.values()) {
 		const teile = ANTRIEB.has(d.art) ? mit_allem(d.id, zustaende) : [];
 		const kontakte = d.kontakte ? mit_allem(d.kontakte.id, zustaende).flatMap((x) => [x, ...d.kontakte!.doppelt(x)]) : [];
-		for (const x of new Set([d.fern?.tastatur, d.schalter, d.heizsensor?.entity, ...Object.values(d.begleiter ?? {}), ...teile, ...kontakte])) if (x && x !== d.id) dahinter.set(x, [...(dahinter.get(x) ?? []), d.id]);
+		for (const x of kontakte) kontakt_ids.add(x);
+		const gesehen = kontakte.flatMap((x) => d.kontakte?.gesehen?.get(x) ?? []);
+		for (const x of new Set([...gesehen, d.fern?.tastatur, d.schalter, d.heizsensor?.entity, ...Object.values(d.begleiter ?? {}), ...teile, ...kontakte])) if (x && x !== d.id) dahinter.set(x, [...(dahinter.get(x) ?? []), d.id]);
 	}
 }
 
@@ -564,21 +569,23 @@ function antrieb_gemeldet(entity: string) {
 	if (ausser && entity.startsWith('cover.')) reihenfolge.angehalten([entity], serverzeit(), '', ausser);
 }
 
+function geraet_aktualisieren(id: string) {
+	const d = plan?.geraete.get(id);
+	if (!d || d.art === 'kalender') return;
+	const [g, davor] = [lesen(d), geraete[id]];
+	if (JSON.stringify(g) === JSON.stringify(davor)) return;
+	geraete = { ...geraete, [id]: g };
+	wartend.add(id);
+	bald_melden();
+	if (d.art === 'tv' && JSON.stringify(g.apps) !== JSON.stringify(davor?.apps)) apps_anders();
+}
+
 function entity_geaendert(entity: string) {
 	if (gestartet.has(entity)) start_bemerken(entity);
 	gemessen(entity, zustaende.get(entity));
 	selbst_gemeldet(entity, zustaende.get(entity));
 	if (entity.startsWith('light.')) zettel.gehoert(mittel_stand(entity), Date.now());
-	for (const id of [entity, ...(dahinter.get(entity) ?? [])]) {
-		const d = plan?.geraete.get(id);
-		if (!d || d.art === 'kalender') continue;
-		const [g, davor] = [lesen(d), geraete[id]];
-		if (JSON.stringify(g) === JSON.stringify(davor)) continue;
-		geraete = { ...geraete, [id]: g };
-		wartend.add(id);
-		bald_melden();
-		if (d.art === 'tv' && JSON.stringify(g.apps) !== JSON.stringify(davor?.apps)) apps_anders();
-	}
+	for (const id of [entity, ...(dahinter.get(entity) ?? [])]) geraet_aktualisieren(id);
 	for (const [raum_id, f] of plan?.fuehler ?? []) {
 		if (f.temperatur !== entity && f.feuchte !== entity) continue;
 		raeume = raeume.map((r) => (r.id === raum_id ? { ...r, temperatur: zahl_von(f.temperatur), feuchte: zahl_von(f.feuchte) } : r));
@@ -862,11 +869,11 @@ export const maeherfahrt = (id: string, am: number) => fahrt(noetig(), id, am);
 /* Aufbauen                                                             */
 /* ------------------------------------------------------------------ */
 
-type RohZustand = { entity_id: string; state: string; attributes: Record<string, unknown>; last_changed: string };
+type RohZustand = { entity_id: string; state: string; attributes: Record<string, unknown>; last_changed: string; last_reported?: string };
 /** Verdichtet, wie `subscribe_entities` es schickt: a = neu, c = geändert, r = weg. */
 type Strom = {
-	a?: Record<string, { s: string; a: Record<string, unknown>; lc: number }>;
-	c?: Record<string, { '+'?: { s?: string; a?: Record<string, unknown>; lc?: number }; '-'?: { a?: string[] } }>;
+	a?: Record<string, { s: string; a: Record<string, unknown>; lc: number; lu?: number }>;
+	c?: Record<string, { '+'?: { s?: string; a?: Record<string, unknown>; lc?: number; lu?: number }; '-'?: { a?: string[] } }>;
 	r?: string[];
 };
 
@@ -879,6 +886,50 @@ const sekunden = (w: unknown): number => (typeof w === 'number' && w > 0 && w < 
  * keinem Register steht es, also sagte es sonst niemand.
  */
 let vermisst = new Set<string>();
+
+function bericht_von(z: RohZustand, geprueft: number): HaZustand['bericht'] {
+	if (!/^(binary_sensor|sensor|group)\./.test(z.entity_id)) return;
+	const um = meldezeit(z.last_reported, geprueft);
+	return um ? { um, geprueft } : undefined;
+}
+
+/** Das Abo nennt nur Änderungen. Sie belegen eine neuere Meldung, aber nie das Ausbleiben einer Meldung. */
+function weitergemeldet(alt: HaZustand | undefined, um: number | undefined): HaZustand['bericht'] {
+	const b = alt?.bericht;
+	const zeit = sekunden(um);
+	return b && zeit > b.um && zeit <= jetzt_s() + 60 ? { um: zeit, geprueft: zeit } : b;
+}
+
+/** Auch ein unverändertes „zu“ kann neu gemeldet sein. Dazu muss Hus last_reported gelegentlich eigens abfragen.
+ * Nur die Zeiten übernehmen, nie einen inzwischen überholten Zustand oder eine Antwort aus einer alten Verbindung. */
+export async function kontakte_pruefen() {
+	const l = wenn_da();
+	if (!l || !kontakt_ids.size) return;
+	const [nr, bau, geprueft] = [leitung_nr, bau_nr, jetzt_s()];
+	const aktuell = () => l === wenn_da() && nr === leitung_nr && bau === bau_nr;
+	try {
+		const nachsehen = [...kontakt_ids].some((id) => {
+			const b = gehoert.get(id)?.bericht;
+			return b && geprueft - b.um >= 86_400;
+		});
+		if (!nachsehen) return;
+		const roh = await l.frage<RohZustand[]>({ type: 'get_states' });
+		if (!aktuell()) return;
+		for (const r of roh) {
+			if (!kontakt_ids.has(r.entity_id)) continue;
+			const z = gehoert.get(r.entity_id);
+			if (!z || z.state !== r.state) continue;
+			const bericht = bericht_von(r, geprueft);
+			if (bericht && bericht.um >= (z.bericht?.um ?? 0) && bericht.um >= z.seit) zustaende.set(r.entity_id, { ...z, bericht });
+		}
+	} finally {
+		// last_seen vom Gerät gilt auch dann, wenn die Abfrage nicht nötig war oder ausfiel.
+		if (aktuell()) {
+			for (const d of plan?.geraete.values() ?? []) if (d.kontakte) geraet_aktualisieren(d.id);
+			abwesend_nachsehen();
+		}
+	}
+}
 
 /** Hängt daran, ob ein Gerät zu sehen ist, und ist es jetzt anders? */
 const bedingung_anders = (id: string, alt: HaZustand | undefined) => !!plan?.bedingungen.has(id) && (zustaende.get(id)?.state === 'off') !== (alt?.state === 'off');
@@ -900,7 +951,7 @@ function strom_einarbeiten(e: Strom) {
 	};
 	for (const [id, z] of Object.entries(e.a ?? {})) {
 		const alt = zustaende.get(id);
-		zustand_setzen(id, { state: z.s, attributes: z.a, seit: sekunden(z.lc) }, alt);
+		zustand_setzen(id, { state: z.s, attributes: z.a, seit: sekunden(z.lc), bericht: weitergemeldet(alt, z.lu ?? z.lc) }, alt);
 		vergleichen(id, alt);
 		ids.add(id);
 		hoert?.add(id);
@@ -910,7 +961,7 @@ function strom_einarbeiten(e: Strom) {
 		if (!alt) continue;
 		const attributes = { ...alt.attributes, ...dazu?.a };
 		for (const k of weg?.a ?? []) delete attributes[k];
-		zustand_setzen(id, { state: dazu?.s ?? alt.state, attributes, seit: dazu?.lc ? sekunden(dazu.lc) : alt.seit }, alt);
+		zustand_setzen(id, { state: dazu?.s ?? alt.state, attributes, seit: dazu?.lc ? sekunden(dazu.lc) : alt.seit, bericht: weitergemeldet(alt, dazu?.lu ?? dazu?.lc) }, alt);
 		vergleichen(id, alt);
 		klingel_hoeren(id, alt, zustaende.get(id));
 		person_hoeren(id, alt, zustaende.get(id));
@@ -1173,8 +1224,16 @@ async function alles_holen(l: Leitung) {
 	const vorher = new Map(zustaende);
 	zustaende.clear();
 	hoert = null;
-	for (const z of roh) zustand_setzen(z.entity_id, { state: z.state, attributes: z.attributes, seit: sekunden(Date.parse(z.last_changed) / 1000) }, vorher.get(z.entity_id));
-	for (const id of juenger) ((z) => (z ? zustaende.set(id, z) : zustaende.delete(id)))(vorher.get(id));
+	const geprueft = jetzt_s();
+	for (const z of roh) zustand_setzen(z.entity_id, { state: z.state, attributes: z.attributes, seit: sekunden(Date.parse(z.last_changed) / 1000), bericht: bericht_von(z, geprueft) }, vorher.get(z.entity_id));
+	// Die erste Meldung eines Abos kann mit der Abfrage zusammenfallen. Sie hat Vorrang, enthält aber kein last_reported.
+	for (const id of juenger) {
+		const z = vorher.get(id);
+		const stand = zustaende.get(id);
+		if (!z) zustaende.delete(id);
+		else if (stand?.bericht && stand.state === z.state) zustaende.set(id, { ...z, bericht: weitergemeldet(stand, Math.max(z.seit, z.bericht?.um ?? 0)) });
+		else zustaende.set(id, z);
+	}
 	inzwischen = null;
 	for (const { entity_id: id } of roh) antrieb_gemeldet(id);
 }

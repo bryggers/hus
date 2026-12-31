@@ -292,8 +292,10 @@ export type GeraetAngaben = {
 	musik_assistant?: string;
 	/** Voller Name für Sätze („Garagentür“), sonst Name und Raum. */
 	lang?: string;
-	/** Öffnung vor einem Rollladen oder an einem Schloss. `false`: Das Schloss soll keine haben, auch nicht den Kontakt am selben Gerät. */
+	/** Öffnung vor einem Rollladen oder an einem Schloss. `false`: Keine Tür, auch nicht der Kontakt am selben Gerät. */
 	tuer?: string | false;
+	/** Nach so vielen Tagen ohne neue Meldung den Kontakt prüfen. Null Tage schalten die Warnung aus. */
+	meldetage?: number;
 	form?: 'fenster' | 'terrasse' | 'tuer';
 	/** Innentür: zählt nicht zu „Alles zu“. `false`: Sie führt nach draußen, auch wenn sie nicht so klingt, und Hus fragt nicht mehr. */
 	innen?: boolean;

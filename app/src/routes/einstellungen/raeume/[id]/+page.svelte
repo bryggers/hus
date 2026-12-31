@@ -5,7 +5,7 @@
 	 * auf Wunsch: Das ist meist mehr als die Hälfte.
 	 */
 	import { untrack } from 'svelte';
-	import { afterNavigate, beforeNavigate, replaceState } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import GeraetBlatt from '#lib/components/GeraetBlatt.svelte';
 	import GeraetZeile from '#lib/components/GeraetZeile.svelte';
@@ -51,11 +51,12 @@
 
 	let offen = $state.raw<Eintrag | null>(null);
 	/** Von der Seite eines Geräts: gleich dieses. Danach steht nur noch die Seite in der Adresse, sonst ginge das Blatt beim Neuladen wieder auf. */
-	afterNavigate(({ type }) => {
+	afterNavigate(({ type, shallow }) => {
+		if (type === 'popstate' || shallow) return;
 		const eins = page.url.searchParams.get('geraet');
-		if (type === 'popstate' || !eins) return;
+		if (!eins) return;
 		offen = data.geraete.find((g) => g.id === eins) ?? null;
-		replaceState(pfad(`/einstellungen/raeume/${encodeURIComponent(data.id)}`), {});
+		void goto(pfad(`/einstellungen/raeume/${encodeURIComponent(data.id)}`), { shallow: true, replace: true, reset: false, state: {} });
 	});
 	/** Kein Bereich in Home Assistant heißt so: Ein Doppelpunkt kommt dort nicht vor. */
 	const NICHT_ZEIGEN = ':weg';

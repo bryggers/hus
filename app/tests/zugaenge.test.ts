@@ -7,6 +7,7 @@ import { LEER, nach_aussen, offene, type Haus } from '#lib/haus';
 import { standsatz } from '#lib/jetzt';
 import type { GeraetAbweichung } from '#lib/server/db/schema';
 import { ablesen, bauplan, deuten, waehlbar, type Erkanntes, type HaZustand, type Register } from '#lib/server/ha/modell';
+import { planen } from '#lib/server/plan';
 import { rolllaeden, mitfahrende } from '#lib/vorab';
 
 type Eintrag = Partial<Register['entities'][number]>;
@@ -133,6 +134,32 @@ describe('Ein Antrieb', () => {
 	it('in einer Gruppe: Ein klarer Name macht aus ihr ein Tor und aus allem darin, ein Raum allein nicht', () => {
 		const x = (name: string) => bauen({ 'cover.g': ['open', { friendly_name: name, entity_id: ['cover.a'] }, { raum: 'garage' }], 'cover.a': offen('Links', 'shutter', { raum: 'garage' }) }).plan;
 		expect([x('Hoftor').einlass('cover.a'), x('Garage').einlass('cover.a')]).toEqual([true, false]);
+	});
+});
+
+describe('Tore und Öffner mit fremdsprachigen Namen', () => {
+	it('schützt ein Tor auch allein wegen der Kennung und lässt es bei den Rollläden aus', () => {
+		const id = 'cover.flur_portail_2';
+		const x = bauen({ [id]: ['closed', { friendly_name: 'Kanal 2', device_class: 'shutter' }], 'cover.r': ['closed', { friendly_name: 'Volet roulant' }] });
+		expect(x.plan.einlass(id)).toBe(true);
+		expect(planen(x.haus, 'alles', { id, was: 'auf' }).freigabe).toBe(true);
+		expect(() => planen(x.haus, 'kind', { id, was: 'auf' })).toThrow('Das dürfen nur die Erwachsenen');
+		expect(planen(x.haus, 'kind', { id: 'haus', was: 'pos', wert: 100 }).rufe.flatMap((r) => r.ziel)).toEqual(['cover.r']);
+	});
+	it('schützt den Öffner auch in einer Szene, bis jemand die Freigabe am Öffner ausschaltet', () => {
+		const id = 'switch.dorapner';
+		const entities: Record<string, Entity> = { [id]: ['off'], 'scene.a': ['x', { entity_id: [id] }, { platform: 'homeassistant' }] };
+		const x = bauen(entities, { [id]: { sichtbar: true } });
+		expect(planen(x.haus, 'alles', { id, was: 'an' }).freigabe).toBe(true);
+		expect(x.plan.einlass('scene.a')).toBe(true);
+		expect(bauen(entities, { [id]: { angaben: { freigabe: false } } }).plan.einlass('scene.a')).toBe(false);
+	});
+	it('zählt „Garageport“ für „Alles zu“, außer jemand hat den Antrieb als Rollladen eingestellt', () => {
+		const id = 'cover.a';
+		const entities: Record<string, Entity> = { [id]: ['open', { friendly_name: 'Garageport' }] };
+		expect(offene(bauen(entities).haus).map((g) => g.id)).toEqual([id]);
+		const x = bauen(entities, { [id]: { art: 'rollladen' } });
+		expect([x.g(id).art, x.plan.einlass(id)]).toEqual(['rollladen', false]);
 	});
 });
 

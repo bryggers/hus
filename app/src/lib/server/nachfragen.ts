@@ -21,7 +21,8 @@ export function tuer_vorschlag(l: Kandidat[], schloss: string): Kandidat | null 
 	const s = l.find((k) => k.id === schloss && k.art === 'schloss');
 	if (!s?.raum || s.tuer !== undefined) return null;
 	const vergeben = new Set(l.flatMap((k) => (k.art === 'schloss' && k.tuer) || []));
-	const tueren = l.filter((k) => k.art === 'oeffnung' && k.raum === s.raum && k.form !== 'fenster' && k.ohne_klasse !== true && !k.abgelehnt && !k.innen && !(k.am_geraet && !k.sichtbar) && !vergeben.has(k.id));
+	for (const k of l) if (k.griff && vergeben.has(k.id)) vergeben.add(k.griff);
+	const tueren = l.filter((k) => k.art === 'oeffnung' && !k.griff && k.raum === s.raum && k.form !== 'fenster' && k.ohne_klasse !== true && !k.abgelehnt && !k.innen && !(k.am_geraet && !k.sichtbar) && !vergeben.has(k.id));
 	const genannt = tueren.filter((k) => gleiches_wort(k.ha_name, s.ha_name));
 	// Heißt sie nicht wie das Schloss und führt wohl nur in ein anderes Zimmer, ist es eher nicht seine: Sonst ließe es sich nur abschließen, wenn das WC zu ist.
 	return genannt.length === 1 ? genannt[0] : tueren.length === 1 && !tueren[0].wohl_innen && !andere_tuer(tueren[0].ha_name, s.ha_name) ? tueren[0] : null;

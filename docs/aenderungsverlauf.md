@@ -2,6 +2,11 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2026-12-31: **Rollläden, Türkontakte und Tore.**
+  - Unter „Türen durchgehen“ fragt Hus beim Einrichten, welche Rollläden vor einer Tür hängen. Steht die zugeordnete Tür offen, bleibt der Rollladen oben.
+  - Nach drei Tagen ohne Meldung warnt Hus auf „Jetzt“ und unter „Türen“, wenn Home Assistant die Meldezeit kennt. Die Frist lässt sich je Kontakt ändern oder ausschalten. Ein altes „zu“ reicht weder für „Alles zu“ noch zum Abschließen. Beim Schließen aller Rollläden bleibt der davor oben.
+  - Hus erkennt Namen für Tore und Türöffner in neun weiteren Sprachen. „Portail“ und „Garageport“ fahren nicht mit den Rollläden mit. Zum Öffnen braucht es eine Freigabe.
+
 - 2026-12-31: **0.20.1, erste Schritte.**
   - Nach dem ersten Verbinden mit Adresse und Token zeigt Hus dein Haus auf „Jetzt“. Wenn du die Verbindung später änderst, bleibst du unter „Technik“.
   - Wer das erste Konto mit Passwort angelegt hat, kann innerhalb von zehn Minuten den ersten Passkey einrichten, ohne das Passwort erneut einzugeben. Das gilt einmal in derselben Sitzung unter derselben Adresse.
