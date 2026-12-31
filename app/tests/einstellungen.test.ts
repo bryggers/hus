@@ -73,7 +73,7 @@ afterAll(async () => {
 
 describe('Jede Seite', () => {
 	it('gibt es, und die Liste hier ist vollständig', () => {
-		expect(seiten.sort()).toEqual(['', '/ablaeufe', '/grundriss', '/konto', '/leuchten', '/personen', '/raeume/[id]', '/regner', '/technik', '/tueren'].map((x) => `/einstellungen${x}`));
+		expect(seiten.sort()).toEqual(['', '/ablaeufe', '/grundriss', '/klingel', '/konto', '/leuchten', '/personen', '/raeume/[id]', '/regner', '/technik', '/tueren'].map((x) => `/einstellungen${x}`));
 	});
 	it.each(seiten)('%s: Erwachsene sehen sie, Kinder nur ihr Konto, und ohne Anmeldung geht es dorthin', async (w) => {
 		expect((await holen(adresse(w), 'anna')).status).toBe(200);

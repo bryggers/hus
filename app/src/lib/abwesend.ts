@@ -75,7 +75,7 @@ export class Wache {
 	/** Wann zuletzt irgendeine aufging, auch ein Tor, und auch, wenn jemand da ist. */
 	private tuer_um = 0;
 	/** Wo gerade vielleicht ein Paket abgelegt wird. Ob es eins ist, zeigt sich, wenn die Tür wieder zugeht. */
-	private bote = new Map<string, { um: number; geklingelt: number }>();
+	private bote = new Map<string, { um: number; geklingelt: number; abgelaufen?: true }>();
 	private geklingelt = 0;
 	/** Seit dem letzten Klingeln hat jemand aufgemacht. */
 	private aufgemacht = true;
@@ -84,9 +84,22 @@ export class Wache {
 	private gesehen = 0;
 	private person_wartet: Anlass | null = null;
 
+	/** Eine andere Klingel oder keine mehr: Was am alten Klingeln hing, gilt nicht. Die Tür, an der gerade ein Bote vermutet wurde, meldet sich als Tür. */
+	klingel_vergessen(): void {
+		this.geklingelt = 0;
+		this.aufgemacht = true;
+		this.klingel_wartet = null;
+		for (const b of this.bote.values()) b.geklingelt = 0;
+	}
+
+	/** Diese Kameras sind abgewählt oder sehen jetzt mit einem anderen Sensor. */
+	kameras_vergessen(ids: ReadonlySet<string>): void {
+		if (this.person_wartet && ids.has(this.person_wartet.id)) this.person_wartet = null;
+	}
+
 	/** Wann es ohne neue Meldung etwas zu entscheiden gibt, Sekunden. */
 	naechste(): number | null {
-		const l = [...[...this.bote.values()].map((b) => b.um + KURZ_S), ...(this.klingel_wartet ? [this.klingel_wartet.um + WARTEN_S] : []), ...(this.person_wartet ? [this.person_wartet.um + BOTE_S] : [])];
+		const l = [...[...this.bote.values()].flatMap((b) => b.abgelaufen ? [] : [b.um + KURZ_S]), ...(this.klingel_wartet ? [this.klingel_wartet.um + WARTEN_S] : []), ...(this.person_wartet ? [this.person_wartet.um + BOTE_S] : [])];
 		return l.length ? Math.min(...l) : null;
 	}
 
@@ -137,6 +150,12 @@ export class Wache {
 			this.person_wartet = null;
 		}
 		const tueren = l.flatMap((o) => this.tuer(o, da, jetzt));
+		// Bei unklarer Anwesenheit die Öffnung behalten, aber nicht immer wieder für eine abgelaufene Frist aufwachen.
+		for (const [id, b] of this.bote) {
+			if (jetzt - b.um < KURZ_S) continue;
+			if (da === null && l.some((o) => o.id === id && !o.stumm)) b.abgelaufen = true;
+			else this.bote.delete(id);
+		}
 		const faellig: Anlass[] = [];
 		if (this.klingel_wartet && jetzt - this.klingel_wartet.um >= WARTEN_S) {
 			faellig.push(this.klingel_wartet);
@@ -170,7 +189,9 @@ export class Wache {
 
 		const b = this.bote.get(o.id);
 		if (!b) return [];
-		const kurz = jetzt - b.um < KURZ_S;
+		// Ohne Paketort oder ohne das Klingeln von damals ist es kein Paket mehr, aber die Tür ging auf.
+		const paket = !!o.paket && b.geklingelt > 0;
+		const kurz = paket && jetzt - b.um < KURZ_S;
 		if (kurz && stand !== 'zu') return [];
 		this.bote.delete(o.id);
 		return kurz ? [{ art: 'paket', id: o.id, titel: `Paket ${o.paket}`, text: `Um ${um_wieviel(b.geklingelt)} Uhr geklingelt, danach ging ${o.paket_tuer ?? 'die Tür'} kurz auf.`, um: jetzt }] : [auf(b.um)];

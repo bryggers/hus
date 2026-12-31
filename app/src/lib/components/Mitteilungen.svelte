@@ -277,7 +277,10 @@
 	</section>
 {/if}
 
-{#if erwachsen}<MaschineBlatt offen={maschine_offen} daten={data} onschliessen={() => (maschine_offen = false)} />{/if}
+{#if erwachsen}
+	<div class="gruppe"><ul class="liste"><li><a class="zeile knopf" href={pfad('/einstellungen/klingel')}>Klingel, Kamera und Paketablage einrichten</a></li></ul></div>
+	<MaschineBlatt offen={maschine_offen} daten={data} onschliessen={() => (maschine_offen = false)} />
+{/if}
 
 <style>
 	/* Solange niemand weiß, was gilt, steht kein Schalter da: Auch „aus“ wäre eine Behauptung. */

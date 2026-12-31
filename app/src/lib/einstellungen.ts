@@ -127,7 +127,7 @@ export function nach_etage(h: Haus): { id: string; name: string; raeume: Raum[] 
 export function zurueck_nach(davor: string | null, h: Haus, sonst = { href: '/einstellungen', text: 'Einstellungen' }): { href: string; text: string } {
 	const p = davor?.split(/[?#]/)[0] ?? '';
 	const raum = /^(?:\/einstellungen)?\/raeume\/(.+)$/.exec(p)?.[1];
-	const name = raum ? h.raeume.find((r) => r.id === decodeURIComponent(raum))?.name : { '/jetzt': 'Jetzt', '/raeume': 'Räume', '/tueren': 'Türen', '/energie': 'Energie', '/einstellungen': 'Einstellungen', '/einstellungen/grundriss': 'Grundriss' }[p];
+	const name = raum ? h.raeume.find((r) => r.id === decodeURIComponent(raum))?.name : { '/jetzt': 'Jetzt', '/raeume': 'Räume', '/tueren': 'Türen', '/energie': 'Energie', '/einstellungen': 'Einstellungen', '/einstellungen/konto': 'Konto', '/einstellungen/grundriss': 'Grundriss' }[p];
 	const ablauf = /^\/ablauf\/(.+)$/.exec(p)?.[1];
 	const geraet = /^\/geraet\/(.+)$/.exec(p)?.[1];
 	return name ? { href: davor!, text: name } : geraet ? { href: davor!, text: h.geraete[decodeURIComponent(geraet)]?.lang ?? 'Zurück' } : ablauf ? { href: davor!, text: h.ablaeufe.find((a) => a.id === ablauf)?.titel ?? 'Ablauf' } : sonst;
@@ -180,6 +180,7 @@ const STELLEN: (Ziel & { worte: string })[] = [
 	{ text: 'Person einladen', wo: 'Personen', href: '/einstellungen/personen#einladen', symbol: 'personen', worte: 'konto kind gast link zugang neu hinzufügen familie' },
 	{ text: 'Zu Hause nicht zeigen', wo: 'Personen', href: '/einstellungen/personen', symbol: 'personen', worte: 'wer ist da anwesend unterwegs jetzt ausblenden' },
 	{ text: 'Passkey', wo: 'Konto', href: '/einstellungen/konto', symbol: 'person', worte: 'passkey face id touch id fingerabdruck windows hello schloss tor aufschliessen einrichten geraet' },
+	{ text: 'Klingel und Kamera', wo: 'Taster, Personensensor und Paketablage', href: '/einstellungen/klingel', symbol: 'klingel', worte: 'türklingel haustür klingeln gong türkontakt sensor kamera personenerkennung personen paket pakete ablageort bote einrichten zuordnen' },
 	{ text: 'Mitteilungen', wo: 'Konto', href: '/einstellungen/konto', symbol: 'klingel', worte: 'push benachrichtigung melden bescheid fertig spülmaschine waschmaschine trockner nachtruhe ruhe nachts probe handy alarm tür fenster offen niemand da paket bote klingel klingeln kamera person garten pumpe störung not-aus dauerlauf leck heizung heizen läuft thermostat' },
 	{ text: 'Maschine hinzufügen', wo: 'Konto', href: '/einstellungen/konto?maschine', symbol: 'waschmaschine', worte: 'waschmaschine trockner spülmaschine geschirrspüler steckdose strom fertig melden bescheid wäsche' },
 	{ text: 'Passwort', wo: 'Konto', href: '/einstellungen/konto', symbol: 'person', worte: 'kennwort aendern festlegen' },

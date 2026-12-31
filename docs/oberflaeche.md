@@ -589,6 +589,8 @@ der Inhalt. Nur „Leuchten“ bekommt die ganze Breite.
   gleich sein Blatt. Eine Liste mit allen Geräten gibt es nicht, dafür die Suche. Sie findet auch, was Hus nicht zeigt, den Namen in Home
   Assistant und unter „Innentür“ jede Tür. Zeigt Hus ein Gerät gar nicht, sagt sie das und warum: „‚Sonos Küche‘ gibt es in Home Assistant. Diese Art Gerät zeigt Hus nicht.“
   An der Art liegt es nicht immer. Eine Waschmaschine muss man eintragen, ein Zähler gehört ins Energie-Dashboard, und eine Lampe ist dort vielleicht nur deaktiviert.
+- **[Klingel und Kamera](einrichtung.md#klingel-und-kamera)** steht unter den vier Bereichen. Hier ordnen Erwachsene der Klingel einen Taster und auf Wunsch die Haustür zu,
+  jeder Kamera einen Personensensor und jeder Paketablage einen Außenkontakt. Die Suche findet die Seite auch unter „Paket“. Wer welche Mitteilungen bekommt, steht im Konto.
 - **Sortieren** steht neben einer Etage oder einer Gerätegruppe, sobald es dort mehr als einen Eintrag gibt. Die Pfeile verschieben jeweils eine Zeile. Erst „Sichern“ übernimmt die Reihenfolge.
 - **Symbol** steht im Geräteblatt, wenn es eine Auswahl gibt. „Von selbst“ zeigt daneben den Vorschlag von Hus. Bei Lampen bedeutet der Mond „Nachtlicht“.
 - **Bildschirm an der Wand** steht bei den Einladungen unter „Personen“, wenn lokale Konten möglich sind. Eine Anzeige bekommt ein eigenes Konto und behält ihre Rolle.

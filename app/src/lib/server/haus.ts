@@ -25,7 +25,7 @@ import { kwh_je_tag } from '#lib/strom';
 import { tueren_satz } from '#lib/tueren';
 import { stunde_jetzt, tag_beginn, tag_plus, tag_schluessel, zeitzone } from '#lib/zeit';
 import { hindernis, ZU_ALT, zu_alt } from '#lib/zugang';
-import { abwesend_melden, klingel_erledigt, maschine_erledigt, maschinen_vergessen, not_aus_unsicher, wieder_da } from './abwesend';
+import { abwesend_melden, klingel_erledigt, klingel_verwerfen, maschine_erledigt, maschinen_vergessen, personen_verwerfen, not_aus_unsicher, wieder_da } from './abwesend';
 import { apps_lesen, apps_neu_fragen, aufgeloest, bekannte_apps, bilder_holen, kennungen_lesen } from './apps';
 import { fahrten, reihenfolge } from './auftraege';
 import { db } from './db';
@@ -260,6 +260,14 @@ export const skripte = () =>
 		.map(([id, z]) => ({ id, name: String(z.attributes.friendly_name ?? id) }))
 		.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
 export const stromquellen = () => strom;
+/** Nur Namen und mögliche Ereignisse, keine Zustände oder Kamerabilder. Erst beim Öffnen von „Klingel und Kamera“. */
+export function besuchsquellen() {
+	return [...zustaende].flatMap(([id, z]) => {
+		if (!ENTITY.test(id) || !/^(binary_sensor|input_boolean|event|switch)\./.test(id)) return [];
+		const arten = z.attributes.event_types;
+		return [{ id, name: name_von(id), arten: id.startsWith('event.') && Array.isArray(arten) ? arten.filter((a): a is string => typeof a === 'string' && /^[\w-]{1,40}$/.test(a)) : undefined }];
+	});
+}
 /** Woran sich eine Maschine erkennen ließe, für „Maschine hinzufügen“ (maschine_anlegen.ts). Was schon einer gehört oder das ganze Haus misst, fehlt. */
 export function maschinenquellen(jetzt: ReadonlyMap<string, Pick<HaZustand, 'state' | 'attributes'>> = zustaende): Quelle[] {
 	if (!register) return [];
@@ -624,6 +632,18 @@ let klingel: Klingel | null = null;
 let geklingelt: number | null = null;
 /** Das jüngste Ereignis der Klingel, das Hus kennt, Millisekunden. */
 let letztes_klingeln = 0;
+/** Ohne `bei` meldet ein Kontakt `on`. */
+const taste = (k: Klingel | null) => k && `${k.entity} ${k.bei ?? (k.entity.startsWith('event.') ? '' : 'on')}`;
+/** Eine andere Tür allein ändert nichts daran, dass es geklingelt hat. */
+function klingel_stellen(neu: Klingel | null) {
+	if (klingel && taste(klingel) !== taste(neu)) {
+		geklingelt = null;
+		letztes_klingeln = 0;
+		wache.klingel_vergessen();
+		klingel_verwerfen();
+	}
+	klingel = neu;
+}
 function klingel_hoeren(id: string, alt: HaZustand | undefined, neu: HaZustand | undefined) {
 	if (!klingel || (id !== klingel.entity && id !== klingel.tuer)) return;
 	const vorher = geklingelt;
@@ -684,6 +704,22 @@ function person_hoeren(id: string, alt: HaZustand | undefined, neu: HaZustand | 
 		abwesend_melden(anlaesse);
 	}
 }
+/** Welche Zuordnungen im Konto zur Wahl stehen. Ohne Leitung zählen Änderungen in Hus auch schon vor dem nächsten Einlesen. */
+let sensoren = new Map<string, string>();
+let paketorte = new Map<string, string>();
+function besuch_nachsehen(p: Bauplan | null) {
+	const neu = new Map<string, string>();
+	paketorte = new Map();
+	for (const d of p?.geraete.values() ?? []) {
+		if (d.art === 'kamera' && d.person) neu.set(d.id, d.person.entity);
+		if (d.art === 'oeffnung' && d.paket) paketorte.set(d.id, d.paket);
+	}
+	const weg = new Set([...sensoren].filter(([id, entity]) => neu.get(id) !== entity).map(([id]) => id));
+	sensoren = neu;
+	if (!weg.size) return;
+	wache.kameras_vergessen(weg);
+	personen_verwerfen(weg);
+}
 /** Nach jeder Meldung und nach jedem Einlesen: Ging eben etwas auf, und ist niemand da? Sofort, nicht gesammelt: Der Bote hat die Tür oft nach einer Sekunde wieder zu. */
 function abwesend_nachsehen() {
 	if (leitungsstand !== 'ja') return;
@@ -711,7 +747,7 @@ function abwesend_nachsehen() {
 export function meldende_anlaesse(): { id: Schaltername; name: string; symbol: string }[] {
 	const l = nach_draussen();
 	if ((!l.length && !am_schloss().length) || ![...plan!.geraete.values()].some((d) => d.art === 'person')) return [];
-	const orte = klingel ? l.flatMap((d) => d.paket ?? []) : [];
+	const orte = klingel ? l.flatMap((d) => paketorte.get(d.id) ?? []) : [];
 	return [{ id: 'tueren', name: 'Türen und Fenster', symbol: 'tuer-offen' }, ...(orte.length ? [{ id: 'paket' as const, name: orte.length > 1 ? 'Pakete' : `Paket ${orte[0]}`, symbol: 'paket' }] : [])];
 }
 /** `warten`: Hus erfährt, ob jemand aufmacht. */
@@ -719,7 +755,7 @@ export const meldet_klingel = (): { warten: boolean } | null => (klingel ? { war
 export const meldende_schalter = (): { id: string; name: string; symbol: string; not_aus: boolean; dauerlauf: boolean }[] => alle_maschinen().map((d) => ({ id: d.id, name: d.lang, symbol: d.symbol, not_aus: !!d.begleiter?.stoerung, dauerlauf: !!d.dauerlauf }));
 /** Welche Heizungen sich melden können, für die Wahl im Konto. */
 export const meldende_heizungen = (): { id: string; name: string; symbol: string }[] => alle_heizungen().map((d) => ({ id: d.id, name: d.lang.replace(/^Heizung\s+/, ''), symbol: 'heizung' })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-export const meldet_person = (): boolean => alle_kameras().length > 0;
+export const meldet_person = (): boolean => sensoren.size > 0;
 
 /* ------------------------------------------------------------------ */
 /* Müll (muell.ts)                                                      */
@@ -1034,6 +1070,7 @@ const regner_lesbar = (w: unknown): Regner[] | undefined => {
 	if (gut.length < w.length) console.warn(`Hus: ${regner_fehler(w.find((r) => regner_fehler(r)))}`);
 	return gut.slice(0, REGNER_HOECHSTENS);
 };
+export const klingel_deuten = (w: string | null) => lesen_als<Klingel | null>('klingel', w, klingel_lesbar, null);
 const appwahl_deuten = (w: string | null) => lesen_als<Appwahl | null>('apps', w, appwahl_lesbar, null);
 
 const worte = (l: unknown) => l === undefined || l === null || (Array.isArray(l) && l.every((x) => typeof x === 'string'));
@@ -1053,7 +1090,7 @@ async function eigenes_lesen(): Promise<() => void> {
 	const plaetze = lesen_als<Leuchtenplan>('leuchten', lt, leuchten_lesbar, {});
 	const sprenger = lesen_als<Regner[]>('regner', rg, regner_lesbar, []);
 	const zusammen = lesen_als<Lichtplan>('licht', li, lichtplan_lesbar, {});
-	const taster = lesen_als<Klingel | null>('klingel', kl, klingel_lesbar, null);
+	const taster = klingel_deuten(kl);
 	const draussen = lesen_als<Muell | null>('muell', mu, muell_lesbar, null);
 	const wagen = lesen_als<Autoquelle | null>('auto', au, auto_lesbar, null);
 	const abwesende = lesen_als<Unterwegsplan | null>('unterwegs', un, unterwegs_lesbar, null);
@@ -1068,7 +1105,7 @@ async function eigenes_lesen(): Promise<() => void> {
 		regner = sprenger;
 		regner_stand++;
 		lichtplan = zusammen;
-		klingel = taster;
+		klingel_stellen(taster);
 		muell = draussen;
 		autoquelle = wagen;
 		wetterwahl = we;
@@ -1116,6 +1153,7 @@ async function bauen(l: Leitung) {
 	vermisst = new Set([...vermisst, ...(plan?.geraete.keys() ?? []), ...g.map((x) => x.id), ...Object.keys(leuchtenplan), ...strom.fehlt].filter((id) => !zustaende.has(id)));
 	bau_nr++;
 	plan = bauplan(register, zustaende, { geraete: new Map(g.map((x) => [x.id, x])), raeume: new Map(r.map((x) => [x.id, x])), erkannt: erkanntes(), zimmer: grundriss?.arten });
+	besuch_nachsehen(plan);
 	wetter_stellen();
 	vergessen(alle_maeher().map((d) => d.id));
 	geraete = Object.fromEntries([...plan.geraete.values()].map((d) => [d.id, d.art === 'kalender' ? kalender_stand(d.id, deuten(d, zustaende.get(d.id))) : lesen(d)]));
@@ -1383,6 +1421,10 @@ export const neu_bauen = (aendern?: () => Promise<void>) =>
 			return;
 		}
 		await eigenes_holen();
+		if (plan) {
+			const [g, r] = await Promise.all([db.select().from(geraet), db.select().from(raum)]);
+			besuch_nachsehen(probeplan({ geraete: new Map(g.map((x) => [x.id, x])), raeume: new Map(r.map((x) => [x.id, x])) }));
+		}
 		leuchten_stellen();
 		melden({ art: 'neu' });
 		geaendert('ablaeufe');
@@ -1457,6 +1499,7 @@ async function neu_verbinden() {
 	}
 	if (!z) {
 		plan = null;
+		besuch_nachsehen(plan);
 		register = null;
 		geraete = {};
 		raeume = [];

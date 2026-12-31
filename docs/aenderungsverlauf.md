@@ -2,6 +2,11 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2026-12-31: **Klingel, Kamera und Paketablage in der App einrichten.**
+  - Unter „Einstellungen › Klingel und Kamera“ wählst du den Klingeltaster und die Tür, an der jemand aufmacht.
+  - Du kannst jeder Kamera einen Personensensor zuordnen und den Ort in der Mitteilung angeben.
+  - Wählst du eine Tür als Paketablage, meldet Hus zum Beispiel „Paket im Schuppen“, wenn niemand zu Hause ist und die Tür nach dem Klingeln kurz aufgeht.
+
 - 2026-12-31: **0.24.0, Torkontakt, Sonnenschutz und Endzeiten in Home Assistant.**
   - Wählst du beim Garagentor den Kontakt aus, erkennt Hus auch, wenn du das Tor mit dem Handsender schließt. Bei Funkantrieben ohne eigene Rückmeldung brauchst du zum Schließen weiter den Passkey.
   - Unter „Das ist“ kannst du zwischen Rollladen, Vorhang, Jalousie, Plissee und Rollo wechseln. Mit „Automatisch“ übernimmt Hus wieder die Angaben aus Home Assistant.

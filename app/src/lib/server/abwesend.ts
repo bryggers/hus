@@ -53,7 +53,7 @@ async function schicken(e: Eintrag): Promise<void> {
 	try {
 		const wer = await wer_will(a);
 		// Die Klingel geht trotzdem hinaus: Wer sie hört, weiß dann, dass jemand aufgemacht hat.
-		if (von_maschine(a) && (e.vorbei || e.verworfen)) return;
+		if (e.verworfen || (von_maschine(a) && e.vorbei)) return;
 		await Promise.all(
 			wer.filter(({ id, spaeter }) => !spaeter && !e.fertig.has(id)).map(async ({ id }) => {
 				const { geraete, angekommen, ungewiss } = await an_person(id, { titel: a.titel, text: a.art === 'stoerung' ? not_aus_text(a.um, Date.now() / 1000) : a.text, ...(a.spaet ? { spaet: { ab: a.um + spaet_s(a), text: a.spaet } } : {}), pfad: wohin(a), marke: marke(a), stunden: stunden(a), eilig: true });
@@ -111,8 +111,12 @@ export async function maschine_erledigt(l: Pick<Anlass, 'art' | 'id'>[]): Promis
 	if (push_bereit()) await Promise.all(l.map(maschine_zurueck));
 }
 
-/** Ein anderes Haus, oder keins mehr. */
-export function maschinen_vergessen(): void {
-	for (const e of offen) if (von_maschine(e.a)) e.verworfen = true;
+const verwerfen = (gilt_nicht: (a: Anlass) => boolean): void => {
+	for (const e of offen) if (gilt_nicht(e.a)) e.verworfen = true;
 	offen = offen.filter((e) => !e.verworfen);
-}
+};
+/** Ein anderes Haus, oder keins mehr. */
+export const maschinen_vergessen = (): void => verwerfen(von_maschine);
+/** Die Klingel ist eine andere oder keine mehr. */
+export const klingel_verwerfen = (): void => verwerfen((a) => a.art === 'klingel');
+export const personen_verwerfen = (kameras: ReadonlySet<string>): void => verwerfen((a) => a.art === 'person' && kameras.has(a.id));

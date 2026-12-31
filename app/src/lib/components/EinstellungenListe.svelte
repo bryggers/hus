@@ -182,6 +182,10 @@
 		{/each}
 	</nav>
 
+	<div class="gruppe"><ul class="liste">
+		<li><a class="zeile" href={pfad('/einstellungen/klingel')} aria-current={hier('/einstellungen/klingel')}><span class="haupt">Klingel und Kamera</span>{@render winkel()}</a></li>
+	</ul></div>
+
 	{#each etagen as e (e.id)}
 		<section class="gruppe">
 			<Sortieren id={e.id} titel={e.name} liste={e.raeume} />

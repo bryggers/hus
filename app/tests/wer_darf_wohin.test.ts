@@ -170,6 +170,8 @@ const TABELLE: Record<string, Zeile> = {
 	'Seite /einstellungen/leuchten': { alles: ['haus'] },
 	'Seite /einstellungen/ablaeufe': { alles: ['tueren', 'schloss', 'ablaeufe'] },
 	'Seite /einstellungen/tueren': ERWACHSENE,
+	'Seite /einstellungen/klingel': { alles: ['kameras'] },
+	'Aktion /einstellungen/klingel?/sichern': ERWACHSENE,
 	'Seite /einstellungen/geraete': { ...FAMILIE, weiter: true },
 	'Seite /einstellungen/schritte': { ...FAMILIE, weiter: true },
 	'GET /einstellungen/einrichtung': { alles: ['haus', 'tueren', 'schloss', 'kameras', 'maeher', 'ablaeufe'] },

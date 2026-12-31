@@ -166,8 +166,9 @@ für zu. Eine Bedingung direkt vor `lock.lock` verhindert das.
 | Temperatur und Luftfeuchte | je Raum ein Wert |
 | Wetter | von selbst aus dem Wetterdienst, an der Wand und als Sonne im Grundriss |
 | Strom, Sonne, Speicher | aus dem Energie-Dashboard, unter „Energie“ |
-| Klingel, Tank oder Akku des Autos, USV, Backofen und andere Maschinen | nur über die [Datei](#als-datei) |
-| Lautsprecher, Bewegungsmelder, Taster, Luftqualität und alles andere | nein |
+| Klingel, Personensensor der Kamera, Paketablage | unter [Einstellungen › Klingel und Kamera](#klingel-und-kamera) |
+| Tank oder Akku des Autos, USV, Backofen und andere Maschinen | nur über die [Datei](#als-datei) |
+| Lautsprecher, Bewegungsmelder, andere Taster, Luftqualität und alles andere | nein |
 
 **Eine Lampe an Zwischenstecker oder Relais** ist in Home Assistant ein Schalter. Dann fehlt sie im Grundriss, in der Zahl der Lichter und bei „Alle aus“,
 und Kinder dürfen sie nicht schalten. Stell sie dort um: Einstellungen › Geräte & Dienste › Entitäten, die Entität öffnen, Zahnrad, **Anzeigen als** auf
@@ -601,9 +602,23 @@ steht nirgends.
 
 ## Klingel und Kamera
 
-Klingelt es oder sieht eine Kamera jemanden, kommt eine Mitteilung aufs Handy. Ist jemand zu Hause, meldet Hus Personen nur von 21 bis 6 Uhr und nicht, wenn in den zehn Minuten davor eine Tür aufging.
-Weiß Hus nicht, ob jemand da ist, meldet es keine. Wer welche bekommt, stellt jede Person unter **Einstellungen › Konto** ein. Bilder der Kameras sehen nur Erwachsene.
-Woran Hus eine Person erkennt, steht an der Kamera unter `angaben.person`, siehe [Geräte](#geraete).
+Unter **Einstellungen › Klingel und Kamera** wählst du als Erwachsener einmal für das ganze Haus die Geräte aus Home Assistant aus.
+Unter **Einstellungen › Konto** entscheidet jeder für sich, welche Mitteilungen aufs Handy kommen. Öffne Hus dafür über die eigene HTTPS-Adresse.
+
+- **Klingel.** Wähle den Taster. Meldet er mehrere Ereignisse, nimm das fürs Klingeln, etwa `ring`. Bei „jedes“ kann auch eine Bewegung die Klingel auslösen.
+  Bei einem Kontakt wählst du „geht an“ oder, wenn er in Ruhe an ist, „geht aus“. Wähle als Taster keinen Türkontakt, der eine echte Türöffnung melden soll.
+  Unter „Tür dazu“ kannst du den Kontakt der Haustür wählen. Dann verschwindet das Klingeln von der Wand, sobald jemand öffnet.
+  Im Konto kannst du für den Fall, dass jemand zu Hause ist, „nach 20 Sekunden“ wählen. Öffnet jemand vorher, bleibt dein Handy still.
+- **Person vor der Kamera.** Blende die Kamera zuerst in ihrem Raum ein. Tippe unter „Klingel und Kamera“ auf die Kamera und wähle den Sensor, der nur bei Personen angeht.
+  Trägst du als Ort „im Garten“ ein, heißt die Mitteilung „Person im Garten“. Nur Erwachsene sehen die Bilder. Ist jemand zu Hause, meldet Hus Personen nur von 21 bis 6 Uhr
+  und nur, wenn in den zehn Minuten davor keine Tür aufging. Weiß Hus nicht, ob jemand da ist, meldet es keine.
+- **Paketablage.** Richte zuerst die Klingel ein. Wähle unter „Ablageort hinzufügen“ den Kontakt einer sichtbaren Außentür oder eines Fensters.
+  Trage als Ort etwa „im Schuppen“ ein und unter „Was aufgeht“ auf Wunsch „die Schuppentür“. Wenn niemand zu Hause ist und die Tür innerhalb von fünf Minuten nach dem Klingeln
+  aufgeht und weniger als zwei Minuten offen bleibt, meldet Hus „Paket im Schuppen“. Bleibt die Tür länger offen, meldet Hus die Türöffnung.
+
+Mit „Zuordnung entfernen“ löst du die Verbindung in Hus. Mit „Rückgängig“ holst du sie zurück. Ohne Klingel bleiben die Ablageorte gespeichert und die Paketmeldungen pausieren.
+
+Die [Einrichtungsdatei](#als-datei) enthält dieselben Angaben. An der Kamera stehen `angaben.person` und `angaben.ort`, am Kontakt `angaben.paket` und `angaben.paket_tuer` ([Geräte](#geraete)).
 
 ### `klingel`
 

@@ -280,6 +280,76 @@ describe('Eine Person vor der Kamera', () => {
 	});
 });
 
+describe('In den Einstellungen ändert sich, was klingelt oder jemanden sieht', () => {
+	const taster = { entity: KLINGEL, bei: 'off', tuer: HAUSTUER };
+	const einrichten = (k: unknown, person: string | null = PERSON) => einrichtung_laden(JSON.stringify({ geraete: { [GARTEN]: { angaben: { person, ort: 'im Garten' } } }, einstellungen: { klingel: k } }));
+	beforeEach(() => gleich(3600_000));
+	afterEach(() => einrichten(taster));
+
+	it('bleibt alles beim Alten, bleibt auch das Klingeln stehen und wartet weiter', async () => {
+		s.setzen('person.ben', 'home');
+		await bis(() => haus().geraete['person.ben'].da === true);
+		klingeln();
+		await kam(2);
+		await einrichten(taster);
+		expect(haus().geklingelt).not.toBeNull();
+		await db.insert(fertigMeldung).values({ benutzerId: ben.id, geraetId: 'klingel_sofort', an: false });
+		await gleich(20_500);
+		expect((await kam(1)).map((p) => p.an)).toEqual(['ben']);
+		s.setzen('person.ben', 'not_home');
+	});
+	it.each([['eine andere Klingel', { entity: 'binary_sensor.klingel_hinten', tuer: HAUSTUER }], ['keine Klingel mehr', null]])('%s: nichts vom alten Klingeln an der Wand, auf dem Handy oder als Paket', async (_, neu) => {
+		await db.insert(fertigMeldung).values({ benutzerId: ben.id, geraetId: 'klingel_sofort', an: false });
+		s.setzen('person.ben', 'home');
+		await bis(() => haus().geraete['person.ben'].da === true);
+		klingeln();
+		await kam(1);
+		await einrichten(neu);
+		expect(haus().geklingelt).toBeNull();
+		await gleich(20_500);
+		await gleich();
+		expect(post).toEqual([]);
+		s.setzen('person.ben', 'not_home');
+		await bis(() => haus().geraete['person.ben'].da === false);
+		for (const z of ['on', 'off']) s.setzen(GARTENTUER, z);
+		expect((await kam(2)).map((p) => p.titel)).toEqual(Array(2).fill('Fenster Garage geöffnet'));
+	});
+	it('was der Push-Dienst noch nicht angenommen hat, kommt nach dem Wechsel nicht mehr', async () => {
+		dienst.sagt = () => Promise.reject(new WebPushError('nein', 400, {}, '', ''));
+		klingeln();
+		s.setzen(PERSON, 'on');
+		await gleich(200);
+		await einrichten(null, null);
+		dienst.sagt = () => Promise.resolve();
+		await abwesend_nachholen();
+		await gleich();
+		expect(post).toEqual([]);
+	});
+	it('auch während Home Assistant neu startet, verwirft Hus ausstehende Meldungen einer abgewählten Kamera', async () => {
+		let versuche = 0;
+		dienst.sagt = () => { versuche++; return Promise.reject(new WebPushError('nein', 400, {}, '', '')); };
+		s.setzen(PERSON, 'on');
+		await bis(() => versuche === 2);
+		s.neustart();
+		await bis(() => haus().leitung === 'getrennt');
+		await einrichten(taster, null);
+		dienst.sagt = () => Promise.resolve();
+		await abwesend_nachholen();
+		await bis(() => haus().leitung === 'ja', 6000);
+		expect(post).toEqual([]);
+	});
+	it('eine abgewählte Kamera meldet auch die wartende Person nicht mehr', async () => {
+		klingeln();
+		await kam(2);
+		s.setzen(PERSON, 'on');
+		await gleich();
+		await einrichten(taster, null);
+		await gleich(91_000);
+		await gleich();
+		expect(post).toEqual([]);
+	});
+});
+
 describe('Ist der Push-Dienst nicht zu erreichen', () => {
 	const nein = () => Promise.reject(new WebPushError('nein', 400, {}, '', ''));
 	it('versucht es Hus jede Minute wieder, nur bei wem es fehlt, höchstens zwölf Stunden', async () => {

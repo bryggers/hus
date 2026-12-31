@@ -835,6 +835,12 @@ In Home Assistant gibt es keine, dort liefert niemand den Service Worker aus.
 
 ### Klingel, Kamera, Türen (`lib/abwesend.ts`, `lib/server/abwesend.ts`)
 
+[Klingel und Kamera](einrichtung.md#klingel-und-kamera) liest die Zuordnungen aus den Einstellungen und den Angaben am Gerät (`lib/server/besuch.ts`).
+Vor dem Sichern prüft Hus die Bestätigung der Person und vergleicht die Zuordnung mit dem Stand beim Öffnen. Andere Felder am Gerät bleiben erhalten.
+Für „Rückgängig“ merkt sich Hus pro Person die letzte entfernte Zuordnung höchstens zehn Minuten lang. Ist der Sensor inzwischen anders vergeben, bleibt die neue Zuordnung bestehen.
+Eine andere Klingel verwirft das alte Klingeln und noch wartende Meldungen dazu. Wechselt der Personensensor, verwirft Hus die wartende Meldung der betroffenen Kamera.
+Entfällt eine Ablage, während die Tür offen ist, zählt die Öffnung als Türmeldung.
+
 Die `Wache` bekommt jede Meldung aus Home Assistant, merkt sich, was davor war, und sagt, was sich zu melden lohnt. Hinaus geht es sofort, auch in
 der Nachtruhe, an alle Erwachsenen, die es nicht abgestellt haben. Kinder sehen die Schalter nicht.
 

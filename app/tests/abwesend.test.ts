@@ -159,6 +159,37 @@ describe('Ein Paket', () => {
 	});
 });
 
+describe('Die Einrichtung ändert sich, während ein Bote an der Tür ist', () => {
+	const offen = () => {
+		const h = haus();
+		h.klingel('15:59');
+		expect(h.um('16:00', schuppen('offen'))).toEqual([]);
+		return h;
+	};
+	it('ohne Paketort meldet sich die Tür, wie sie es sonst getan hätte', () => {
+		const h = offen();
+		const { paket: _, paket_tuer: __, ...ohne } = schuppen('offen');
+		expect(h.um('16:00:30', ohne)).toEqual(['Tür Schuppen geöffnet. Niemand ist zu Hause.']);
+		expect(h.w.naechste()).toBeNull();
+	});
+	it('ein anderer Paketort gilt sofort', () => {
+		const h = offen();
+		expect(h.um('16:00:30', { ...schuppen('zu'), paket: 'am Gartenhaus' })[0]).toMatch(/^Paket am Gartenhaus\./);
+	});
+	it('ist bei Ablauf der Frist die Anwesenheit unklar, wartet Hus nicht auf einen Zeitpunkt in der Vergangenheit', () => {
+		const h = offen();
+		expect(h.um('16:03', schuppen('offen'), null)).toEqual([]);
+		expect(h.w.naechste()).toBeNull();
+		expect(h.um('16:04', schuppen('offen'))).toEqual(['Tür Schuppen geöffnet. Niemand ist zu Hause.']);
+		expect(h.um('16:05', schuppen('offen'))).toEqual([]);
+	});
+	it('ist die Tür nicht mehr dabei, wartet nichts ewig auf sie', () => {
+		const h = offen();
+		h.spaeter('16:03');
+		expect(h.w.naechste()).toBeNull();
+	});
+});
+
 describe('Es klingelt', () => {
 	const [DA, WEG] = ['Es hat geklingelt', 'Es hat geklingelt. Niemand ist zu Hause.'];
 	it('ist niemand da, kommt es sofort und nur einmal', () => {
