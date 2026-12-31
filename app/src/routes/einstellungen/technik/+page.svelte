@@ -32,7 +32,7 @@
 
 	let { data } = $props();
 	const live = live_holen();
-	const ungewiss = $derived(von_art(live.haus, 'tor', 'schloss').some((g) => g.vermutet));
+	const ungewiss = $derived(von_art(live.haus, 'tor', 'schloss').some((g) => g.vermutet || g.impuls));
 	const v = $derived(data.verbindung);
 	const z = $derived(data.zugang);
 	const HA = '/einstellungen/home-assistant';

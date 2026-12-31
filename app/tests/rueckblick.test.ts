@@ -248,6 +248,18 @@ describe('Am Haus', () => {
 		expect(await schalter([])).toEqual({});
 		expect(await schalter([{ id: 'switch.monitor', ort: [2, 0], breite: 0.6, nach: 's' }])).toEqual({ 'switch.monitor': [[AB, { an: true, weg: false }], [AB + 600, { an: false, weg: false }]] });
 	});
+	it('zeigt im Rückblick die Fahrt mit dem Handsender und lässt den ausgeblendeten Torkontakt selbst weg', async () => {
+		const tor = 'cover.garagentor', kontakt = 'binary_sensor.torkontakt';
+		s.dazu(kontakt, 'off', { friendly_name: 'Torkontakt', device_class: 'garage_door' }, 'garage');
+		s.setzen(tor, 'closed', { assumed_state: true });
+		s.verlauf.set(tor, [{ s: 'closed', a: { assumed_state: true }, lu: AB }]);
+		s.verlauf.set(kontakt, [{ s: 'off', a: { device_class: 'garage_door', last_seen: AB }, lu: AB }, { s: 'on', lu: AB + 600 }, { s: 'off', lu: AB + 1200 }]);
+		await einrichtung_laden(JSON.stringify({ geraete: { [tor]: { angaben: { torkontakt: kontakt } }, [kontakt]: { sichtbar: false } } }));
+		await neu_einlesen();
+		const f = await rueckblick(TAG, JETZT);
+		expect(f.geraete[kontakt]).toBeUndefined();
+		expect(f.geraete[tor]?.map(([um, g]) => [um, g.stand])).toEqual([[AB, 'zu'], [AB + 600, 'offen'], [AB + 1200, 'zu']]);
+	});
 	it('Kinder und Fremde sehen ihn nicht', async () => {
 		const weg = '/rueckblick/film?tag=2027-05-04';
 		expect((await rufen('GET', weg, { cookies: cookies.Ida })).status).toBe(403);

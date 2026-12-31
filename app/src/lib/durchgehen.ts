@@ -19,8 +19,10 @@ export function durchgehen({ geraete, bereiche }: Pick<EinstellungenDaten, 'gera
 	const kontakt = kontakte.some(als_tuer);
 	const aussen = da.filter((g) => !g.innen && !g.wohl_innen);
 
+	const tore = antriebe.filter((g) => g.einzelnes_tor && g.sichtbar && (g.tuer || kontakt));
+	const am_tor = new Set(tore.flatMap((g) => g.tuer || []));
 	const am_schloss = new Set(schloesser.flatMap((g) => g.tuer || []));
-	const warum = (g: Eintrag) => (am_schloss.has(g.id) ? 'zählt über das Schloss trotzdem' : g.abgelehnt ? 'hier ausgeblendet' : raum.get(g.raum ?? '')?.sichtbar === false ? 'Raum ausgeblendet' : 'in Home Assistant ausgeblendet');
+	const warum = (g: Eintrag) => (am_tor.has(g.id) ? 'zählt über das Tor trotzdem' : am_schloss.has(g.id) ? 'zählt über das Schloss trotzdem' : g.abgelehnt ? 'hier ausgeblendet' : raum.get(g.raum ?? '')?.sichtbar === false ? 'Raum ausgeblendet' : 'in Home Assistant ausgeblendet');
 	const verborgen = [...weg.filter((g) => g.abgelehnt || !g.ohne_klasse), ...antriebe.filter((g) => fehlt(g) && g.antrieb!.ist !== 'markise' && !ist_sicher(g))];
 	return {
 		/** Home Assistant sagt nicht, was sie sind. Hus zeigt sie erst, wenn es jemand weiß. */
@@ -32,6 +34,7 @@ export function durchgehen({ geraete, bereiche }: Pick<EinstellungenDaten, 'gera
 		/** Rollläden, bei denen es feststeht. */
 		sicher: antriebe.filter((g) => g.sichtbar && ist_sicher(g)).length,
 		rolllaeden: alle.filter((g) => g.art === 'rollladen' && g.sichtbar && !g.nur_lamellen && (g.tuer || kontakt)),
+		tore,
 		schloesser,
 		/** Ein Fenster führt nie in ein anderes Zimmer. Durchzugehen sind nur die Türen. */
 		tueren: aussen.filter((g) => g.form !== 'fenster'),
@@ -40,6 +43,6 @@ export function durchgehen({ geraete, bereiche }: Pick<EinstellungenDaten, 'gera
 		/** Kühlschrank, Waschmaschine, Briefkasten: Falls sich Hus dabei irrt, lässt es sich hier umstellen. */
 		an_geraeten: kontakte.filter((g) => !g.sichtbar && !g.abgelehnt && g.am_geraet),
 		/** Was sonst zählte und es nicht tut, mit dem Grund. */
-		verborgen: verborgen.map((g) => ({ g, warum: warum(g), zaehlt: am_schloss.has(g.id) }))
+		verborgen: verborgen.map((g) => ({ g, warum: warum(g), zaehlt: am_schloss.has(g.id) || am_tor.has(g.id) }))
 	};
 }

@@ -142,7 +142,14 @@ function letzter_blick(rufe: Ruf[], seite: boolean): { rufe: Ruf[]; schon: Dabei
 		if (r.domain !== 'cover' || r.neigung !== undefined || (hin === 'auf' && !tor)) return [r];
 		let ziel = r.ziel;
 		if (tor) {
-			const l = ziel.flatMap(antriebe).filter((x) => x.stand === 'offen' || x.stand === 'unklar' || (hin === 'auf' && x.stand === 'zu')).map((x) => x.id);
+			// Auch zwischen dem Bestätigen und dem Senden kann jemand das Tor am Handsender schließen.
+			const l = ziel.flatMap(antriebe).filter((x) => {
+				if (hin === 'zu') {
+					const g = abgelesen(x.id);
+					if (g?.tuer && g.stand === 'zu' && !g.faehrt) return false;
+				}
+				return x.stand === 'offen' || x.stand === 'unklar' || (hin === 'auf' && x.stand === 'zu');
+			}).map((x) => x.id);
 			const dort = l.flatMap((id) => {
 				const f = hin === 'auf' || hin === 'zu' ? fahrten.erledigt(id, hin, um) : null;
 				// Kennt es nur „offen“ und „zu“, sagt sein Schweigen nichts: Es fährt vielleicht noch.

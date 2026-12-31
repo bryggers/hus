@@ -23,6 +23,8 @@ export function handgriffe(g: Geraet, { darf, darf_auf }: { darf: boolean; darf_
 		case 'tor': {
 			const [auf, zu] = [{ text: 'Öffnen', was: 'auf' }, { text: 'Schließen', was: 'zu' }];
 			// Meldet es sich nicht zurück, öffnet „Schließen“ es vielleicht. Dann braucht beides Face ID. Anhalten darf es jeder, der es bedient.
+			if (g.antrieb_weg) return [];
+			if (g.impuls && !g.vermutet) return nur([g.stand === 'zu' ? auf : zu, darf_auf], [STOPP, faehrt_wohl(g)]);
 			if (g.vermutet) return nur([auf, darf_auf], [zu, darf_auf], [STOPP, faehrt_wohl(g)]);
 			return g.stand === 'zu' ? nur([auf, darf_auf]) : [zu];
 		}

@@ -77,7 +77,7 @@ type Kontakte = {
 };
 
 /** Alles an einem Gerät, was sich nicht mit dem Zustand ändert. */
-export type Def = Pick<Geraet, 'id' | 'art' | 'name' | 'lang' | 'raum' | 'symbol' | 'rang' | 'form' | 'behang' | 'innen' | 'nur_weg' | 'tuer' | 'zweck' | 'leise' | 'freigabe' | 'schalter' | 'oben' | 'platz' | 'radius' | 'dosiert' | 'fahrenheit' | 'melder' | 'weitergesagt' | 'ohne_fernbedienung'> & { fern?: Fern; begleiter?: Begleiter; /** Woran Hus merkt, dass ein Thermostat heizt, wenn es selbst nichts sagt (`angaben.heizt`, `heizt_ab`). */ heizsensor?: { entity: string; ab?: number; ort?: string }; /** So viele Stunden ohne Pause sind zu lange (`angaben.dauerlauf`). */ dauerlauf?: number; /** Ist das aus, ruht es (`angaben.nur_wenn`). */ nur_wenn?: string; /** Wer sagt, ob es zu ist: an einer Öffnung sie selbst, an Schloss und Rollladen die Tür davor (`tuer`), wie die heißt und ob sie eine Innentür ist. */ kontakte?: Kontakte; /** Ein Schloss, für das in Home Assistant kein Standardcode steht. */ ohne_code?: true; /** Ein Mähroboter, dessen Integration auch seine Karte schickt (dreame.ts). */ dreame?: true; /** Welches Gerät in Pleje dasselbe ist, `false`: keins (pflege.ts). */ pflege?: number | false; /** Hier legen Boten Pakete ab, und was dabei aufgeht (lib/abwesend.ts). */ paket?: string; paket_tuer?: string; /** Woran Hus merkt, dass eine Kamera eine Person sieht, und wo das ist. */ person?: { entity: string; ort?: string } };
+export type Def = Pick<Geraet, 'id' | 'art' | 'name' | 'lang' | 'raum' | 'symbol' | 'rang' | 'form' | 'behang' | 'innen' | 'nur_weg' | 'tuer' | 'zweck' | 'leise' | 'freigabe' | 'schalter' | 'oben' | 'platz' | 'radius' | 'dosiert' | 'fahrenheit' | 'melder' | 'weitergesagt' | 'ohne_fernbedienung'> & { fern?: Fern; begleiter?: Begleiter; /** Woran Hus merkt, dass ein Thermostat heizt, wenn es selbst nichts sagt (`angaben.heizt`, `heizt_ab`). */ heizsensor?: { entity: string; ab?: number; ort?: string }; /** So viele Stunden ohne Pause sind zu lange (`angaben.dauerlauf`). */ dauerlauf?: number; /** Ist das aus, ruht es (`angaben.nur_wenn`). */ nur_wenn?: string; /** Wer sagt, ob es zu ist: an einer Öffnung sie selbst, am Tor der Torkontakt, an Schloss und Rollladen die Tür davor (`tuer`), wie die heißt und ob sie eine Innentür ist. */ kontakte?: Kontakte; /** Ein Schloss, für das in Home Assistant kein Standardcode steht. */ ohne_code?: true; /** Ein Mähroboter, dessen Integration auch seine Karte schickt (dreame.ts). */ dreame?: true; /** Welches Gerät in Pleje dasselbe ist, `false`: keins (pflege.ts). */ pflege?: number | false; /** Hier legen Boten Pakete ab, und was dabei aufgeht (lib/abwesend.ts). */ paket?: string; paket_tuer?: string; /** Woran Hus merkt, dass eine Kamera eine Person sieht, und wo das ist. */ person?: { entity: string; ort?: string } };
 
 /** Was zu einem Apple TV gehört: die Fernbedienung, ob ein Textfeld wartet, und der Eintrag, über den Text geht. */
 export type Fern = { remote: string; tastatur: string | null; eintrag: string | null };
@@ -110,6 +110,8 @@ export type Kandidat = {
 	/** Tür oder Fenster, auch mit Antrieb. */
 	form?: Geraet['form'];
 	behang?: Geraet['behang'];
+	/** Ein Tor mit einem einzelnen Antrieb kann seinen Stand von einem Kontakt bekommen. */
+	einzelnes_tor?: true;
 	/** Ein Antrieb: was er ist, und woran Hus das sieht. `gesagt`: Jemand hat es in Hus eingestellt. `gruppe`: Er steckt in einer Torgruppe. `erkannt`: was er ohne das wäre. `klasse`: wie Home Assistant ihn nennt, bei `relais` heißt dort jeder so. */
 	antrieb?: { ist: Antriebsart; weil?: Erkannt['weil'] | 'gesagt' | 'gruppe' | 'schalter'; erkannt: Erkannt; klasse?: string; relais?: true };
 	/** Schalter, Skript, Szene: fragt nach Face ID. `vermutet`: Das täte es auch, ohne dass es jemand eingestellt hat, bei `frueher` nur noch, weil es einmal nach Türöffner klang. */
@@ -118,7 +120,7 @@ export type Kandidat = {
 	frueher?: true;
 	/** Eine Szene oder Gruppe: was darin nur mit Face ID geht. Dann fragt sie auch, egal, was für sie selbst eingestellt ist. */
 	darin?: { id: string; name: string; raum: string | null };
-	/** Ein Schloss oder Rollladen: die Tür dazu. `false`: Jemand will keine. */
+	/** Ein Schloss, Rollladen oder Tor und der Kontakt dazu. `false`: Jemand will keine. */
 	tuer?: string | false;
 	/** Der sichtbare Griff, der denselben Kontakt schon anzeigt. */
 	griff?: string;
@@ -746,9 +748,11 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 		const angaben = w?.angaben ?? {};
 		const form = art === 'oeffnung' ? (angaben.form ?? form_von(ha_name, klasse_von(id))) : art === 'tor' ? (angaben.form ?? form_am_antrieb(id)) : undefined;
 		const freigabe = fragt(id, z) || knopf_fragt(id);
-		const tuer = tuer_von(id, art);
+		const einzelnes_tor = art === 'tor' && form !== 'fenster' && domain(id) === 'cover' && !mitglieder(z).length;
+		const tuer = einzelnes_tor ? angaben.torkontakt : tuer_von(id, art);
 		const antrieb = domain(id) === 'cover' && ANTRIEBE.has(art) ? antrieb_von(id, z) : undefined;
-		const behang = art === 'rollladen' ? behang_von(antrieb?.klasse, ha_name) : undefined;
+		const wahl = art === 'rollladen' ? angaben.behang ?? behang_von(antrieb?.klasse, ha_name) : undefined;
+		const behang = wahl === 'rollladen' ? undefined : wahl;
 		const darin = kann_freigabe(id, art) ? schuld(id) : undefined;
 		const name = w?.name ?? (art === 'oeffnung' ? oeffnung_name(roh) : roh);
 		// Weiß niemand, ob es ruht, ist es zu sehen: Vielleicht läuft es gerade.
@@ -771,6 +775,7 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 			...(art === 'klima' && kann_kuehlen(z.attributes) ? { kuehlt: true as const } : {}),
 			...(form ? { form } : {}),
 			...(behang ? { behang } : {}),
+			...(einzelnes_tor ? { einzelnes_tor: true as const } : {}),
 			...(antrieb ? { antrieb: als_art(antrieb.ist) === art ? antrieb : { ...antrieb, ist: 'tor' as const, weil: geschuetzt_dahinter(id) ? ('schalter' as const) : ('gruppe' as const) } } : {}),
 			...(freigabe ? { freigabe } : {}),
 			...(knopf_fragt(id) ? { vermutet: true as const } : {}),
@@ -1179,7 +1184,7 @@ function aus_antrieben({ vermutet: _, ...g }: Geraet, gehoert: Sicht, name: (id:
  * Ein Kontakt und eine Gruppe kennen nur „zu“ und „nicht zu“: Sagt der Griff daneben oder darin „gekippt“, meint ihr „an“ dasselbe. Steht der
  * Griff auf „zu“ und der Kontakt sagt „an“, ist die Tür offen und nur der Griff schon gedreht.
  */
-function kontakt_lesen({ id, name: tuer, doppelt, gesehen, tage = NACH_TAGEN }: Kontakte, gehoert: Sicht, name: (id: string) => string): { kontakt: Kontakt; stumm: string[] } {
+function kontakt_lesen({ id, name: tuer, doppelt, gesehen, tage = NACH_TAGEN }: Kontakte, gehoert: Sicht, name: (id: string) => string, jetzt = Math.floor(Date.now() / 1000)): { kontakt: Kontakt; stumm: string[] } {
 	const mit_doppelten = (l: string[]) => [...new Set(l.flatMap((x) => [x, ...doppelt(x)]))];
 	const baum = mit_allem(id, gehoert);
 	const alle = mit_doppelten(baum);
@@ -1189,7 +1194,6 @@ function kontakt_lesen({ id, name: tuer, doppelt, gesehen, tage = NACH_TAGEN }: 
 		return z?.state === 'on' && nur_gekippt(x) ? { ...z, state: 'tilted' } : z;
 	});
 	// Eine Gruppe meldet oft nur, wenn sich ihr Stand ändert. Entscheidend ist das letzte Lebenszeichen jedes einzelnen Griffs.
-	const jetzt = Math.floor(Date.now() / 1000);
 	let alt: { id: string; um: number } | undefined;
 	const stumm: string[] = [];
 	for (const x of baum) {
@@ -1222,6 +1226,37 @@ function aus_kontakten(g: Geraet, k: NonNullable<Def['kontakte']>, gehoert: Sich
 	return { ...g, weg: true, stand: null, ...(stand && darin.length ? { fehlt: darin.map(name) } : {}) };
 }
 
+/** Auch nach einer Änderung in Home Assistant darf etwa ein Bewegungsmelder mit „aus“ kein geschlossenes Tor bestätigen. */
+function meldet_selbst(k: Kontakte, gehoert: Sicht): boolean {
+	return mit_allem(k.id, gehoert).every((x) => [x, ...k.doppelt(x)].every((id) => {
+		const z = gehoert.get(id);
+		if (!z || !stellung(z)) return true; // Ob es einen zweiten Kontakt gibt, prüft kontakt_lesen.
+		if (angenommen(z)) return false;
+		if (domain(id) === 'group') return mitglieder(z).length > 0;
+		return erkennen(id, z) === 'oeffnung' || (id === k.id && waehlbar(id, z) === 'oeffnung');
+	}));
+}
+
+/**
+ * Ein Handsender ändert nur den Kontakt. Der letzte Befehl eines Funkantriebs sagt dann nichts mehr über die Stellung.
+ * Eine echte Meldung „offen“ zählt immer, auch während der Fahrt. Für den Impuls bleibt die Bestätigung nötig.
+ */
+export function mit_torkontakt({ vermutet, ...g }: Geraet, k: Kontakte, gehoert: Sicht, name: (id: string) => string, jetzt?: number): Geraet {
+	const { kontakt, stumm } = kontakt_lesen(k, gehoert, name, jetzt);
+	const motor_offen = !!g.faehrt || (!vermutet && g.stand === 'offen');
+	const offen = kontakt.stand === 'offen' || kontakt.stand === 'gekippt';
+	const zu = kontakt.stand === 'zu' && !stumm.length && meldet_selbst(k, gehoert);
+	const stand = motor_offen || offen ? 'offen' : zu ? 'zu' : null;
+	return {
+		...g, tuer: k.griff ?? k.id, stand, seit: motor_offen && !offen ? g.seit : kontakt.seit,
+		weg: g.weg && !stand,
+		...(g.weg ? { antrieb_weg: true } : {}),
+		...(vermutet ? { impuls: true } : {}),
+		...(!stand ? { vermutet: 'unbekannt' as const } : {}),
+		...(kontakt.ueberfaellig ? { ueberfaellig: kontakt.ueberfaellig } : {})
+	};
+}
+
 /** Läuft keins, meldet die Entity nichts, und auch die beiden anderen gelten nicht. */
 function programm_lesen(b: Begleiter, zustaende: Sicht): Pick<Geraet, 'programm' | 'fertig_um' | 'wartet'> {
 	const [programm, wartet] = [b.programm, b.wartet].map((x) => {
@@ -1243,6 +1278,7 @@ export function ablesen(d: Def, zustaende: Sicht, name: (id: string) => string =
 	// Eine Gruppe aus Schlössern behauptet immer, sie könne die Falle ziehen. Kann es eins darin nicht, lehnt Home Assistant den ganzen Auftrag ab.
 	if (g.falle && !einzelne(d.id, gehoert).every((x) => zieht_falle(gehoert.get(x)))) delete g.falle;
 	if (d.kontakte && d.art === 'oeffnung') return aus_kontakten(g, d.kontakte, gehoert, name);
+	if (d.art === 'tor' && d.kontakte) return mit_torkontakt(g, d.kontakte, gehoert, name);
 	if (d.kontakte) g.kontakt = { ...kontakt_lesen(d.kontakte, gehoert, name).kontakt, ...(d.kontakte.griff ? { griff: d.kontakte.griff } : {}), ...(d.kontakte.innen ? { innen: true as const } : {}) };
 	if (d.schalter) {
 		// Weiß niemand, ob sie an sein soll, zeigt Hus lieber nichts.

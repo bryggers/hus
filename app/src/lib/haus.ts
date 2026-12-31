@@ -98,6 +98,9 @@ export type Geraet = {
 	 * Home Assistant zuletzt schickte. Zu ist es deshalb nie, `stand` und `zu` sind dann `null`.
 	 */
 	vermutet?: 'zu' | 'offen' | 'unbekannt';
+	/** Der Kontakt kennt die Stellung, der Antrieb selbst meldet sie nicht. */
+	impuls?: true;
+	antrieb_weg?: true;
 	/** Dieselben, je Antrieb dahinter: die Nummer seiner letzten Fahrt, solange er noch fährt, um ein halb kleiner (server/fahrten.ts). In einer Gruppe steht mit 0, wer noch nie fuhr. */
 	fahrten?: Record<string, number>;
 	/** rollladen: wohin er fahren soll. Nur im Browser, bis er dort ist (lib/vorab.ts). */
@@ -116,7 +119,7 @@ export type Geraet = {
 	innen?: boolean;
 	/** oeffnung: fällt nur auf, wenn alle weg sind, etwa die Tür zum Garten. person: steht nur da, wenn sie unterwegs ist. */
 	nur_weg?: true;
-	/** rollladen, schloss: die Öffnung davor, und wie es um sie steht */
+	/** rollladen, schloss, tor: die Öffnung davor oder der Kontakt daran */
 	tuer?: string;
 	kontakt?: Kontakt;
 	/** schloss: abgeschlossen */
@@ -384,7 +387,10 @@ export function tuer_am_schloss(h: Pick<Haus, 'geraete'>, s: Geraet): Geraet | u
 	return s.gezogen && !s.weg ? { ...eigen, art: 'oeffnung', name: tuername(s.name), lang: tuername(s.lang), raum: s.raum, symbol: '', rang: s.rang, weg: false, stand: 'offen', seit: s.seit } : undefined;
 }
 /** Tore, Türen und Fenster der Außenhaut. Ist es keins, sagt Hus auch nicht, ob alles zu ist. */
-export const nach_aussen = (h: Haus): Geraet[] => [...von_art(h, 'tor', 'oeffnung'), ...von_art(h, 'schloss').flatMap((s) => tuer_am_schloss(h, s) ?? [])].filter((g) => !g.innen);
+export function nach_aussen(h: Haus): Geraet[] {
+	const am_tor = new Set(von_art(h, 'tor').map((g) => g.tuer));
+	return [...von_art(h, 'tor', 'oeffnung'), ...von_art(h, 'schloss').flatMap((s) => tuer_am_schloss(h, s) ?? [])].filter((g) => !g.innen && !am_tor.has(g.id));
+}
 /** Was davon nicht zu ist. */
 export const offene = (h: Haus): Geraet[] =>
 	nach_aussen(h)

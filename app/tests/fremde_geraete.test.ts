@@ -391,3 +391,56 @@ describe('Sonnenschutz', () => {
 		expect(x.plan.einlass('cover.b')).toBe(true);
 	});
 });
+
+describe('Ein Tor mit eigenem Kontakt', () => {
+	const tor = 'cover.hof';
+	const kontakt = 'binary_sensor.hof';
+	const haus = (motor: string, stand: string, funk = true, sichtbar = false) => bauen({
+		[tor]: z(motor, 'Hoftor', { device_class: 'gate', assumed_state: funk }),
+		[kontakt]: z(stand, 'Hofkontakt', { device_class: 'garage_door' })
+	}, [e(tor, 'keller'), e(kontakt, 'keller')], { eigen: [w(tor, { angaben: { torkontakt: kontakt } }), w(kontakt, { sichtbar })] }).haus;
+	it('zählt nach dem Schließen am Handsender als zu, obwohl die letzte Fahrt in Hus aufging', () => {
+		const h = haus('open', 'off');
+		expect(h.geraete[tor].stand).toBe('zu');
+		expect(haus_json(h)).toMatchObject({ alles_zu: true, offen: [], ungewiss: [] });
+	});
+	it('meldet nur das Tor, wenn der Kontakt auch selbst zu sehen ist', () => {
+		const h = haus('closed', 'on', true, true);
+		expect(haus_json(h)).toMatchObject({ alles_zu: false, offen: [{ id: tor }], ungewiss: [] });
+	});
+	it.each(['unavailable', 'unknown'])('übernimmt bei Kontaktstatus %s keine alte Vermutung des Motors', (stand) => {
+		expect(haus_json(haus('open', stand))).toMatchObject({ alles_zu: null, offen: [] });
+	});
+	it.each([
+		['Bewegungsmelder', { device_class: 'motion' }],
+		['alter Kontakt', { device_class: 'door', last_seen: Math.floor(Date.now() / 1000) - 30 * 86400 }],
+		['geschätzter Stand', { device_class: 'door', assumed_state: true }],
+		['Gruppe mit geschätztem Stand', { device_class: 'door', entity_id: ['binary_sensor.fluegel'] }]
+	] as const)('nimmt kein „zu“ von einem unzuverlässigen Kontakt an (%s)', (_, angaben) => {
+		const x = bauen({
+			[tor]: z('closed', 'Hoftor', { device_class: 'gate', assumed_state: true }),
+			[kontakt]: z('off', 'Hofkontakt', angaben),
+			'binary_sensor.fluegel': z('off', 'Flügel', { device_class: 'opening', assumed_state: true })
+		}, [e(tor, 'keller'), e(kontakt, 'keller')], { eigen: [w(tor, { angaben: { torkontakt: kontakt } })] });
+		expect(haus_json(x.haus).alles_zu).toBeNull();
+	});
+	it('kennt bei ausgefallenem Motor den Stand und meldet den fehlenden Antrieb', () => {
+		const h = haus('unavailable', 'off');
+		expect(h.geraete[tor]).toMatchObject({ stand: 'zu', antrieb_weg: true });
+		expect(haus_json(h)).toMatchObject({ alles_zu: true, stumm: [{ id: tor }] });
+	});
+	it('eine echte Meldung „offen“ zählt auf beiden Seiten, auch in Fahrt', () => {
+		for (const [motor, stand] of [['open', 'off'], ['closed', 'on'], ['opening', 'off'], ['closing', 'off']]) {
+			expect(haus_json(haus(motor, stand, false)).alles_zu, motor).toBe(false);
+		}
+	});
+});
+
+it('eine feste Wahl für den Sonnenschutz hat Vorrang, auch im Geräteblatt. Sie macht kein Tor zum Rollladen', () => {
+	const id = 'cover.a';
+	const x = (klasse: string) => bauen({ [id]: z('open', 'Bad', { device_class: klasse }) }, [e(id, 'kueche')], { eigen: [w(id, { angaben: { behang: 'rollo' } })] });
+	expect(x('shade').da[id].behang).toBe('rollo');
+	expect(x('curtain').k(id)?.behang).toBe('rollo');
+	expect(x('garage').da[id].art).toBe('tor');
+	expect(x('garage').da[id].behang).toBeUndefined();
+});

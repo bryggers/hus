@@ -89,17 +89,25 @@ du die Türzuordnung änderst oder entfernst, die Warnfrist verlängerst oder di
 
 ## Türen zuordnen
 
-Welche Tür an einem Schloss sitzt und welche vor einem Rollladen liegt, weiß Hus selten von selbst. Einmal gesagt, passt es darauf auf:
+Wähle für Schloss, Tor und Rollladen den passenden Kontakt.
 
 | | Wo du es sagst | Damit | Ohne |
 |---|---|---|---|
 | **Schloss** | in den Einstellungen nach „Türen durchgehen“ suchen, oder im Blatt des Schlosses „Tür dazu“ | schließt Hus nur ab, wenn sie zu ist | kennt Hus nur den Riegel. Es fährt ihn auch bei offener Tür aus und weiß nicht, dass sie offen steht |
+| **Tor** | unter „Türen durchgehen › Torkontakte“ oder beim Tor unter „Kontakt am Tor“ | erkennt Hus auch, wenn du das Tor mit dem Handsender öffnest oder schließt | kennt Hus nur die Meldung des Antriebs |
 | **Rollladen** | unter „Türen durchgehen › Rollläden“ oder im Blatt des Rollladens „Tür davor“ | bleibt er oben, solange sie offen steht, auch wenn alle anderen herunterfahren | fährt er herunter und sperrt aus, wer gerade auf der Terrasse sitzt |
 
 Hängt am Gerät eines Schlosses ein Türkontakt, wie bei Nuki, gehört er von selbst dazu.
 
+Wähle am Tor einen Kontakt, der nur dann „zu“ meldet, wenn das Tor ganz geschlossen ist. Prüfe das mit dem Handsender auf der Seite „Türen“.
+Ein offenes Tor zählt einmal, auch wenn der Kontakt in Hus zu sehen ist. Meldet eine Seite „offen“ oder fährt das Tor, bleibt es offen.
+Fehlt die Rückmeldung des Kontakts oder ist sie zu alt, gilt das Tor nie als zu. Melde dich zum Zuordnen, Wechseln oder Entfernen des Kontakts auf Nachfrage noch einmal an.
+
 Auch für Vorhänge, Jalousien, Plissees und Rollos kannst du eine Tür wählen. Bei verschiedenen Arten steht über der Auswahl
 „Sonnenschutz“. Steht die Tür offen, schließt Hus auch den Vorhang davor nicht.
+Zeigt Hus etwa ein Plissee statt eines Rollos, öffne in den Einstellungen den Raum und den Antrieb. Wähle unter „Das ist“ die passende Art und tippe auf „Sichern“.
+„Automatisch“ zeigt in Klammern, was Hus anhand der Angaben aus Home Assistant erkennt. Die Tür davor bleibt bei einem Wechsel zugeordnet.
+
 Hus fragt in den ersten Schritten nach, sobald es Kontakte zur Auswahl gibt.
 Die Kontakte aus demselben Raum stehen zuerst in der Liste. Hängt der Rollladen vor einem Fenster, wähle
 „keine Tür“. Hus ordnet einem Rollladen nie von selbst eine Tür zu.
@@ -199,8 +207,8 @@ In Hus steht alles davon auf einer Seite: in den Einstellungen nach „Türen du
 - **Hängt am Gerät eines Schlosses ein Türkontakt,** wie bei Nuki, gehört er von selbst dazu. Sonst wähl ihn beim Schloss unter „Tür dazu“ aus.
   Ohne ihn weiß Hus nur vom Riegel und nicht, ob die Tür zu ist.
 - **Zählt eine Tür, die nur ins Nebenzimmer führt,** mach sie zur Innentür.
-- **Meldet sich ein Funktor nicht zurück,** heißt es nie „Alles zu“, sondern „Hoftor unbekannt“. Ein Kontakt am Tor hilft: Damit lässt sich in
-  Home Assistant ein Antrieb bauen, der weiß, wie er steht.
+- **Meldet sich ein Funktor nicht zurück,** kannst du ihm [einen Kontakt zuordnen](#türen-zuordnen). Ohne Kontakt gilt es nie als zu.
+  Auch mit Kontakt fragt Hus beim Schließen nach dem Passkey. Manche Antriebe öffnen und schließen mit demselben Impuls.
 - **Verlangt ein Schloss einen Code,** gehört er in Home Assistant in die Einstellungen der Entität, als „Standardcode“. Hus fragt nie danach.
 
 ## Als Datei
@@ -304,6 +312,8 @@ Schlüssel ist die Entity.
 | `symbol` | eins von [diesen](#symbole) |
 | `art` | was es ist, nur wo Hus es nicht oder falsch erkennt ([Tabelle](#arten)) |
 | `angaben.lang` | der Name im Satz: „Garagentür“ statt „Schloss Garage“ |
+| `angaben.torkontakt` | Öffnungskontakt an einem einzelnen Tor, etwa `binary_sensor.garagentor`. Bei einem Fenster mit Antrieb oder einer Torgruppe gibt es diese Wahl nicht |
+| `angaben.behang` | `rollladen`, `vorhang`, `jalousie`, `plissee` oder `rollo`. Ohne Angabe erkennt Hus die Art selbst |
 | `angaben.tuer` | die Öffnung vor einem Rollladen oder an einem Schloss, auch eine Gruppe ([Türen zuordnen](#türen-zuordnen)). Eine Markise hat keine. Meldet sich ein Griff doppelt, zählt sein zweiter Kontakt von selbst mit. `false` heißt „keine Tür“. Bei einem Schloss gilt dann auch der Kontakt am selben Gerät nicht |
 | `angaben.meldetage` | nach wie vielen Tagen ohne Meldung Hus beim Tür- oder Fensterkontakt warnt. Möglich sind 1, 3 (Voreinstellung), 7, 14 und 30 Tage. 0 schaltet die Warnung aus |
 | `angaben.form` | `fenster`, `terrasse`, `tuer` |
@@ -430,6 +440,10 @@ Kennt Hus ein Wort nicht, steht es so da, statt „aus“. Ein eigener Sensor, d
 
 Hängt sie an einer Steckdose, die misst, braucht Hus für eine Uhrzeit mindestens fünf frühere Durchgänge. Mit `VM_URL` ([installation.md](installation.md)) liest es sie aus den letzten 200 Tagen, sonst aus den zehn, die Home
 Assistant aufhebt, und lernt ab da dazu, bis es neu startet.
+
+Die [Hus-Integration für Home Assistant](https://github.com/bryggers/hus-homeassistant) legt für jede dieser Maschinen einen Sensor an, etwa „Waschmaschine fertig um“.
+Du kannst ihn im Dashboard anzeigen oder als Zeitauslöser verwenden. Die Vorhersage kann sich ändern. Soll eine Automation erst laufen, wenn die Maschine aufhört, warte beim Attribut `running` auf den Wechsel von `true` zu `false`.
+Gib den Sensor in Home Assistant unter „Einstellungen › Sprachassistenten“ für Assist frei. Dann kannst du fragen „Wann ist die Waschmaschine fertig?“ oder „Wann ist der Trockner im Keller fertig?“
 
 **Eine Kaffeemaschine**, die über Home Connect mehr sagt als an und aus. `laeuft` ist an, solange sie brüht: Dann fällt sie im Grundriss auf (Möbel `kaffeemaschine`).
 

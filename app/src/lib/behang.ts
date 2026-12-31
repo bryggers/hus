@@ -8,7 +8,9 @@ export const BEHAENGE = {
 	jalousie: { eins: 'Jalousie', viele: 'Jalousien', artikel: 'die', wen: 'die' },
 	plissee: { eins: 'Plissee', viele: 'Plissees', artikel: 'das', wen: 'das' },
 	rollo: { eins: 'Rollo', viele: 'Rollos', artikel: 'das', wen: 'das' }
-};
+} as const;
+export type Behang = keyof typeof BEHAENGE;
+export const ist_behang = (w: unknown): w is Behang => typeof w === 'string' && Object.hasOwn(BEHAENGE, w);
 
 /** Home Assistant führt auch Rollos als „shade“. Der eigene Name in Hus bleibt frei wählbar. */
 export function behang_von(klasse: string | undefined, name: string): Geraet['behang'] {

@@ -6,18 +6,19 @@
 	 */
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { bezeichnung } from '#lib/behang';
 	import { MELDETAGE, NACH_TAGEN } from '#lib/kontakt';
 	import { RADIUS } from '#lib/musik';
 	import type { Punkt } from '#lib/flaechen';
 	import Musikplatz from './Musikplatz.svelte';
+	import Antriebswahl from './Antriebswahl.svelte';
 	import Tuerwahl from './Tuerwahl.svelte';
 	import Formblatt from './Formblatt.svelte';
 	import Schalter from './Schalter.svelte';
 	import Symbol from './Symbol.svelte';
 	import Symbolwahl from './Symbolwahl.svelte';
 	import { geraetesymbole } from '#lib/geraetesymbole';
-	import { antrieb_stimmt, antrieb_text, antrieb_wahl, eintrag_art, tuer_wert, type EinstellungenDaten, type Eintrag } from '#lib/einstellungen';
+	import { BEHAENGE } from '#lib/behang';
+	import { antrieb_stimmt, antrieb_text, antrieb_wert, antriebsart, antrieb_felder, TORKONTAKT, gewaehlter_behang, eintrag_art, tuer_wert, type EinstellungenDaten, type Eintrag } from '#lib/einstellungen';
 	import { reichweite_text, von_selbst, zeichen_name, type Reichweite } from '#lib/ablauf_form';
 	import { aktion } from '#lib/aktion';
 	import { live_holen } from '#lib/live.svelte';
@@ -57,11 +58,13 @@
 	let freigabe = $state(false);
 	let pflege = $state('');
 	/** Ein Antrieb: was er ist. */
-	let ist = $state<string>('rollladen');
+	let wahl_antrieb = $state<string>('rollladen');
+	const ist = $derived(antriebsart(wahl_antrieb));
 	let sendet = $state(false);
 
 	/** Eben hier bestätigt. Bis das Blatt wieder aufgeht, weiß es der Eintrag noch nicht. */
 	let bestaetigt = $state(false);
+	const behang = $derived(b.wert?.art === 'rollladen' && ist === 'rollladen' ? gewaehlter_behang(b.wert, wahl_antrieb) : undefined);
 	const antrieb = $derived(b.wert?.antrieb && (bestaetigt ? { ...b.wert.antrieb, weil: 'gesagt' as const } : b.wert.antrieb));
 	/** Steckt in einer Szene etwas, das nur mit Passkey geht, führt eine Zeile dorthin, wenn es dort etwas einzustellen gibt. */
 	const schuld = $derived(b.wert?.darin && daten.geraete.find((x) => x.id === b.wert?.darin?.id));
@@ -106,7 +109,7 @@
 			innen = !!geraet.innen;
 			nur_weg = !!geraet.nur_weg;
 			freigabe = !!geraet.freigabe;
-			ist = geraet.antrieb?.ist ?? 'rollladen';
+			wahl_antrieb = geraet.antrieb ? antrieb_wert(geraet) : 'rollladen';
 			bestaetigt = false;
 			pflege = String(geraet.pflege ?? '');
 			if (geraet.pflege !== undefined) void wahl_holen();
@@ -128,8 +131,8 @@
 			...(name.trim() !== g.name ? { name } : {}),
 			...(raum !== (g.raum ?? '') ? { raum } : {}),
 			...(sichtbar !== g.sichtbar ? { sichtbar: an(sichtbar) } : {}),
-			...(g.antrieb && ist !== g.antrieb.ist ? { ist } : {}),
-			...(g.tuer !== undefined && tuer !== '?' && tuer !== tuer_wert(g) ? { tuer } : {}),
+			...(g.antrieb ? antrieb_felder(g, wahl_antrieb) : {}),
+			...(g.tuer !== undefined && (!g.antrieb || ist === g.antrieb.ist) && tuer !== '?' && tuer !== tuer_wert(g) ? (g.einzelnes_tor ? { torkontakt: tuer } : { tuer }) : {}),
 			...(g.schalter !== undefined && schalter !== (g.schalter ?? '') ? { schalter } : {}),
 			...(g.meldetage !== undefined && tage !== g.meldetage ? { meldetage: String(tage) } : {}),
 			...(g.innen !== undefined && (innen !== g.innen || (nur_weg && !innen) !== g.nur_weg) ? { innen: an(innen), nur_weg: an(nur_weg && !innen) } : {}),
@@ -165,7 +168,7 @@
 	}
 </script>
 
-<Formblatt fragt anders={versetzt || radius !== anfang || symbol !== (b.wert?.eigenes_symbol ?? '')} offen={geraet !== null} ruht="unveraendert" titel={b.wert ? eintrag_art(b.wert).eins : ''} klein {onschliessen} onweg={b.leeren}>
+<Formblatt fragt anders={versetzt || radius !== anfang || symbol !== (b.wert?.eigenes_symbol ?? '')} offen={geraet !== null} ruht="unveraendert" titel={behang ? BEHAENGE[behang].eins : b.wert ? eintrag_art(b.wert).eins : ''} klein {onschliessen} onweg={b.leeren}>
 	{#snippet links(weg)}<button type="button" class="kopfknopf" onclick={weg}>Abbrechen</button>{/snippet}
 	{#snippet rechts()}<button type="submit" form={formular} class="kopfknopf fett" aria-disabled={sendet}>Sichern</button>{/snippet}
 	{@const g = b.wert}
@@ -188,13 +191,20 @@
 				<div class="blatt-karte">
 					<label class="blatt-zeile">
 						<span>Das ist</span>
-						<select bind:value={ist}>
-							{#each antrieb_wahl(g) as [id, wort] (id)}<option value={id}>{wort}</option>{/each}
-						</select>
+						<select bind:value={wahl_antrieb}><Antriebswahl {g} /></select>
 					</label>
+					{#if g.einzelnes_tor && ist === 'tor' && (daten.tueren.length || g.tuer)}
+						<label class="blatt-zeile">
+							<span>Kontakt am Tor</span>
+							<select bind:value={tuer}><Tuerwahl {g} tueren={daten.tueren} /></select>
+						</label>
+					{/if}
 					{#if ist === 'fenster'}<Schalter text="Nur melden, wenn alle weg sind" bind:checked={nur_weg} />{/if}
 					{#if ist === antrieb.ist && antrieb_stimmt(antrieb)}<button type="button" class="blatt-knopfzeile" aria-disabled={sendet} onclick={() => void stimmt()}>Stimmt, das ist {antrieb_stimmt(antrieb)}</button>{/if}
 				</div>
+				{#if g.einzelnes_tor && ist === 'tor' && (daten.tueren.length || g.tuer)}
+					<p class="blatt-fussnote">{#if tuer && !daten.tueren.some((t) => t.id === tuer)}Der Kontakt fehlt in Home Assistant. Prüfe die Zuordnung.{:else}{TORKONTAKT}{/if}</p>
+				{/if}
 				{#if antrieb_text(antrieb, ist, passkey_wort)}<p class="blatt-fussnote">{antrieb_text(antrieb, ist, passkey_wort)}{ist === 'fenster' && nur_weg ? ' Solange jemand zu Hause ist, darf es offen stehen.' : ''}</p>{/if}
 			{/if}
 
@@ -209,7 +219,7 @@
 					{/if}
 				</div>
 				<p class="blatt-fussnote">„{fest(g.darin.name)}“ gehört dazu und geht nur mit {passkey_wort}. Deshalb gilt das auch für {g.art === 'szene' ? 'diese Szene' : 'diesen Schalter'}.</p>
-			{:else if (g.tuer !== undefined && (!g.antrieb || ist === 'rollladen')) || g.schalter !== undefined || g.innen !== undefined || g.freigabe !== undefined}
+			{:else if (g.tuer !== undefined && !g.einzelnes_tor && (!g.antrieb || ist === 'rollladen')) || g.schalter !== undefined || g.innen !== undefined || g.freigabe !== undefined}
 				<div class="blatt-karte">
 					{#if g.tuer !== undefined && !g.nur_lamellen && (daten.tueren.length || g.tuer)}
 						<label class="blatt-zeile">
@@ -243,12 +253,12 @@
 					{#if g.freigabe !== undefined}<Schalter text="Nur mit {passkey_wort}" bind:checked={freigabe} disabled={g.id.startsWith('script.') && !reichweite} />{/if}
 				</div>
 				<p class="blatt-fussnote">
-					{#if g.art === 'rollladen'}
-						{@const art = bezeichnung(g)}
+					{#if behang}
+						{@const art = BEHAENGE[behang]}
 						{#if g.nur_lamellen}Lamellen drehen sich auch, wenn die Tür davor offen steht.
-						{:else if !tuer || tuer === '?'}Ohne Türkontakt fährt {art.artikel} {art.eins} auch bei offener Tür {g.behang === 'vorhang' ? 'zu' : 'herunter'}.
+						{:else if !tuer || tuer === '?'}Ohne Türkontakt fährt {art.artikel} {art.eins} auch bei offener Tür {behang === 'vorhang' ? 'zu' : 'herunter'}.
 						{:else if !daten.tueren.some((t) => t.id === tuer)}Der Kontakt fehlt in Home Assistant. Prüfe die Zuordnung.
-						{:else}Steht die Tür davor offen, fährt {art.artikel} {art.eins} nicht {g.behang === 'vorhang' ? 'zu' : 'herunter'}.{/if}
+						{:else}Steht die Tür davor offen, fährt {art.artikel} {art.eins} nicht {behang === 'vorhang' ? 'zu' : 'herunter'}.{/if}
 					{:else if g.art === 'schloss'}{tuer ? 'Abgeschlossen wird nur, wenn sie zu ist.' : 'Ohne sie weiß Hus nur, ob der Riegel draußen ist, und nicht, ob die Tür zu ist.'}
 					{:else if g.art === 'kamera'}Bilder sehen nur Erwachsene. Ist der Schalter aus, zeigt Hus keins.
 					{:else if g.ohne_klasse && !g.sichtbar}Home Assistant sagt nicht, was dieser Kontakt meldet. Zeigst du ihn, zählt er als {g.form === 'fenster' ? 'Fenster' : 'Tür'}.

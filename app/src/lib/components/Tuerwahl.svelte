@@ -8,7 +8,7 @@
 
 {#if tuer_wert(g) === '?'}<option value="?" disabled>wählen …</option>{/if}
 {#if g.tuer && !tueren.some((t) => t.id === g.tuer)}<option value={g.tuer} disabled>Kontakt fehlt</option>{/if}
-<option value="">keine Tür</option>
+<option value="">{g.einzelnes_tor ? 'kein Kontakt' : 'keine Tür'}</option>
 {#if hier.length}
 	<optgroup label="Im selben Raum">{#each hier as t (t.id)}<option value={t.id}>{t.kurz}</option>{/each}</optgroup>
 {/if}

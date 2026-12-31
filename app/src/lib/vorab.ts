@@ -97,7 +97,7 @@ export const kann_ton = (g: Geraet, was: string) => (was === 'weiss' ? !!g.weiss
 export const richtung = (pos: number | null | undefined, ziel: number): Geraet['faehrt'] => (typeof pos !== 'number' || pos === ziel ? null : ziel > pos ? 'auf' : 'zu');
 
 /** Ob er losfuhr und ankam, sagt er nie. Dann heißt es auch nicht „hat nicht reagiert“. */
-const meldet_nie = (g: Geraet) => !!g.vermutet || ((g.art === 'rollladen' || g.art === 'markise') && typeof g.pos !== 'number' && !g.faehrt);
+const meldet_nie = (g: Geraet) => !!g.vermutet || !!g.impuls || ((g.art === 'rollladen' || g.art === 'markise') && typeof g.pos !== 'number' && !g.faehrt);
 const blind = (g: Geraet, werte: Partial<Geraet>, fahrt: Partial<Geraet> = {}): Vorab => ({ werte, frist: BLIND, fertig: () => false, regt_sich: () => true, fahrt, ...((g.art === 'tor' || g.art === 'markise') && !g.ohne_stopp ? { nachlauf: FAHRT } : {}) });
 
 const fahrt = (g: Geraet, ziel: number): Vorab => {
@@ -261,7 +261,7 @@ export const neigende = (h: Haus, a: Auftrag) => rolllaeden(h, a).filter((g) => 
 /** Wer bei „Alle zu“ wirklich fährt. */
 export const mitfahrende = (h: Haus, a: Auftrag) => rolllaeden(h, a).filter((g) => !g.weg && !bleibt_oben(g, a.wert ?? 0) && kann_dorthin(g, a.wert ?? 0) && (a.ziele?.includes(g.id) ?? true));
 /** Fragt der Server danach nach Face ID? Von einem Tor oder Schloss, das sich nicht zurückmeldet, weiß niemand, was „Zu“ damit tut. */
-export const fragt_nach = (g: Geraet | undefined, was: string) => was === 'auf' || was === 'oeffnen' || !!g?.freigabe || (!!g?.vermutet && ((g.art === 'tor' && was === 'zu') || (g.art === 'schloss' && was === 'ab')));
+export const fragt_nach = (g: Geraet | undefined, was: string) => was === 'auf' || was === 'oeffnen' || !!g?.freigabe || ((!!g?.vermutet || !!g?.impuls) && ((g.art === 'tor' && was === 'zu') || (g.art === 'schloss' && was === 'ab')));
 
 /** „Deckenlicht Garage hat nicht reagiert.“ */
 export const stumm_text = (l: Geraet[]) => (l.length === 1 ? `${l[0].lang} hat nicht reagiert.` : `${l[0].lang} und ${l.length - 1} mehr haben nicht reagiert.`);

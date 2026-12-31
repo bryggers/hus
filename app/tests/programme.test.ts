@@ -11,7 +11,7 @@ import { sitzung_anlegen } from '#lib/server/auth';
 import { db } from '#lib/server/db';
 import { ablauf, apiSchluessel, geraet, protokoll, raum, zugang, type Benutzer } from '#lib/server/db/schema';
 import { einstellung_setzen } from '#lib/server/einstellung';
-import { haus, haus_beenden, neu_bauen, verbinden } from '#lib/server/haus';
+import { haus, haus_beenden, neu_bauen, neu_einlesen, verbinden } from '#lib/server/haus';
 import { person_entfernen, rolle_setzen } from '#lib/server/personen';
 import { gestellte_zeit } from './gestellte_zeit';
 import { bis, leeren, mithoeren, person, rufen } from './hilfe';
@@ -132,6 +132,34 @@ describe('Übersicht', () => {
 		expect(a).toMatchObject({ app: 'hus', bereich: 'haushalt', ha_pfad: null, funktionen: { home_assistant: true, schalten: true, oidc: false } });
 		expect((await hole('/info', lesen)).daten).toMatchObject({ instanz_id: a.instanz_id, bereich: 'lesen' });
 	});
+});
+
+it('meldet eine verstrichene Endzeit auch ohne neue Nachricht der Waschmaschine', async () => {
+	const id = 'binary_sensor.waschmaschine';
+	const ende = 'sensor.waschende';
+	const bis_um = new Date(Math.ceil((Date.now() + 5000) / 300_000) * 300_000).toISOString();
+	s.dazu(ende, bis_um, { friendly_name: 'Endzeit', device_class: 'timestamp' }, 'hwr');
+	s.setzen(id, 'on');
+	const e = mithoeren((await hole('/ereignisse', lesen)).antwort);
+	try {
+		await db.update(geraet).set({ angaben: { fertig_um: ende } }).where(eq(geraet.id, id));
+		await neu_einlesen();
+		const aktuell = async () => (await hole('/haus', lesen)).daten.maschinen.find((m: { id: string }) => m.id === id);
+		await bis(() => e.von('haus').length > 0);
+		expect(await aktuell()).toMatchObject({ art: 'waschmaschine', laeuft: true, fertig_um: bis_um, ungefaehr: false });
+		await new Promise((weiter) => setTimeout(weiter, Date.parse(bis_um) - Date.now() - 500));
+		e.ereignisse.length = 0;
+		await bis(() => e.von('haus').length > 0, 1000);
+		expect(await aktuell()).toMatchObject({ laeuft: true, fertig_um: null });
+	} finally {
+		await e.schliessen();
+		s.setzen(id, 'off');
+		s.entfernen(ende);
+		s.aufrufe.length = 0;
+		await db.update(geraet).set({ angaben: null }).where(eq(geraet.id, id));
+		await neu_einlesen();
+		await bis(() => s.aufrufe.some((a) => a.domain === 'calendar'));
+	}
 });
 
 describe('Schalten', () => {

@@ -9,8 +9,7 @@
   die eigene Adresse von Hus.
 - [ ] **Bild des laufenden Titels** in der Fernbedienung fehlt. Home Assistant gibt es nur mit Token heraus.
 - [ ] **Symbole in einer Textzeile** sitzen etwas zu hoch (`Symbol.svelte` rechnet mit `--g`, das niemand setzt). Wer es behebt, rückt sie an vielen Stellen.
-- [ ] **Ein Tor ohne Rückmeldung bleibt „offen“,** wenn es zuletzt über Home Assistant aufging und jemand es am Handsender schloss. Hus kann es nicht wissen. Ein Knopf
-  „Ist zu“ an der Zeile wäre eine Möglichkeit.
+- [x] **Ein [Kontakt am Tor](einrichtung.md#türen-zuordnen)** meldet auch Fahrten mit dem Handsender. Ohne Kontakt oder eigene Rückmeldung des Antriebs kann Hus kein geschlossenes Tor bestätigen.
 - [ ] **Kein echtes altes Gerät ausprobiert.** Welche Browser gehen, ist am gebauten Code abgelesen, und „Hus läuft hier nicht“ an Skripten, die
   beim Lesen abbrechen. Ein iPad mit iOS 15 würde beides zeigen.
 - [ ] **Home Assistant vor 2026.12** gab es nur im Spielhaus, das sich als ältere Fassung ausgibt. Die Grenze 2022.9 steht in seinem Quelltext.

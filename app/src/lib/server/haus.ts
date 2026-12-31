@@ -454,10 +454,21 @@ function bald_melden() {
 }
 
 let zuletzt_erzaehlt = '';
+let maschinenende: ReturnType<typeof setTimeout> | undefined;
+/** Auch ohne neue Meldung der Maschine kann eine Vorhersage ablaufen. */
+function bis_maschinenende(um: number) {
+	clearTimeout(maschinenende);
+	if (!Number.isFinite(um)) return;
+	const ms = Math.min(2_147_483_647, Math.max(1, um - Date.now()));
+	maschinenende = setTimeout(() => Date.now() < um ? bis_maschinenende(um) : fuer_programme(), ms).unref();
+}
+
 /** Programme erfahren nur, wenn sich an `GET /api/v1/haus` etwas ändert, nicht jede Helligkeit. */
 function fuer_programme() {
-	const jetzt = JSON.stringify(haus_json(haus()));
+	const daten = haus_json(haus());
+	const jetzt = JSON.stringify(daten);
 	if (jetzt === zuletzt_erzaehlt) return;
+	bis_maschinenende(Math.min(...daten.maschinen.flatMap((m) => m.fertig_um ? [Date.parse(m.fertig_um)] : [])));
 	zuletzt_erzaehlt = jetzt;
 	geaendert('haus');
 }
@@ -1162,7 +1173,7 @@ const RUECKBLICK_S = 10 * 86_400;
  */
 async function seit_nachlesen(l: Leitung) {
 	const start = neustart();
-	const unklar = Object.values(geraete).filter((g) => MIT_SEIT.has(g.art) && !sagt_nichts(g) && vom_neustart(g.seit, start) && !strom_sagt_es(plan?.geraete.get(g.id)));
+	const unklar = Object.values(geraete).filter((g) => MIT_SEIT.has(g.art) && !(g.art === 'tor' && g.tuer) && !sagt_nichts(g) && vom_neustart(g.seit, start) && !strom_sagt_es(plan?.geraete.get(g.id)));
 	if (!unklar.length) return;
 	const r = await l.frage<Record<string, { s: string; lu: number }[]>>(
 		{ type: 'history/history_during_period', start_time: new Date((jetzt_s() - RUECKBLICK_S) * 1000).toISOString(), entity_ids: unklar.map((g) => g.id), minimal_response: true, no_attributes: true },
@@ -1508,6 +1519,7 @@ export async function neu_einlesen() {
 
 export function haus_beenden() {
 	leitung?.beenden();
+	clearTimeout(maschinenende);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1680,6 +1692,7 @@ export function himmel_sehen() {
 
 /** Was der Rückblick auf einen Tag braucht (rueckblick.ts). */
 export const fuer_den_rueckblick = () => ({
+	torkontakte: (id: string) => [...dahinter].flatMap(([x, geraete]) => geraete.includes(id) ? [x] : []),
 	geraete: [...(plan?.geraete.values() ?? [])],
 	lampen: leuchten.filter((l) => l.id !== l.lampe).map((l) => l.id),
 	personen: [...(plan?.geraete.values() ?? [])].filter((d) => d.art === 'person').map((d) => d.id),

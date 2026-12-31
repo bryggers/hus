@@ -169,7 +169,7 @@ export function abweichungen(punkte: readonly Pruefung[], nummern: Iterable<numb
 
 const HANDGRIFF: Partial<Record<Geraet['art'], Pruefung['soll'][]>> = { licht: ['licht_aus', 'aus', 'an'], schalter: ['an', 'aus'], tv: ['an', 'aus'], tor: ['zu'], schloss: ['ab'] };
 /** Ein Fenster macht von hier niemand zu. Was sich nicht meldet oder gerade schließt, bekommt keinen zweiten Auftrag, und ein Schloss keinen, solange seine Tür nicht zu ist. Was seinen Stand nie zurückmeldet, fragt auch dafür nach Face ID. */
-export const nachholbar = (p: Pruefung, g: Geraet) => !g.weg && !g.vermutet && !g.code_fehlt && g.faehrt !== 'zu' && !!HANDGRIFF[g.art]?.includes(p.soll) && (p.soll !== 'ab' || (!g.zu && !tuer_auf(g) && !tuer_unklar(g)));
+export const nachholbar = (p: Pruefung, g: Geraet) => !g.weg && !g.vermutet && !g.impuls && !g.antrieb_weg && !g.code_fehlt && g.faehrt !== 'zu' && !!HANDGRIFF[g.art]?.includes(p.soll) && (p.soll !== 'ab' || (!g.zu && !tuer_auf(g) && !tuer_unklar(g)));
 
 /** „brennt noch“, „steht wieder offen“: was an diesem Gerät nicht stimmt. Ohne `wort` nur, wie es jetzt ist. */
 export function was_ist(p: Pick<Pruefung, 'soll'>, g: Geraet, wort: 'noch' | 'wieder' | ''): string {

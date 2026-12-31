@@ -8,12 +8,13 @@
 	import Gruppenkopf from '#lib/components/Gruppenkopf.svelte';
 	import Leitungsband from '#lib/components/Leitungsband.svelte';
 	import Symbol from '#lib/components/Symbol.svelte';
+	import Antriebswahl from '#lib/components/Antriebswahl.svelte';
 	import Tuerwahl from '#lib/components/Tuerwahl.svelte';
 	import Unterseite from '#lib/components/Unterseite.svelte';
 	import { aktion } from '#lib/aktion';
 	import { durchgehen } from '#lib/durchgehen';
 	import { ueberschrift } from '#lib/behang';
-	import { antrieb_wahl, eintrag_art, tuer_wert, type Eintrag } from '#lib/einstellungen';
+	import { antrieb_wert, antrieb_felder, TORKONTAKT, eintrag_art, tuer_wert, type Eintrag } from '#lib/einstellungen';
 	import { geraet_sichern } from '#lib/geraet_sichern';
 	import { hinweis_zeigen } from '#lib/hinweis.svelte';
 	import { live_holen } from '#lib/live.svelte';
@@ -24,8 +25,8 @@
 	let { data } = $props();
 	const live = live_holen();
 	const raum = $derived(new Map(data.bereiche.map((b) => [b.id, b.name])));
-	const { unklar, stumm, wohl_innen, antriebe, sicher, rolllaeden, schloesser, tueren, fenster, innen, an_geraeten, verborgen } = $derived(durchgehen(data));
-	const leer = $derived(![unklar, wohl_innen, antriebe, rolllaeden, schloesser, tueren, innen, an_geraeten, verborgen].some((l) => l.length) && !fenster);
+	const { unklar, stumm, wohl_innen, antriebe, sicher, rolllaeden, tore, schloesser, tueren, fenster, innen, an_geraeten, verborgen } = $derived(durchgehen(data));
+	const leer = $derived(![unklar, wohl_innen, antriebe, rolllaeden, tore, schloesser, tueren, innen, an_geraeten, verborgen].some((l) => l.length) && !fenster);
 
 	/* Auf die Kontakte unter „Fehlen in Hus“ hört nur der Server. Solange jemand hier durchs Haus geht, fragt die Seite nach. */
 	const FRAGEN_MS = 2000;
@@ -109,13 +110,30 @@
 				{#each antriebe as g (g.id)}
 					<li><label class="zeile">
 						{@render links(g, WEIL[g.antrieb!.weil ?? ''])}
-						<select value={g.antrieb!.ist} aria-label="{g.name}, {raum.get(g.raum ?? '') ?? 'ohne Raum'}" onchange={(e) => void waehlen(e.currentTarget, g.antrieb!.ist, g.id, { ist: e.currentTarget.value })}>
-							{#each antrieb_wahl(g) as [ist, wort] (ist)}<option value={ist}>{wort}</option>{/each}
+						<select value={antrieb_wert(g)} aria-label="{g.name}, {raum.get(g.raum ?? '') ?? 'ohne Raum'}" onchange={(e) => void waehlen(e.currentTarget, antrieb_wert(g), g.id, antrieb_felder(g, e.currentTarget.value))}>
+							<Antriebswahl {g} />
 						</select>
 					</label></li>
 				{/each}
 			</ul>
 			<p class="fuss">Tore und Fenster öffnen nur mit {data.passkey_wort}.{#if sicher}{' '}{sicher === 1 ? 'Bei einem weiteren Antrieb steht' : `Bei ${sicher} weiteren Antrieben steht`} schon fest, was am Fenster hängt.{/if}</p>
+		</section>
+	{/if}
+
+	{#if tore.length}
+		<section class="gruppe">
+			<Gruppenkopf leise titel="Torkontakte" zahl={tore.length} worte={['Tor', 'Tore']} />
+			<ul class="liste">
+				{#each tore as g (g.id)}
+					<li><label class="zeile">
+						{@render links(g)}
+						<select value={tuer_wert(g)} aria-label="{g.name}, {raum.get(g.raum ?? '') ?? 'ohne Raum'}, Kontakt am Tor" onchange={(e) => void waehlen(e.currentTarget, tuer_wert(g), g.id, { torkontakt: e.currentTarget.value })}>
+							<Tuerwahl {g} tueren={data.tueren} />
+						</select>
+					</label></li>
+				{/each}
+			</ul>
+			<p class="fuss">{TORKONTAKT}</p>
 		</section>
 	{/if}
 

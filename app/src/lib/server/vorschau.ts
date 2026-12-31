@@ -16,7 +16,7 @@ export const WORTE = {
 	raum: { sichtbar: 'ob er zu sehen ist', name: 'Name', etage: 'Etage', rang: 'Reihenfolge', gross: 'ganze Breite im Grundriss', temperatur: 'Temperatur', feuchte: 'Luftfeuchte' },
 	geraet: {
 		sichtbar: 'ob es zu sehen ist', name: 'Name', symbol: 'Symbol', raum: 'Raum', art: 'was es ist', rang: 'Reihenfolge',
-		lang: 'Name im Satz', tuer: 'Tür dazu', meldetage: 'Tage ohne Meldung', form: 'ob Tür oder Fenster', innen: 'Innentür', nur_weg: 'Nur melden, wenn alle weg sind', paket: 'Pakete', paket_tuer: 'was bei Paketen aufgeht', person: 'woran die Kamera Personen erkennt', ort: 'Ort im Satz', zweck: 'Zweck', leise: 'steht nur im Raum', freigabe: 'Nur mit Passkey', schalter: 'An mit', lumen: 'Leuchtkraft', oben: 'ganz oben auf „Jetzt“', pflege: 'Pflege',
+		lang: 'Name im Satz', tuer: 'Tür dazu', torkontakt: 'Kontakt am Tor', behang: 'Art des Sonnenschutzes', meldetage: 'Tage ohne Meldung', form: 'ob Tür oder Fenster', innen: 'Innentür', nur_weg: 'Nur melden, wenn alle weg sind', paket: 'Pakete', paket_tuer: 'was bei Paketen aufgeht', person: 'woran die Kamera Personen erkennt', ort: 'Ort im Satz', zweck: 'Zweck', leise: 'steht nur im Raum', freigabe: 'Nur mit Passkey', schalter: 'An mit', lumen: 'Leuchtkraft', oben: 'ganz oben auf „Jetzt“', pflege: 'Pflege',
 		heizt: 'Heizsensor', heizt_ab: 'Leistungsgrenze', zuletzt: 'letzte Beregnung', liter: 'Wassermenge', platz: 'Platz im Grundriss', radius: 'Radius', musik_assistant: 'Kennung in Music Assistant',
 		laeuft: 'woran man sieht, ob es läuft', leistung: 'Leistung', stoerung: 'Störung', dauerlauf: 'wann sie zu lange läuft', programm: 'Programm', fertig_um: 'wann es fertig ist', wartet: 'worauf es wartet', nur_wenn: 'wann es zu sehen ist', ladung: 'Ladung', rest: 'Restzeit', aus_um: 'wann es ausgeht'
 	},
@@ -49,7 +49,7 @@ const DARIN: Record<string, Record<string, string>> = {
 const ALLES = 'alles, was dazu eingestellt ist';
 /** Geht an einem Gerät alles weg, steht trotzdem dabei, was davon schützt: Danach geht vielleicht etwas auf, ohne dass jemand gefragt wird. */
 function alles_am_geraet(w: Felder): string {
-	const schutz = [w.tuer && 'tuer', /^(tor|schloss|oeffnung)$/.test(String(w.art)) && 'art', w.freigabe === true && 'freigabe'].flatMap((k) => (k ? [WORTE.geraet[k as keyof typeof WORTE.geraet]] : []));
+	const schutz = [w.tuer && 'tuer', w.torkontakt && 'torkontakt', /^(tor|schloss|oeffnung)$/.test(String(w.art)) && 'art', w.freigabe === true && 'freigabe'].flatMap((k) => (k ? [WORTE.geraet[k as keyof typeof WORTE.geraet]] : []));
 	return schutz.length ? `${ALLES}, auch ${und(schutz)}` : ALLES;
 }
 const VON_SELBST = 'ganz, Hus ordnet die Räume wieder selbst an';

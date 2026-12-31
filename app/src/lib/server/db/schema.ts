@@ -21,6 +21,7 @@
  * - `protokoll`: was am Haus geöffnet wurde.
  * - `fernsehapp`: Apps auf den Apple TVs mit ihrem Bild.
  */
+import type { Behang } from '#lib/behang';
 import { boolean, customType, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { Pruefung } from '#lib/ablauf';
@@ -294,6 +295,9 @@ export type GeraetAngaben = {
 	lang?: string;
 	/** Öffnung vor einem Rollladen oder an einem Schloss. `false`: Keine Tür, auch nicht der Kontakt am selben Gerät. */
 	tuer?: string | false;
+	/** Separat von der Tür vor einem Rollladen. Eine neue Geräteklasse ordnet nie von selbst einen Torkontakt zu. */
+	torkontakt?: string;
+	behang?: Behang;
 	/** Nach so vielen Tagen ohne neue Meldung den Kontakt prüfen. Null Tage schalten die Warnung aus. */
 	meldetage?: number;
 	form?: 'fenster' | 'terrasse' | 'tuer';

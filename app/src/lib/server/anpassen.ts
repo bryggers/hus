@@ -4,6 +4,7 @@
  * Gespeichert wird nur, was anders ist.
  */
 import { eq } from 'drizzle-orm';
+import { ist_behang } from '#lib/behang';
 import { geraetesymbole, hat_symbolwahl } from '#lib/geraetesymbole';
 import { von_selbst as fragt_von_selbst } from '#lib/ablauf_form';
 import { liegt_am_skript } from './ablaufschutz';
@@ -72,7 +73,7 @@ async function wirkung_bestaetigen(aenderung: { geraet?: GeraetAbweichung; raum?
 	if (bewacht(vorher).some((id) => !wache.has(id)) || verschlossen(vorher).some((id) => !zu.has(id)) || blind_schaltbar(nachher).some((id) => !blind.has(id))) await bestaetigen();
 }
 
-type GeraetAenderung = { symbol?: string | null; /** Ein Antrieb: was er ist. */ ist?: Antriebsart; platz?: unknown; radius?: unknown; sichtbar?: boolean; name?: string | null; raum?: string | null; tuer?: string | null; meldetage?: number; innen?: boolean; nur_weg?: boolean; freigabe?: boolean; schalter?: string | null; pflege?: number | false | null };
+type GeraetAenderung = { symbol?: string | null; /** Ein Antrieb: was er ist. */ ist?: Antriebsart; platz?: unknown; radius?: unknown; sichtbar?: boolean; name?: string | null; raum?: string | null; tuer?: string | null; torkontakt?: string | null; behang?: string | null; meldetage?: number; innen?: boolean; nur_weg?: boolean; freigabe?: boolean; schalter?: string | null; pflege?: number | false | null };
 export const geraet_anpassen = (id: string, w: GeraetAenderung, bestaetigen: () => Promise<void>) => nacheinander(() => geraet_aendern(id, w, bestaetigen));
 const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promise<void>) => neu_bauen(async () => {
 	const k = kandidaten().find((x) => x.id === id);
@@ -82,6 +83,11 @@ const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promi
 	if (w.raum && !alle_bereiche().some((b) => b.id === w.raum)) throw new EingabeFehler('Diesen Bereich gibt es in Home Assistant nicht mehr.', 404);
 	if (w.tuer !== undefined && k.art !== 'rollladen' && k.art !== 'schloss') throw new EingabeFehler('Nur ein Rollladen oder ein Schloss bekommt eine Tür.');
 	if (w.tuer && (!ENTITY.test(w.tuer) || !kandidaten().some((x) => x.id === w.tuer && x.art === 'oeffnung'))) throw new EingabeFehler('Diese Tür gibt es in Home Assistant nicht mehr.', 404);
+	if (w.torkontakt !== undefined) {
+		if (!k.einzelnes_tor || (w.ist && w.ist !== 'tor')) throw new EingabeFehler('Nur ein einzelnes Tor bekommt einen Torkontakt.');
+		if (w.torkontakt && !kandidaten().some((x) => x.id === w.torkontakt && x.art === 'oeffnung' && /^(binary_sensor|sensor|group)\./.test(x.id))) throw new EingabeFehler('Der Kontakt fehlt in Home Assistant. Wähle einen anderen.', 404);
+	}
+	if (w.behang !== undefined && ((w.ist ?? k.art) !== 'rollladen' || (w.behang && !ist_behang(w.behang)))) throw new EingabeFehler('Wähle die Art des Sonnenschutzes.');
 	if (w.schalter && !(k.art === 'kamera' && kandidaten().some((x) => x.id === w.schalter && x.art === 'schalter'))) throw new EingabeFehler('Diesen Schalter gibt es in Home Assistant nicht mehr.', 404);
 	if ((w.pflege ?? null) !== null && !kann_pflege(k.art)) throw new EingabeFehler('Für diese Art Gerät zeigt Hus keine Pflege.');
 	const [alt] = await db.select().from(geraet).where(eq(geraet.id, id));
@@ -110,6 +116,18 @@ const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promi
 			angaben.platz = w.platz;
 		}
 	}
+	if (w.torkontakt !== undefined) {
+		if (w.torkontakt) {
+			angaben.torkontakt = w.torkontakt;
+			delete angaben.behang;
+		} else delete angaben.torkontakt;
+	}
+	if (w.behang !== undefined) {
+		if (ist_behang(w.behang)) {
+			angaben.behang = w.behang;
+			delete angaben.torkontakt;
+		} else delete angaben.behang;
+	}
 	// „Keine Tür“ ist eine Antwort. Am Schloss gilt dann auch der Kontakt am selben Gerät nicht.
 	if (w.tuer !== undefined) angaben.tuer = w.tuer || false;
 	/**
@@ -121,7 +139,11 @@ const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promi
 		if (w.ist === 'fenster' && !von_selbst) angaben.form = 'fenster';
 		else if (w.ist !== 'tor' || angaben.form === 'fenster') delete angaben.form;
 		// Eine Tür davor hat nur ein Rollladen, und offen stehen darf nur ein Fenster.
-		if (w.ist !== 'rollladen') delete angaben.tuer;
+		if (w.ist !== 'rollladen') {
+			delete angaben.tuer;
+			delete angaben.behang;
+		}
+		if (w.ist !== 'tor') delete angaben.torkontakt;
 		if (w.ist !== 'fenster') delete angaben.nur_weg;
 	}
 	if (w.schalter !== undefined) {
@@ -164,8 +186,9 @@ const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promi
 	// Auch das Entfernen oder Tauschen der Tür und eine längere Frist können Abschließen oder Herunterfahren wieder erlauben.
 	const bisher = alt?.angaben?.meldetage ?? NACH_TAGEN;
 	const spaeter = w.meldetage !== undefined && bisher > 0 && (w.meldetage === 0 || w.meldetage > bisher);
-	const andere_tuer = k.tuer && ((w.tuer !== undefined && w.tuer !== k.tuer) || (w.ist && w.ist !== 'rollladen'));
-	if (andere_tuer || spaeter || (r && w.freigabe === false && wohl)) await bestaetigen();
+	const andere_tuer = k.tuer && ((w.tuer !== undefined && w.tuer !== k.tuer) || (w.ist && w.ist !== k.art));
+	const anderer_kontakt = angaben.torkontakt !== alt?.angaben?.torkontakt;
+	if (andere_tuer || anderer_kontakt || spaeter || (r && w.freigabe === false && wohl)) await bestaetigen();
 	else await wirkung_bestaetigen({ geraet: { ...(alt ?? { rang: null }), id, ...werte } }, bestaetigen);
 	await db.insert(geraet).values({ id, ...werte }).onConflictDoUpdate({ target: geraet.id, set: werte });
 });
@@ -351,7 +374,8 @@ export async function auswahl(mit_pflege: boolean) {
 		bereiche: alle_bereiche().map((b) => ({ ...b, ausgeblendet: raeume.get(b.id)?.sichtbar === false, gross: raeume.get(b.id)?.gross ?? false })),
 		geraete: l.map((k) => ({
 			...k,
-			tuer: k.art === 'rollladen' ? tuer(k) ?? null : k.art === 'schloss' ? tuer(k) || null : undefined,
+			tuer: k.art === 'rollladen' ? tuer(k) ?? null : k.art === 'schloss' || k.einzelnes_tor ? tuer(k) || null : undefined,
+			...(k.art === 'rollladen' && eigene.get(k.id)?.angaben?.behang ? { eigener_behang: eigene.get(k.id)!.angaben!.behang } : {}),
 			...(k.art === 'rollladen' && dreht_nur(k.id) ? { nur_lamellen: true as const } : {}),
 			schalter: k.art === 'kamera' ? (eigene.get(k.id)?.angaben?.schalter ?? null) : undefined,
 			...(k.art === 'oeffnung' ? { meldetage: eigene.get(k.id)?.angaben?.meldetage ?? NACH_TAGEN } : {}),

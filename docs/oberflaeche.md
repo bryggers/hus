@@ -179,6 +179,7 @@ Schritten) stellt dafür alles zusammen, woran es hängt. Vorn steht, was Hus ni
 - **Fehlen in Hus:** Kontakte, die nach Tür oder Fenster klingen, denen in Home Assistant aber die Klasse fehlt. Auch „nicht zeigen“ ist dort eine Antwort, danach fragt niemand mehr.
 - **Wohl innen:** Türen, die ihrem Namen oder ihrem Raum nach nur in ein anderes Zimmer führen. Bis jemand antwortet, zählen sie mit.
 - **Antriebe:** was ein Tor, ein Fenster oder eine Markise ist, und woran Hus das sieht. Rollläden, die in Home Assistant so heißen, als Klasse oder mit Namen, stehen nur als Zahl darunter. Nennt sie nur ihr Relais so, stehen sie einzeln da.
+- **Torkontakte** für einzelne Tore. Dieselbe Auswahl steht beim Tor unter „Kontakt am Tor“. Im Haus zählt nur das Tor, auch wenn der Kontakt selbst zu sehen ist.
 - **Rollläden, Vorhänge, Jalousien, Plissees und Rollos** mit einer Auswahl pro Antrieb, auch wenn die Art schon feststeht. Kontakte aus demselben Raum stehen oben. Ein Griff mit zwei Meldungen steht nur einmal da. „Keine Tür“ zählt als Antwort. Wer nur Lamellen drehen kann, braucht keine Zuordnung.
 - **Schlösser:** welche Tür zu welchem gehört. Hängt im selben Raum wohl die richtige, steht sie in der Auswahl oben (`tuer_vorschlag` in `lib/server/nachfragen.ts`).
 - **An Geräten und Schränken:** Kühlschrank, Waschmaschine, Briefkasten. Sie zählen nicht, bis jemand es anders sagt.
@@ -248,11 +249,13 @@ Dabei gilt:
   In Home Assistant heißt er oft noch „an“, wenn er schläft.
 - **Ein Knopf steht rechts in der Zeile, zwei liegen am iPhone gleich breit darunter.** Zwei sind es, wenn niemand weiß, wie es steht, und bei einer
   Markise, die halb draußen ist. Fährt so ein Tor vielleicht noch, kommt „Stopp“ als dritter dazu. Was der Antrieb nicht kann, hat keinen Knopf: Am fahrenden Tor ohne „Stopp“ steht nur, was es tut.
-- **Meldet sich ein Tor nicht zurück,** ist sein Zeichen blass, und daneben steht „zuletzt geschlossen, ob es zu ist, meldet niemand“. Darunter
+- **Mit Torkontakt** steht auch nach einer Fahrt mit dem Handsender „offen“ oder „zu“ am Tor. Fehlt der Kontakt, zeigt Hus das an. Bei ausgefallenem Antrieb fehlen die Knöpfe, der Kontakt meldet die Stellung weiter.
+- **Meldet sich ein Tor ohne Kontakt nicht zurück,** ist sein Zeichen blass, und daneben steht „zuletzt geschlossen, ob es zu ist, meldet niemand“. Darunter
   steht, warum dort auch das Schließen nach Face ID fragt, und warum es gar keinen Knopf gibt, wenn Öffnen in Hus ausgeschaltet ist.
 - **Ein Fenster mit Antrieb** sieht aus wie ein Fenster und steht bei den Fenstern, mit „Öffnen“ und „Schließen“.
 - **Eine Markise** hat ihre eigene Zeile, mit „Ausfahren“ und „Einfahren“. „Auf“ hieße bei ihr das Gegenteil vom Rollladen daneben.
-- **Vorhänge, Jalousien, Plissees und Rollos** erkennt Hus an der Geräteklasse in Home Assistant. Hängen im Raum verschiedene Arten,
+- **Vorhänge, Jalousien, Plissees und Rollos** erkennt Hus an der Geräteklasse und am Namen in Home Assistant.
+  Unter „Das ist“ kannst du die Art ändern. „Automatisch“ zeigt in Klammern, was Hus von selbst erkennt. Hängen im Raum verschiedene Arten,
   steht „Sonnenschutz“ über den Fenstern und unter jedem Fenster die Art. Die Knöpfe gelten für alle zusammen.
   Ein Tipp wählt ein Fenster aus, ein zweiter hebt die Auswahl auf. Zum Öffnen ziehst du den Vorhang links oder rechts nach außen,
   zum Schließen zur Mitte. Jalousien, Plissees, Rollos und Rollläden ziehst du hoch und herunter. Der Türschutz gilt für alle.
@@ -526,6 +529,8 @@ nichts wechselt sich ab, und alles steht immer an derselben Stelle.
 
 Spülmaschine, Waschmaschine und Trockner sagen es nicht, aber ihr Strom verrät es. Dasselbe Programm sieht jedes Mal fast gleich aus, also vergleicht Hus, was seit dem Start
 geschah, mit früheren Durchgängen: Die ähnlichsten sagen, wann Schluss ist. Dafür braucht es eine Steckdose, die misst ([eintragen](einrichtung.md#geraete)). Weiß es die Maschine doch selbst, gilt ihre eigene Endzeit, auf fünf Minuten gerundet.
+
+Die [Integration für Home Assistant](einrichtung.md#geraete) stellt diese Zeit auch für Dashboards, Automationen und Assist bereit.
 
 - **Eine genaue Uhrzeit steht nur da, wenn sich die Vorbilder einig sind,** und das fünf Minuten lang. Vorher heißt es „läuft“, bei der Spülmaschine ab der zehnten Minute meist „bis ca.“. Bei der Waschmaschine dürfen die fünf ähnlichsten
   zwanzig Minuten auseinander liegen. Beim Trockner hängt alles an der Wäsche, da sind es acht, und das ist meist erst so, wenn er abkühlt. Bei der Spülmaschine müssen drei

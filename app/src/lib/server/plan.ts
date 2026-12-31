@@ -159,12 +159,14 @@ function geraet_planen(h: Haus, g: Geraet, a: Auftrag, { fern, antriebe, drehen 
 			return { rufe: [rollladen(g, p, drehen)], freigabe: false };
 		}
 		case 'tor': {
+			if (g.antrieb_weg) nein('Der Torantrieb meldet sich gerade nicht.');
+			if (a.was === 'zu' && g.tuer && g.stand === 'zu' && !g.faehrt) nein(`${g.lang} ist schon zu.`);
 			if (a.was === 'auf') return { rufe: [{ ...ruf('cover', 'open_cover')[0], tor: true }], freigabe: true, protokoll: { art: 'geoeffnet', text: `${g.lang} geöffnet`, bis_dahin: `${g.lang}: Öffnen angefordert` } };
 			if (a.was !== 'zu' && a.was !== 'stopp') break;
 			// Nur an Antriebe, die offen sind: Manche kennen nur einen Impuls und führen sonst auf. In einer Gruppe zählt jeder für sich. Von einem, der sich nicht zurückmeldet, weiß es niemand: Dann öffnet auch „Zu“ vielleicht, und es geht nur mit Face ID.
 			const l = antriebe(g.id);
 			const [offen, stumm] = [l.filter((x) => x.stand === 'offen' || x.stand === 'unklar'), l.filter((x) => x.stand === 'stumm')];
-			const unklar = offen.some((x) => x.stand === 'unklar');
+			const unklar = !!g.impuls || (!!g.tuer && !!g.vermutet) || offen.some((x) => x.stand === 'unklar');
 			const dazu = stumm.length ? { hinweis: `${liste(stumm.map((x) => x.name))} ${stumm.length === 1 ? 'meldet' : 'melden'} sich nicht.`, ausgelassen: stumm.map(({ id, name }) => ({ id, name, grund: 'stumm' as const })) } : {};
 			if (!offen.length) nein(dazu.hinweis ?? `${g.lang} ist schon zu.`);
 			if (a.was === 'stopp') return { rufe: anhalten(haltbar(offen, g), true), freigabe: false, ...(unklar ? { nur_in_hus: true as const } : {}), protokoll: { art: 'angehalten', text: `${g.lang} angehalten`, bis_dahin: `${g.lang}: Stopp angefordert` }, ...dazu };

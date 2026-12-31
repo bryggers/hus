@@ -495,3 +495,76 @@ describe('In den Einstellungen', () => {
 		for (const [d, satz] of [[{ 'light.sofa': { art: 'markise' } }, 'keine Markise'], [{ 'light.sofa': { angaben: { tuer: false } } }, 'nur bei Schlössern'], [{ 'cover.kueche': { art: 'markise', angaben: { tuer: 'binary_sensor.knx_4' } } }, 'gibt es bei einer Markise nicht']] as const) await expect(einrichtung_laden(JSON.stringify({ geraete: d })), satz).rejects.toThrow(satz);
 	});
 });
+
+describe('Einstellungen für Tor und Sonnenschutz', () => {
+	const tor = 'cover.hoftor';
+	const kontakt = 'binary_sensor.hofkontakt';
+	it('übernimmt den Kontakt live, behält den Schutz des Funkantriebs und schickt kein Schließen an ein geschlossenes Tor', async () => {
+		s.dazu(kontakt, 'on', { friendly_name: 'Hofkontakt', device_class: 'door' }, 'garage');
+		await neu_einlesen();
+		const nein = async () => { throw new Error('Bestätigung fehlt'); };
+		try {
+			await expect(geraet_anpassen(tor, { torkontakt: kontakt }, nein)).rejects.toThrow('Bestätigung fehlt');
+			await geraet_anpassen(tor, { torkontakt: kontakt }, async () => {});
+			expect(g(tor).stand).toBe('offen');
+			expect((await einrichtung_ausgeben()).geraete[tor].angaben).toMatchObject({ torkontakt: kontakt });
+			expect((await api({ id: tor, was: 'zu' })).status).toBe(403);
+			expect((await post({ id: tor, was: 'zu' }, kind)).status).toBe(400);
+			const geplant = planen(haus(), 'alles', { id: tor, was: 'zu' });
+			s.setzen(kontakt, 'off');
+			await bis(() => g(tor).stand === 'zu');
+			await ausfuehren(geplant.rufe, 'tor', true);
+			expect((await post({ id: tor, was: 'zu' })).daten.fehler).toContain('schon zu');
+			expect(ging()).toEqual([]);
+			await expect(geraet_anpassen(tor, { torkontakt: null }, nein)).rejects.toThrow('Bestätigung fehlt');
+			await geraet_anpassen(tor, { torkontakt: null }, async () => {});
+			expect(g(tor).vermutet).toBeTruthy();
+		} finally {
+			s.entfernen(kontakt);
+			await db.delete(geraet).where(eq(geraet.id, tor));
+			await neu_einlesen();
+		}
+	});
+	it('behält beim Korrigieren die Tür und kann wieder automatisch erkennen', async () => {
+		const id = 'cover.rollladen_1';
+		const ja = async () => {};
+		const [vorher] = await db.select().from(geraet).where(eq(geraet.id, id));
+		try {
+			await geraet_anpassen(id, { tuer: 'binary_sensor.garagentuer' }, ja);
+			await geraet_anpassen(id, { behang: 'vorhang' }, ja);
+			expect(g(id)).toMatchObject({ behang: 'vorhang', tuer: 'binary_sensor.garagentuer' });
+			expect((await einrichtung_ausgeben()).geraete[id].angaben).toMatchObject({ behang: 'vorhang' });
+			await geraet_anpassen(id, { behang: null }, ja);
+			expect(g(id).behang).toBeUndefined();
+			expect(g(id).tuer).toBe('binary_sensor.garagentuer');
+			await geraet_anpassen(id, { behang: 'plissee' }, ja);
+			await geraet_anpassen(id, { ist: 'markise' }, ja);
+			expect((await einrichtung_ausgeben()).geraete[id].angaben ?? {}).not.toHaveProperty('behang');
+		} finally {
+			await db.delete(geraet).where(eq(geraet.id, id));
+			if (vorher) await db.insert(geraet).values(vorher);
+			await neu_einlesen();
+		}
+	});
+	it('lehnt einen Sonnenschutz am Tor und einen fremden Kontakt ab', async () => {
+		await expect(geraet_anpassen(tor, { behang: 'rollo' }, async () => {})).rejects.toThrow();
+		await expect(geraet_anpassen(tor, { torkontakt: 'light.flur' }, async () => {})).rejects.toThrow();
+	});
+	it('liest beide Zuordnungen aus der Einrichtung und verwirft widersprüchliche Angaben', async () => {
+		const angaben = { torkontakt: 'binary_sensor.garagentuer' };
+		const rollladen = 'cover.rollladen_2';
+		const [vorher] = await db.select().from(geraet).where(eq(geraet.id, rollladen));
+		try {
+			await einrichtung_laden(JSON.stringify({ geraete: { [tor]: { angaben }, [rollladen]: { angaben: { behang: 'jalousie' } } } }));
+			expect(g(tor).tuer).toBe(angaben.torkontakt);
+			expect(g(rollladen).behang).toBe('jalousie');
+			for (const falsch of [{ behang: 'sonne' }, { torkontakt: 'light.sofa' }, { ...angaben, behang: 'rollo' }, { ...angaben, form: 'fenster' }]) {
+				await expect(einrichtung_laden(JSON.stringify({ geraete: { [tor]: { angaben: falsch } } }))).rejects.toThrow(/torkontakt|behang/);
+			}
+		} finally {
+			for (const id of [tor, rollladen]) await db.delete(geraet).where(eq(geraet.id, id));
+			if (vorher) await db.insert(geraet).values(vorher);
+			await neu_einlesen();
+		}
+	});
+});

@@ -578,3 +578,30 @@ describe('Was der Haushalt Hus erlaubt', () => {
 		expect(darf_oeffnen('alles', ['oeffnen'])).toBe(false);
 	});
 });
+
+describe('Maschinenzeiten für Programme', () => {
+	const bis = 1900000000;
+	const maschine = (symbol: string, werte: Partial<Geraet> = {}) => g('sensor.' + symbol, 'maschine', { symbol, an: true, raum: 'bad', ...werte });
+	it('gibt auch ruhende Maschinen aus, kennzeichnet grobe Schätzungen und lässt andere Geräte weg', () => {
+		const l = [maschine('spuelmaschine', { fertig_etwa: bis }), maschine('waschmaschine', { fertig_um: bis + 300 }), maschine('trockner', { an: false, fertig_um: bis }), maschine('usv'), g('valve.a', 'ventil', { fertig_um: bis })];
+		const m = haus_json(h(l, [r('bad', { name: 'Bad' })]), bis - 60).maschinen;
+		expect(m).toHaveLength(3);
+		expect(m).toContainEqual({ id: 'sensor.spuelmaschine', name: 'sensor.spuelmaschine', art: 'spuelmaschine', raum: 'Bad', laeuft: true, fertig_um: new Date(bis * 1000).toISOString(), ungefaehr: true });
+		expect(m).toContainEqual(expect.objectContaining({ art: 'waschmaschine', fertig_um: new Date((bis + 300) * 1000).toISOString(), ungefaehr: false }));
+		expect(m).toContainEqual(expect.objectContaining({ art: 'trockner', laeuft: false, fertig_um: null, ungefaehr: false }));
+	});
+	it('meldet bei fehlender Verbindung oder Maschine keine alte Zeit und kein vermeintliches Ende', () => {
+		for (const weg of [true, false]) {
+			const x = h([maschine('trockner', { weg, fertig_um: bis })], [], { leitung: weg ? 'ja' : 'getrennt' });
+			expect(haus_json(x, bis - 60).maschinen).toMatchObject([{ laeuft: null, fertig_um: null, ungefaehr: false }]);
+		}
+	});
+	it('unterscheidet ein fremdes Wort von einem am Strom erkannten Lauf', () => {
+		const stand = (an: boolean) => haus_json(h([maschine('trockner', { an, text: 'Sonderprogramm', fertig_etwa: bis })]), bis - 60).maschinen[0];
+		expect(stand(false).laeuft).toBeNull();
+		expect(stand(true)).toMatchObject({ laeuft: true, ungefaehr: true });
+	});
+	it('nimmt verstrichene Zeiten zurück, auch wenn sie noch läuft', () => {
+		expect(haus_json(h([maschine('spuelmaschine', { fertig_etwa: bis })]), bis).maschinen).toMatchObject([{ laeuft: true, fertig_um: null, ungefaehr: false }]);
+	});
+});

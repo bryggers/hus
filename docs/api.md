@@ -62,6 +62,7 @@ zeigt Hus nur an.
   "offen": [ { "id": "sensor.fenster_ida", "name": "Fenster Ida", "art": "fenster", "stand": "gekippt", "raum": "Ida", "seit": "2026-12-22T14:32:00.000Z" } ],
   "schloesser": [ { "id": "lock.garagentuer", "name": "Garagentür", "stand": "zu", "tuer": "zu", "raum": "Garage", "seit": null } ],
   "lichter": [ { "id": "light.esstisch", "name": "Esstisch Wohnzimmer", "raum": "Wohnzimmer" } ],
+  "maschinen": [ { "id": "binary_sensor.waschmaschine", "name": "Waschmaschine", "art": "waschmaschine", "raum": "Keller", "laeuft": true, "fertig_um": "2026-12-22T16:20:00.000Z", "ungefaehr": false } ],
   "stumm": [ { "id": "light.garage_decke", "name": "Decke Garage", "art": "licht", "innen": false, "raum": "Garage" } ],
   "ungewiss": [],
   "zahlen": { "raeume": 14, "geraete": 83, "offen": 1, "gekippt": 1, "lichter_an": 1, "stumm": 1 } }
@@ -75,11 +76,18 @@ zeigt Hus nur an.
 | `offen` | `stand` ist `offen` oder `gekippt`, `art` ist `tor`, `tuer`, `terrasse` oder `fenster`, auch bei einem Fenster mit Antrieb. Ist der Kontakt an einem Schloss in Hus ausgeblendet, steht die Tür hier mit der Kennung `tuer:<Schloss>`. Innentüren zählen nicht. Was zu Hause offen stehen darf (`angaben.nur_weg`), steht immer dabei, auch für `alles_zu`. Das Wichtigste zuerst |
 | `schloesser` | `stand` ist `zu`, `offen` oder `null` (unbekannt), das ist der Riegel. `tuer` ist die Tür dazu: `zu`, `offen`, `gekippt`, oder `null`, wenn sie keinen Kontakt hat oder sich einer nicht meldet |
 | `lichter` | was brennt |
+| `maschinen` | Waschmaschinen, Trockner und Spülmaschinen, auch wenn sie ruhen. `art` ist `waschmaschine`, `trockner` oder `spuelmaschine`. `raum` kann `null` sein |
 | `stumm` | Geräte, die sich nicht melden. Dazu gehört ein Tür- oder Fensterkontakt, dessen letzte Meldung „zu“ älter als die [eingestellte Frist](einrichtung.md#türen-zuordnen) ist. Ein altes „offen“ bleibt unter `offen`. `art` ist `licht`, `rollladen`, `markise`, `tor`, `tuer`, `terrasse`, `fenster`, `schloss`, `klima`, `schalter`, `szene`, `maschine`, `sauger`, `ventil`, `tv`, `homepod` oder `kamera`. Ein Melder für Rauch oder Wasser steht hier nie, ein Fernseher nur, wenn er ein Apple TV ist: Andere sind über Nacht oft ganz aus. `innen`: eine Innentür, sie zählt bei `alles_zu` nicht mit. Ist der Kontakt an einem Schloss in Hus ausgeblendet, steht die Tür hier mit der Kennung `tuer:<Schloss>`. Eine Gruppe steht hier, sobald sich eins ihrer Tore oder Fenster nicht meldet und die anderen zu sind |
-| `ungewiss` | Tore und Schlösser, die ihren Stand nie zurückmelden, auch eine Gruppe mit so einem darin: Home Assistant weiß nur, was es zuletzt schickte. Sie sind nicht stumm und lassen sich in Hus bedienen, zählen aber nie als zu |
+| `ungewiss` | Tore und Schlösser ohne verlässliche Rückmeldung, auch bei fehlendem Torkontakt. Sie zählen nie als zu |
 | `seit` | `null`, wenn es niemand weiß |
 
-`zahlen.offen` zählt Gekipptes mit.
+`zahlen.offen` zählt Gekipptes mit. Ein Tor mit [eigenem Kontakt](einrichtung.md#türen-zuordnen) steht nur einmal unter `offen`.
+Der Kontakt kann ein geschlossenes Tor bestätigen, auch wenn der Antrieb unter `stumm` steht.
+
+Bei einer Maschine heißt `laeuft` entweder `true` oder `false`. Kennt Hus den Zustand nicht oder ist die Verbindung unterbrochen, steht dort `null`.
+`fertig_um` nennt das erwartete Ende in UTC. Bei einer groben Schätzung ist `ungefaehr` wahr. Die Angabe der Maschine hat Vorrang vor der Schätzung aus dem Stromverbrauch.
+Ruht sie, fehlt die Vorhersage oder ist die Zeit verstrichen, ist `fertig_um` gleich `null`. Auch beim Verstreichen der Zeit sendet Hus das Ereignis `haus`.
+Ob die Maschine tatsächlich aufgehört hat, erkennst du am Wechsel von `laeuft` von `true` auf `false`.
 
 ## Abläufe
 
@@ -150,7 +158,7 @@ gehen während der Wiedergabe, `fortsetzen` nur nach einer Pause. `leiser` und `
 Lautstärke um fünf Prozentpunkte bis 0 oder 100, ohne `wert`. Fehlt eine Taste, lehnt Hus den Auftrag ab (**400**).
 
 Meldet sich ein Tor oder Schloss nicht zurück (`ungewiss`), geht auch `zu`, `stopp` und `ab` nicht mit einem Schlüssel (**403**): Kennt der
-Antrieb nur einen Impuls, öffnet `zu` ein geschlossenes Tor. Kann ein Antrieb nicht unterwegs anhalten, ist `stopp` ein **400**.
+Antrieb nur einen Impuls, öffnet `zu` ein geschlossenes Tor. Der Schutz bleibt bei einem Funkantrieb auch mit Torkontakt bestehen. Kann ein Antrieb nicht unterwegs anhalten, ist `stopp` ein **400**.
 
 `wert` ist bei `pos` und `hell` Prozent (100 = offen, hell, bei einer Markise ganz ausgefahren), bei `neigung`, wie weit die Lamellen offen sind (100 = offen, 0 = zu), bei `soll` Grad in der Einheit von Home Assistant, bei `weiss` Kelvin und bei `farbe` der Farbton von 0 bis 360 (0 = rot, 120 = grün, 240 = blau).
 `text` nennt bei `app` die App, so wie der Fernseher sie nennt: `{ "id": "media_player.wohnzimmer", "was": "app", "text": "Netflix" }`.

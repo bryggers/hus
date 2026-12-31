@@ -35,10 +35,10 @@ function zusammenfassen(l: Geraet[], raumname: (id: string | null) => string): E
 	return eintraege;
 }
 
-/** Der Kontakt an einer Tür mit Schloss steht schon in der Zeile des Schlosses. */
+/** Den Kontakt zeigen schon Schloss oder Tor. */
 export function ohne_doppelte(h: Haus, l: Geraet[]): Geraet[] {
-	const am_schloss = new Set(von_art(h, 'schloss').map((s) => s.tuer));
-	return l.filter((g) => g.art !== 'oeffnung' || !am_schloss.has(g.id));
+	const zugeordnet = new Set(von_art(h, 'schloss', 'tor').map((s) => s.tuer));
+	return l.filter((g) => g.art !== 'oeffnung' || !zugeordnet.has(g.id));
 }
 
 /** Die Gruppe eines Raums trägt dessen Kennung. Die anderen haben einen Doppelpunkt: In Home Assistant heißt ein Bereich oft genauso wie die Etage, und zweimal dieselbe Kennung bräche die Seite ab. */

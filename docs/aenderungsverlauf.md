@@ -2,6 +2,11 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2026-12-31: **Torkontakt, Sonnenschutz und Endzeiten in Home Assistant.**
+  - Wählst du beim Garagentor den Kontakt aus, erkennt Hus auch, wenn du das Tor mit dem Handsender schließt. Bei Funkantrieben ohne eigene Rückmeldung brauchst du zum Schließen weiter den Passkey.
+  - Unter „Das ist“ kannst du zwischen Rollladen, Vorhang, Jalousie, Plissee und Rollo wechseln. Mit „Automatisch“ übernimmt Hus wieder die Angaben aus Home Assistant.
+  - Die Hus-Integration zeigt in Home Assistant, wann Waschmaschine, Trockner oder Spülmaschine voraussichtlich fertig sind. Nach der Freigabe für Assist kannst du fragen „Wann ist die Waschmaschine fertig?“
+
 - 2026-12-31: **0.23.0, App-Start, Sonnenschutz und Fernseher.**
   - Bleibt Hus beim Öffnen über die eigene HTTPS-Adresse hängen, prüft die App die Verbindung. Ist der Server nicht erreichbar, zeigt sie „Keine Verbindung“ und versucht es von selbst wieder. Eine langsame Seite darf weiterladen.
   - Im Raum und im Grundriss erkennst du Vorhänge, Jalousien und Plissees. Den Vorhang ziehst du zur Seite. Steht die zugeordnete Tür offen, schließt Hus ihn nicht.

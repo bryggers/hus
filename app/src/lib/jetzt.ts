@@ -224,7 +224,7 @@ export function markise_text(g: Geraet): string {
 
 /** Was ein Tor gerade tut. Nach „Stopp“ schließt es vielleicht noch, vielleicht steht es schon. Und meldet es sich nie zurück, weiß niemand, ob es auf den Tipp hörte. */
 export function tor_tut(g: Geraet): string {
-	const [zu, soll] = [g.faehrt === 'zu', g.vorab && g.vermutet];
+	const [zu, soll] = [g.faehrt === 'zu', g.vorab && (g.vermutet || g.impuls)];
 	return g.haelt ? 'wird angehalten …' : soll ? `soll ${zu ? 'schließen' : 'öffnen'} …` : zu ? 'schließt gerade' : 'öffnet gerade';
 }
 
@@ -239,7 +239,7 @@ export function meldungen(h: Haus, jetzt: Date, stunde: number): Meldung[] {
 		const neben = `${g.stand} ${seit_text(g, jetzt)}`.trim() + (riegel ? ', der Riegel ist ausgefahren' : '');
 		l.push(
 			g.art === 'tor'
-				? { id: g.id, symbol: oeffnung_symbol(g), art: 'offen', titel: g.lang, neben: g.faehrt ? tor_tut(g) : g.vermutet ? vermutet_text(g) : neben, geraet: g.id, ...(!g.faehrt ? { tun: { text: 'Schließen', id: g.id, was: 'zu' } } : g.ohne_stopp ? {} : { tun: { text: 'Stopp', id: g.id, was: 'stopp' } }) }
+				? { id: g.id, symbol: oeffnung_symbol(g), art: 'offen', titel: g.lang, neben: g.faehrt ? tor_tut(g) : g.vermutet ? vermutet_text(g) : neben, geraet: g.id, ...(g.antrieb_weg ? {} : !g.faehrt ? { tun: { text: 'Schließen', id: g.id, was: 'zu' } } : g.ohne_stopp ? {} : { tun: { text: 'Stopp', id: g.id, was: 'stopp' } }) }
 				: { id: g.id, symbol: oeffnung_symbol(g), art: 'offen', titel: g.lang, neben, href: '/tueren' }
 		);
 	}

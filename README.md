@@ -52,7 +52,8 @@ Bei uns läuft die App seit Dezember 2026. Ein fertiges Produkt ist sie nicht, u
 - Für ein [Tablet an der Wand](docs/installation.md#ein-bildschirm-an-der-wand) gibt es ein eigenes Konto. Es zeigt nur die Wandansicht und schaltet nichts.
 - Fenster sind zu, gekippt oder offen, wenn der Griff das meldet.
 - Steht eine Terrassentür offen, fährt der Rollladen davor nicht herunter. [Welche Tür das ist](docs/einrichtung.md#türen-zuordnen), sagt man Hus einmal.
-- Schloss und Garagentor öffnen nur mit Face ID, Fingerabdruck oder einem anderen [Passkey](docs/installation.md#face-id-fingerabdruck-und-andere-passkeys). Schließen geht ohne, außer sie melden nicht zurück, ob sie zu sind. Wer geöffnet hat, steht im Protokoll.
+- Schloss und Garagentor öffnen nur mit Face ID, Fingerabdruck oder einem anderen [Passkey](docs/installation.md#face-id-fingerabdruck-und-andere-passkeys). Schließen geht ohne, außer der Antrieb oder das Schloss meldet seinen Stand nicht zurück. Wer geöffnet hat, steht im Protokoll.
+- Mit einem [Kontakt am Tor](docs/einrichtung.md#türen-zuordnen) erkennt Hus auch, wenn du es mit dem Handsender schließt.
 - Schlägt ein Melder für Rauch, Wasser oder Gas an, steht nur noch das ganz oben, und an der Wand auch.
 - Der Mähroboter fährt im Grundriss, wo er wirklich ist, und der Rasen wird hell, wo er schon war. Findet er nicht heim, steht es ganz oben.
 - Im Garten zeigt der Grundriss blau, welche Fläche der Regner gerade bewässert. Mit Gardena lässt sich die [Beregnung](docs/einrichtung.md#beregnung) für ein paar Minuten starten.
@@ -67,7 +68,7 @@ Bei uns läuft die App seit Dezember 2026. Ein fertiges Produkt ist sie nicht, u
 - Sind alle weg, steht statt der Szenen da, wer wo ist und ob die Kameras laufen.
 - Hängt beim Ins-Bett-Gehen etwas, merkt Hus es auch, wenn Siri oder ein Taster den Anfang gemacht hat.
 - Ist in Home Assistant auch [Pleje](https://github.com/bryggers/pleje) eingerichtet, steht auf der Seite eines Geräts, was daran zu pflegen ist. Abhaken geht gleich dort.
-- Mit der [Integration](https://github.com/bryggers/hus-homeassistant) weiß Home Assistant, was sonst nur Hus weiß: ob wirklich alles zu ist, was bei einem Ablauf hängt und wer aufgeschlossen hat.
+- Mit der [Integration](https://github.com/bryggers/hus-homeassistant) erfährt Home Assistant, ob wirklich alles zu ist, was bei einem Ablauf hängt und wer aufgeschlossen hat. Assist kann dir auch sagen, wann die Waschmaschine fertig ist.
 
 ## Was man braucht
 

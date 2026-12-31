@@ -293,7 +293,12 @@ Ein Funkmotor meldet sich nicht zurück. Home Assistant nennt dann den Stand, de
 
 - **Angenommen ist nie „zu“** (`Geraet.vermutet`): Vielleicht war jemand am Handsender. `stand` ist dann `null`, am Schloss `zu`, „Alles
   zu“ heißt es nicht, und im Satz steht „Hoftor unbekannt“. „Offen“ gilt vorsichtshalber.
-- **Beide Richtungen stehen zur Wahl.** An Tor und Schloss fragt auch das Schließen nach Face ID, und Programme dürfen es nicht: Kennt der
+- **Am einzelnen Tor** kann ein Öffnungskontakt den Stand melden (`angaben.torkontakt`). Ein bestätigtes „zu“ ersetzt eine Vermutung des Antriebs.
+  Eine Fahrt oder ein gemeldetes „offen“ hat Vorrang. Ein ausgefallener, überfälliger oder nur geschätzter Kontakt bestätigt kein „zu“.
+  Der Kontakt ersetzt keine Rückmeldung des Motors für die Bedienung (`impuls`). Vor dem Senden prüft Hus jedes Tor erneut.
+  Der Tagesrückblick fügt die Meldungen von Antrieb und Kontakt in zeitlicher Reihenfolge zusammen. „Was war“ zeigt die Befehle an den Funkantrieb.
+  `angaben.behang` ändert nur die Darstellung eines Sonnenschutzes. Die Tür davor (`angaben.tuer`) wird nie von selbst zum Torkontakt.
+- **Ohne Rückmeldung stehen beide Richtungen zur Wahl.** An Tor und Schloss fragt auch das Schließen nach Face ID, und Programme dürfen es nicht: Kennt der
   Antrieb nur einen Impuls, öffnet „Schließen“ ein geschlossenes Tor.
 - **Ein Rollladen mit `unknown` ist nicht weg,** nur sein Stand ist unbekannt. Er fährt und hält an wie jeder andere. Vor einer offenen Tür
   gilt er als oben, also fährt er nicht herunter.
@@ -1080,6 +1085,9 @@ was ihm die Oberfläche nicht zeigt. Entschieden wird das am Weg, den SvelteKit 
 (`event.route.id`), nicht am Pfad, `/%61pi/…` ist derselbe. Ein Schlüssel endet mit der
 Person, die ihn angelegt hat, und offene Ereignisströme enden mit ihm. „Alles zu“ heißt es
 nur, wenn sich auch alle melden, sonst `null`.
+
+Für Waschmaschine, Trockner und Spülmaschine enthält `/api/v1/haus` auch im Ruhezustand einen Eintrag. Geht die Verbindung verloren, sind Lauf und Endzeit unbekannt.
+Zur nächsten Endzeit wertet Hus die Übersicht neu aus. Ist die Zeit abgelaufen, weckt das Ereignis `haus` die Integration, auch wenn die Maschine schweigt.
 
 Gibt die Integration Hus den Zugang zu Home Assistant, löst sie nur einen ab, dessen Token
 dort nicht mehr gilt. Einer, der gerade nicht antwortet, bleibt: Sonst genügte ein Neustart

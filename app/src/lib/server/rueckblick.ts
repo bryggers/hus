@@ -9,7 +9,7 @@ import { blick, STEHT_S } from '#lib/sonne';
 import { tag_beginn, tag_plus, tag_schluessel } from '#lib/zeit';
 import { strom_von, verlauf_aus_strom } from './durchgaenge';
 import { EingabeFehler } from './fehler';
-import { deuten, type HaZustand } from './ha/modell';
+import { deuten, mit_torkontakt, type Def, type HaZustand } from './ha/modell';
 import { einheit_von, fuer_den_rueckblick, noetig } from './haus';
 import { meldung } from './leuchten';
 import { grund } from './log';
@@ -54,13 +54,28 @@ function mittel(l: Roh[], a: number, b: number): number | null {
 	return dauer ? summe / dauer : null;
 }
 
+/** Am Handsender ändert sich nur der Kontakt. In den Film kommt allein der Stand des Tors, auch bei ausgeblendetem Kontakt. */
+function tor_spur(d: Def, kontakte: string[], verlauf: Record<string, Roh[]>, von: number): Spur<Geraetestand> {
+	const spuren = new Map([d.id, ...kontakte].map((id) => [id, spur(verlauf[id] ?? [], von, (z) => z)]));
+	const zeiten = new Set([...spuren.values()].flatMap((l) => l.map(([um]) => um)));
+	const film: Spur<Geraetestand> = [];
+	for (const um of [...zeiten].sort((a, b) => a - b)) {
+		const get = (id: string) => stand_um(spuren.get(id), um);
+		const g = mit_torkontakt(deuten(d, get(d.id)), d.kontakte!, { get }, (id) => id, um);
+		const vorher = film.at(-1)?.[1];
+		if (!vorher || vorher.weg !== g.weg || vorher.stand !== g.stand || vorher.faehrt !== g.faehrt) film.push([um, sichtbar(g)]);
+	}
+	return film;
+}
+
 async function lesen(tag: string, jetzt: number): Promise<Tagesfilm> {
-	const { geraete, lampen, personen, sonne, wetter, grundriss, ort, immer } = fuer_den_rueckblick();
+	const { geraete, lampen, personen, sonne, wetter, grundriss, ort, immer, torkontakte } = fuer_den_rueckblick();
 	const himmel = grundriss?.himmel;
 	const [von, ende] = [tag_beginn(tag), tag_beginn(tag_plus(tag, 1))];
 	const bis = Math.min(ende, jetzt);
 	const gezeigt = geraete.filter(im_film(grundriss));
-	const ids = [...new Set([...gezeigt.map((d) => d.id), ...lampen, ...personen, ...sonne, ...(wetter ? [wetter] : [])])];
+	const tore = new Map(gezeigt.filter((d) => d.art === 'tor' && d.kontakte).map((d) => [d.id, torkontakte(d.id)]));
+	const ids = [...new Set([...gezeigt.map((d) => d.id), ...[...tore.values()].flat(), ...lampen, ...personen, ...sonne, ...(wetter ? [wetter] : [])])];
 	const r = await noetig().frage<Record<string, Roh[]>>({ type: 'history/history_during_period', start_time: new Date(von * 1000).toISOString(), end_time: new Date(bis * 1000).toISOString(), entity_ids: ids, minimal_response: false, no_attributes: false, significant_changes_only: false }, FRIST_MS);
 
 	const maschinen = gezeigt.flatMap((d) => ((strom) => (strom ? [{ d, strom }] : []))(strom_von(d)));
@@ -73,7 +88,11 @@ async function lesen(tag: string, jetzt: number): Promise<Tagesfilm> {
 	}
 
 	const film: Tagesfilm = { tag, von, ende, bis, geraete: {}, leuchten: {}, takt: TAKT_S, himmel: [], sonne: [], da: [] };
-	for (const d of gezeigt) if (r[d.id]?.length) film.geraete[d.id] = spur(r[d.id], von, (z) => sichtbar(deuten(d, z)), d.art === 'rollladen' ? immer(d.id) : {});
+	for (const d of gezeigt) {
+		const kontakte = tore.get(d.id);
+		if (kontakte) film.geraete[d.id] = tor_spur(d, kontakte, r, von);
+		else if (r[d.id]?.length) film.geraete[d.id] = spur(r[d.id], von, (z) => sichtbar(deuten(d, z)), d.art === 'rollladen' ? immer(d.id) : {});
+	}
 	for (const id of lampen) if (r[id]?.length) film.leuchten[id] = spur(r[id], von, (z) => { const { an, hell, weg } = meldung(id, z); return { an, hell, weg }; });
 
 	// Wer da war, bleibt hier: Hinaus geht nur, ob jemand da war. Weiß Home Assistant es von einem nicht, heißt es auch nicht „keiner“.

@@ -76,7 +76,7 @@ export const actions: Actions = {
 		const meldetage = f.form.has('meldetage') ? Number(f.form.get('meldetage') || NaN) : undefined;
 		const ist = f.form.get('ist') ?? undefined;
 		if (ist !== undefined && !ist_antriebsart(ist)) throw new EingabeFehler('Das versteht Hus nicht.');
-		await geraet_anpassen(f.id, { symbol: f.wort('symbol', 60), platz, radius, pflege, ist, meldetage, sichtbar: f.ja('sichtbar'), name: f.wort('name', 60), raum: f.wort('raum', 80), tuer: f.wort('tuer', 255), schalter: f.wort('schalter', 255), innen: f.ja('innen'), nur_weg: f.ja('nur_weg'), freigabe: f.ja('freigabe') }, () => bestaetigen(e, f.form, `geraet:${f.id}`, { kuerzlich: true }));
+		await geraet_anpassen(f.id, { symbol: f.wort('symbol', 60), platz, radius, pflege, ist, meldetage, sichtbar: f.ja('sichtbar'), name: f.wort('name', 60), raum: f.wort('raum', 80), tuer: f.wort('tuer', 255), torkontakt: f.wort('torkontakt', 255), behang: f.wort('behang', 20), schalter: f.wort('schalter', 255), innen: f.ja('innen'), nur_weg: f.ja('nur_weg'), freigabe: f.ja('freigabe') }, () => bestaetigen(e, f.form, `geraet:${f.id}`, { kuerzlich: true }));
 		return { ok: true };
 	}),
 	/** Aus „Maschine hinzufügen“ (components/MaschineBlatt.svelte). */

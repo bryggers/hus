@@ -62,7 +62,7 @@
 	{#if tueren_satz(h).length}<p class="stand" {...EIN_SATZ}><Zugang satz><Teile teile={tueren_satz(h)} /></Zugang></p>{/if}
 
 	{#each l as g (g.id)}
-		{@const ungewiss = g.eintraege.flatMap((e) => (e.art === 'einzeln' && e.g.vermutet && !e.g.weg ? [e.g.lang] : []))}
+		{@const ungewiss = g.eintraege.flatMap((e) => (e.art === 'einzeln' && (e.g.vermutet || e.g.impuls) && !e.g.weg && !e.g.antrieb_weg ? [e.g.lang] : []))}
 		{@const stumm = ungewiss.length ? `${und(ungewiss)} ${ungewiss.length > 1 ? 'melden' : 'meldet'} sich nicht zurück` : ''}
 		<section class="gruppe">
 			<h2 class="kopf">{g.name}</h2>

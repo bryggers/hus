@@ -55,6 +55,7 @@
 			return g.zu ? `abgeschlossen ${seit}` : g.zu === false ? 'nicht abgeschlossen' : 'unbekannt';
 		}
 		if (g.art === 'tor' && g.faehrt) return tor_tut(g);
+		if (g.tuer && g.vermutet) return hinweis ? 'Stand unbekannt' : 'Stand unbekannt. Prüfe den Torkontakt.';
 		if (g.vermutet) return vermutet_text(g);
 		if (auf) return `${g.stand} ${seit}`;
 		return g.form === 'tuer' && heute ? `zuletzt offen ${uhrzeit(new Date(g.seit * 1000))}` : '';
@@ -68,10 +69,11 @@
 	<Zugang>
 		{#if hinweis && (auf || tuer_offen) && !(g.fehlt || tuer?.fehlt)}zuletzt {/if}
 		{#if ton === 'offen' && !g.faehrt && !(g.vermutet && !tuer_offen)}<span class="ist-offen">{wer_offen}{g.stand ?? tuer_offen}</span>{seit_offen}{:else}{text}{/if}
+		{#if g.antrieb_weg && !g.weg}{text ? ". " : ""}Der Antrieb meldet sich nicht{hinweis ? "" : "."}{/if}
 		{#if hinweis}{text ? '. ' : ''}{hinweis}{/if}
 	</Zugang>
 {/snippet}
 
-<Zeile symbol={zeichen} ton={live.geprueft ? ton : 'ungewiss'} titel={name} neben={text || hinweis ? neben : undefined} wert={!knopf && !auf && !g.weg && g.art !== 'schloss' && g.stand ? (live.geprueft ? g.stand : '…') : undefined} gesagt={knopf && !text && g.stand ? (live.geprueft ? g.stand : 'wird geprüft') : undefined} href={darf_was_war(rolle) ? geraet_pfad(g.id) : undefined} winkel={false} vorladen={false} {gleiten}>
+<Zeile symbol={zeichen} ton={live.geprueft ? ton : 'ungewiss'} titel={name} neben={text || hinweis || g.antrieb_weg ? neben : undefined} wert={!knopf && !auf && !g.weg && g.art !== 'schloss' && g.stand ? (live.geprueft ? g.stand : '…') : undefined} gesagt={knopf && !text && g.stand ? (live.geprueft ? g.stand : 'wird geprüft') : undefined} href={darf_was_war(rolle) ? geraet_pfad(g.id) : undefined} winkel={false} vorladen={false} {gleiten}>
 	{#snippet rechts()}<Handgriffe {g} l={knoepfe} {live} />{/snippet}
 </Zeile>

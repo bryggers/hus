@@ -3,7 +3,7 @@
  * stehen, wohin „Zurück“ führt, und die Suche über alles. Rein, ohne Zustand.
  */
 import type { LayoutData } from '../routes/einstellungen/$types';
-import { BEHAENGE, bezeichnung, behang_von } from './behang';
+import { BEHAENGE, bezeichnung, behang_von, ist_behang } from './behang';
 import { etagen_folge } from './etagen';
 import { hat_symbolwahl } from './geraetesymbole';
 import { ist_tor, type Art, type Haus, type Raum } from './haus';
@@ -49,6 +49,22 @@ export function eintrag_art(g: Pick<Eintrag, 'art' | 'form' | 'behang' | 'kuehlt
 	if (g.ohne_klasse === true && !g.sichtbar) return ANDERE;
 	if (g.art === 'tor' && !ist_tor(g)) return ARTEN.oeffnung;
 	return g.kuehlt ? KLIMA : ARTEN[g.art];
+}
+export const TORKONTAKT = 'Wähle den Kontakt, der nur bei ganz geschlossenem Tor „zu“ meldet. So erkennt Hus auch Fahrten mit dem Handsender.';
+export const antrieb_wert = (g: Eintrag) => g.eigener_behang ? 'behang:' + g.eigener_behang : g.antrieb!.ist;
+export const antriebsart = (wahl: string) => wahl.startsWith('behang:') ? 'rollladen' : wahl;
+export function gewaehlter_behang(g: Eintrag, wahl: string) {
+	const art = wahl.split(':')[1];
+	return ist_behang(art) ? art : behang_von(g.antrieb?.klasse, g.ha_name) ?? 'rollladen';
+}
+/** Eine Korrektur des Behangs legt die Art des Antriebs nicht fest. Ein später erkanntes Tor bleibt geschützt. */
+export function antrieb_felder(g: Eintrag, wahl: string): Record<string, string> {
+	const ist = antriebsart(wahl);
+	const behang = wahl.split(':')[1];
+	return {
+		...(ist !== g.antrieb!.ist ? { ist } : {}),
+		...(ist === 'rollladen' && wahl !== antrieb_wert(g) ? { behang: ist_behang(behang) ? behang : '' } : {})
+	};
 }
 /** Was sich für einen Antrieb wählen lässt. Führt ihn Home Assistant selbst als Tor oder steckt er in einem, wird er hier nicht zum Rollladen. */
 export function antrieb_wahl(g: Pick<Eintrag, 'antrieb' | 'ha_name'>) {
