@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { sitzung_anlegen, sitzungs_cookie_setzen } from '#lib/server/auth';
+import { WAND, sitzung_anlegen, sitzungs_cookie_setzen } from '#lib/server/auth';
 import { LINK_TEXTE, passwort_link_lesen, passwort_neu_setzen, PersonFehler } from '#lib/server/personen';
 
 /**
@@ -32,6 +32,6 @@ export const actions: Actions = {
 		}
 		const { id } = await sitzung_anlegen(person.id);
 		sitzungs_cookie_setzen(cookies, url, id);
-		redirect(303, '/');
+		redirect(303, person.rolle === 'anzeige' ? WAND : '/');
 	}
 };

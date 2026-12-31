@@ -126,7 +126,8 @@ export async function person_zurueckholen(id: string, von: string): Promise<Benu
 export async function rolle_setzen(id: string, rolle: Rolle, von: string) {
 	if (id === von) throw new PersonFehler('Die eigene Rolle ändert jemand anderes.');
 	await db.transaction(async (tx) => {
-		await beide_sperren(tx, id, von);
+		const b = await beide_sperren(tx, id, von);
+		if (b.rolle === 'anzeige') throw new PersonFehler('Ein Bildschirm kann nur die Ansicht für die Wand zeigen.');
 		await tx.update(benutzer).set({ rolle }).where(eq(benutzer.id, id));
 		if (rolle === 'alles') return;
 		// Kinder und Bildschirme laden niemanden ein, und eine Einladung von vorher gälte auch für sie selbst.

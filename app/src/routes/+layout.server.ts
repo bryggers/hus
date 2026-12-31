@@ -11,7 +11,7 @@ import { LEER } from '#lib/haus';
 import { zuordnen } from '#lib/personen';
 import { fest } from '#lib/umbruch';
 import { zeitzone } from '#lib/zeit';
-import { eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 
 export const load: LayoutServerLoad = async ({ locals, depends, cookies, request }) => {
 	depends('app:haus');
@@ -31,7 +31,7 @@ export const load: LayoutServerLoad = async ({ locals, depends, cookies, request
 		.select({ id: benutzer.id, name: benutzer.anzeigename, geholtAm: benutzerBild.geholtAm })
 		.from(benutzer)
 		.leftJoin(benutzerBild, eq(benutzerBild.benutzerId, benutzer.id))
-		.where(isNull(benutzer.entferntAm));
+		.where(and(isNull(benutzer.entferntAm), ne(benutzer.rolle, 'anzeige')));
 	const h = haus();
 	const paare = zuordnen(bilder.map((b) => ({ id: b.id, namen: [b.name] })), kandidaten().filter((k) => k.art === 'person').map((k) => ({ id: k.id, namen: [k.name, k.ha_name] })));
 	const selbst = paare.get(locals.benutzer.id);

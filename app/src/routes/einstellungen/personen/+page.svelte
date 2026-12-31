@@ -90,6 +90,10 @@
 	const ZU_DANACH = ['person_einladen', 'person_passwort', 'person_entfernen'];
 	const einladen = (rolle: Rolle) =>
 		tun<{ adresse: string; bis: string }>('person_einladen', { rolle }, (d) => {
+			if (rolle === 'anzeige') {
+				link = { titel: 'Bildschirm an der Wand', adresse: d.adresse, text: `Öffne den Link auf dem Bildschirm und lege dort ein eigenes Konto an. Der Link gilt einmal und bis ${tag(d.bis)}.` };
+				return;
+			}
 			link = { titel: rolle === 'kind' ? 'Einladung für ein Kind' : 'Einladung', adresse: d.adresse, text: `Gilt einmal und bis ${tag(d.bis)}. Wer den Link öffnet, legt damit ein Konto an. Er steht nur jetzt da.` };
 		});
 	function an_person(was: 'person_rolle' | 'person_passwort' | 'person_passkeys' | 'person_entfernen', felder: Record<string, string> = {}) {
@@ -132,16 +136,19 @@
 	</section>
 
 	<section class="gruppe" id="einladen">
-		<h2>Jemanden einladen</h2>
+		<h2>Einladen</h2>
 		{#if data.link_moeglich}<ul class="liste">
-			{#each [['alles', 'Darf alles'], ['kind', 'Als Kind']] as const as [rolle, titel] (rolle)}
+			{#snippet einladung(rolle: Rolle, titel: string)}
 				<li>
 					<button type="button" class="zeile mensch" aria-disabled={sendet} onclick={() => void einladen(rolle)}>
 						<span class="plus"><Symbol name="plus" groesse="20px" /></span>
 						<span class="inhalt"><span class="haupt">{titel}</span><span class="neben">{ROLLEN[rolle].text}</span></span>
 					</button>
 				</li>
-			{/each}
+			{/snippet}
+			{@render einladung('alles', 'Darf alles')}
+			{@render einladung('kind', 'Als Kind')}
+			{#if data.lokale_anzeige}{@render einladung('anzeige', 'Bildschirm an der Wand')}{/if}
 		</ul>{/if}
 		<p class="fuss">
 			{#if data.link_moeglich}Hus macht daraus einen Link zum Weitergeben. Er gilt einmal und eine Woche lang. {/if}
@@ -155,7 +162,7 @@
 			<h2>Offene Einladungen</h2>
 			<ul class="liste">
 				{#each data.einladungen as e (e.id)}
-					<li><div class="zeile"><span class="inhalt" {...EIN_SATZ}><span class="haupt">Gilt bis {tag(e.bis)}</span><span class="neben">{[e.rolle === 'kind' ? 'als Kind' : 'darf alles', e.von ? `von ${e.von}` : ''].filter(Boolean).join(', ')}</span></span><button type="button" use:griff={{ was: String(sicher === e.id), ruhe: RUHE_MS }} class="rot" aria-live={sendet ? 'off' : 'polite'} onclick={() => mit_nachfrage(e.id, () => tun('einladung_weg', { id: e.id }, () => ansagen('Einladung zurückgezogen.')))}>{sicher === e.id ? 'Wirklich?' : 'Zurückziehen'}</button></div></li>
+					<li><div class="zeile"><span class="inhalt" {...EIN_SATZ}><span class="haupt">Gilt bis {tag(e.bis)}</span><span class="neben">{[e.rolle === 'kind' ? 'als Kind' : DARF[e.rolle], e.von ? `von ${e.von}` : ''].filter(Boolean).join(', ')}</span></span><button type="button" use:griff={{ was: String(sicher === e.id), ruhe: RUHE_MS }} class="rot" aria-live={sendet ? 'off' : 'polite'} onclick={() => mit_nachfrage(e.id, () => tun('einladung_weg', { id: e.id }, () => ansagen('Einladung zurückgezogen.')))}>{sicher === e.id ? 'Wirklich?' : 'Zurückziehen'}</button></div></li>
 				{/each}
 			</ul>
 		</section>
@@ -169,7 +176,7 @@
 					<li><button type="button" class="zeile" onclick={() => oeffnen(m.id)}><span class="inhalt"><span class="haupt">{m.name}</span><span class="neben">aus Home Assistant, in Hus nicht zu sehen</span></span>{@render winkel()}</button></li>
 				{/each}
 				{#each data.entfernt as p (p.id)}
-					<li><div class="zeile"><span class="inhalt" {...EIN_SATZ}><span class="haupt">{p.anzeigename}</span><span class="neben">entfernt</span></span><button type="button" class="pille" aria-label="Zurückholen: {p.anzeigename}" onclick={() => void tun('person_zurueck', { id: p.id }, () => ansagen(`${p.anzeigename} ist wieder dabei.`))}>Zurückholen</button></div></li>
+					<li><div class="zeile"><span class="inhalt" {...EIN_SATZ}><span class="haupt">{p.anzeigename}</span><span class="neben">{p.rolle === 'anzeige' ? 'Bildschirm an der Wand, entfernt' : 'entfernt'}</span></span><button type="button" class="pille" aria-label="Zurückholen: {p.anzeigename}" onclick={() => void tun('person_zurueck', { id: p.id }, () => ansagen(`${p.anzeigename} ist wieder dabei.`))}>Zurückholen</button></div></li>
 				{/each}
 			</ul>
 		</section>

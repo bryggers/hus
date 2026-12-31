@@ -216,7 +216,7 @@ export function verbinden_einloesen(beleg: string, b: Benutzer | undefined): boo
 	return !!u && !!b && u.wer === b.id && u.bis >= Date.now();
 }
 
-/** Erwachsene, die nach dem Ausschalten der Passwörter nicht mehr hereinkämen, für einen Hinweis. */
+/** Konten mit Passwort ohne Verbindung zum Anbieter, auch Bildschirme an der Wand. */
 export async function nur_mit_passwort(): Promise<string[]> {
 	const k = anmeldung_konfig().oidc;
 	const l = await db.select().from(benutzer).where(and(isNull(benutzer.entferntAm), isNotNull(benutzer.passwortHash)));

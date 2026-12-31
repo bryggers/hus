@@ -1125,7 +1125,9 @@ Einladung mehr sagt. Nennt er keine Gruppen, obwohl eine für Kinder eingestellt
 als Kind an: Zu wenig zu dürfen fällt auf, zu viel nicht. War er nur gestört, bittet Hus um
 einen neuen Versuch.
 
-**Ein Bildschirm an der Wand** hat die Rolle „Anzeige“. Er kommt nur an die Wege in `hooks.server.ts` (`ANZEIGE`), nur lesend, und bekommt
+**Ein Bildschirm an der Wand** hat die Rolle „Anzeige“. Ein eigenes Konto bekommt er über die Gruppe beim Anbieter oder per [Einladung mit Passwort](installation.md#ein-bildschirm-an-der-wand).
+Die Einladung für eine Anzeige lässt sich nur lokal einlösen. Der Server übernimmt die Rolle aus der Einladung. Eine Anzeige bleibt auch nach Passwortwechsel oder Entfernung und Wiederaufnahme eine Anzeige.
+Der Bildschirm kommt nur an die Wege in `hooks.server.ts` (`ANZEIGE`), nur lesend, und bekommt
 statt des ganzen Hauses, was `lib/server/fuer_die_wand.ts` durchlässt, auch in den Änderungen danach. Beides sind Listen von dem, was geht. Etwas Neues ist für ihn also zu, bis es jemand einträgt.
 
 **Wer unterwegs ist,** erfährt er nur von Personen, die der Haushalt dafür nennt (`lib/server/unterwegs.ts`), mit `/wand/daten`, ohne Namen und Entity. Die Bilder holt Hus unter `/wand/bild/<nr>` aus Home Assistant, sein Token und

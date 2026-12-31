@@ -218,7 +218,7 @@
 		<p class="fuss">
 			{#if !z.rueckruf}Ein Anbieter braucht eine eigene Adresse für Hus. In den Optionen der App heißt sie „origin“.
 			{:else if z.oidc && !z.verbunden}Erst wenn dein Konto verbunden ist, lässt sich „Mit Passwort“ ausschalten. Sonst stündest du selbst vor der Tür.
-			{:else if z.oidc && z.lokal && z.nur_passwort.length}{z.nur_passwort.join(' und ')} {z.nur_passwort.length === 1 ? 'kommt' : 'kommen'} bisher nur mit Passwort herein. Schaltest du es aus, {z.nur_passwort.length === 1 ? 'braucht es' : 'brauchen sie'} eine neue Einladung.
+			{:else if z.oidc && z.lokal && z.nur_passwort.length}{z.nur_passwort.join(' und ')} {z.nur_passwort.length === 1 ? 'kommt' : 'kommen'} bisher nur mit Passwort herein. Schaltest du es aus, ist damit keine neue Anmeldung mehr möglich.
 			{:else if z.oidc}{wer}{#if !z.eigene} Das steht auf dem Server, was du hier änderst, geht vor.{/if}
 			{:else}Mit einem Anbieter meldet ihr euch in Hus so an wie in euren anderen Apps.{/if}
 		</p>

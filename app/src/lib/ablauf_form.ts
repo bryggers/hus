@@ -80,7 +80,11 @@ export const dauer_text = (s: number) => (s < 60 || s % 60 ? `${s}\u00a0Sekunden
 export const stufen = (l: number[], jetzt: number) => [...new Set([...l, jetzt])].sort((a, b) => a - b);
 
 /** Wie VoiceOver ein Zeichen nennt, wenn sein Name dafür nicht taugt. */
-const GESAGT: Record<string, string> = { funkeln: 'Funkeln', licht: 'Glühbirne', 'tor-zu': 'Tor', 'tuer-zu': 'Tür', 'rollladen-halb': 'Rollladen', aus: 'Ausschalter' };
+const GESAGT: Record<string, string> = {
+	'licht-pendel': 'Pendelleuchte', 'licht-decke': 'Deckenleuchte', 'licht-steh': 'Stehlampe', 'licht-tisch': 'Tischlampe',
+	'licht-band': 'Lichtband', 'licht-strahler': 'Strahler', 'licht-schrank': 'Schrankleuchte', muell: 'Müll', spuelmaschine: 'Spülmaschine',
+	waermepumpe: 'Wärmepumpe', maeher: 'Mähroboter', usv: 'Unterbrechungsfreie Stromversorgung',
+	funkeln: 'Funkeln', licht: 'Glühbirne', 'tor-zu': 'Tor', 'tuer-zu': 'Tür', 'rollladen-halb': 'Rollladen', aus: 'Ausschalter' };
 export const zeichen_name = (z: string) => GESAGT[z] ?? `${z.charAt(0).toUpperCase()}${z.slice(1).replaceAll('-', ' ')}`;
 
 /** Zeichen, die zu einem Ablauf passen. */

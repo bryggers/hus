@@ -82,7 +82,8 @@ Beim ersten Öffnen fragt Hus nach Name, Benutzername und Passwort. Wer zuerst k
 dieses Konto, also mach es gleich nach dem Start. Danach kommt niemand mehr ohne Einladung
 hinein. Weitere Personen lädst du unter **Einstellungen › Personen** ein und wählst dabei, was
 sie dürfen: „Alles“ oder „Kind“, also nur Licht, Rollläden und Szenen. Der Link gilt einmal und
-sieben Tage.
+sieben Tage. Für ein [Tablet an der Wand](#ein-bildschirm-an-der-wand) gibt es dort ein
+eigenes Konto mit der Rolle „Anzeige“.
 
 Wer jemandem Zugang gibt oder etwas freischaltet, bestätigt es mit Face ID, seinem Passwort
 oder einer neuen Anmeldung beim Anbieter. Ein entsperrtes iPhone auf dem Tisch genügt dafür
@@ -406,17 +407,44 @@ Sonst sieht er nur, dass Hus gerade zu ist, und bekommt keine Mitteilungen. Geht
 
 ## Ein Bildschirm an der Wand
 
-`/wand` ist für einen Bildschirm, den niemand anfasst ([oberflaeche.md](oberflaeche.md#an-der-wand)). Er braucht ein eigenes Konto beim Anbieter, keins von einer Person: Er zeigt
-nur diese eine Seite, schaltet nichts und erfährt weder, wer zu Hause ist, noch was die Kameras sehen.
+Gib dem Tablet ein eigenes Konto mit der Rolle „Anzeige“. Es sieht nur die
+[Wandansicht](oberflaeche.md#an-der-wand) und schaltet nichts. Kameras, Schlösser und private
+Termine bleiben verborgen. Bild und Ort einer Person sieht jeder vor dem Bildschirm, wenn du
+sie unter [`unterwegs`](einrichtung.md#unterwegs) einträgst.
+
+**Melde dich auf dem Tablet nie mit deinem eigenen Konto an.** Wer davorsteht, hätte damit
+deine Rechte. Nutze einen eigenen Browser ohne gespeicherte Anmeldungen anderer Personen.
+
+### Mit Passwort
+
+1. Öffne auf deinem Gerät **Einstellungen › Personen › Bildschirm an der Wand** und bestätige
+   die Einladung. Das geht mit der Rolle „Alles“. Fehlt die Auswahl, prüfe unter
+   **Einstellungen › Technik**, ob **Mit Passwort** an ist. In Home Assistant braucht Hus
+   außerdem eine eigene Adresse in der Option `origin`.
+2. Öffne den Link auf dem Tablet. Er gilt einmal und sieben Tage lang. Gib dem Bildschirm
+   einen Namen, einen eigenen Benutzernamen und ein eigenes Passwort mit mindestens zehn
+   Zeichen. Tippe auf **Bildschirm einrichten**. Hus öffnet die Wandansicht.
+3. Lege `https://hus.example.net/wand` mit deiner Hus-Adresse als Startseite fest. Verliert
+   das Tablet die Sitzung, melde es mit seinem Benutzernamen und Passwort wieder an.
+
+Unter **Einstellungen › Personen** kannst du eine offene Einladung zurückziehen. Ist das
+Konto schon angelegt, tippe auf den Bildschirm und dann auf **Aus Hus entfernen**. Damit enden
+seine Sitzungen und das Passwort gilt nicht mehr. Die Rolle „Anzeige“ bleibt auch beim
+Zurückholen fest.
+
+### Über einen Anbieter
 
 1. Beim Anbieter ein Konto für den Bildschirm anlegen, in einer eigenen Gruppe, und diese Gruppe zu Hus zulassen.
-2. In die `.env`: `OIDC_GRUPPEN_ANZEIGE=haus-anzeigen`. Wer dazugehört, ist vom ersten Anmelden an ein Bildschirm. Das muss dort stehen, bevor er sich
-   zum ersten Mal anmeldet, sonst wird er eine Person.
+2. Trage `OIDC_GRUPPEN_ANZEIGE=haus-anzeigen` in die `.env` ein, bevor sich der Bildschirm
+   zum ersten Mal anmeldet. Sonst legt Hus für ihn das Konto einer Person an.
 3. Den Browser im Vollbild auf `https://hus.example.net/wand` starten und einmal anmelden.
 
-Danach bleibt er angemeldet: Die Sitzung gilt 90 Tage und verlängert sich von selbst. Geht sie doch verloren, etwa mit einer neuen Speicherkarte oder einer
-[zurückgespielten Sicherung](#eine-sicherung-zurückspielen), müsste jemand eine Tastatur holen. Mit Authentik geht es ohne: ein eigener Flow, der das Gerät an
-seiner festen Adresse erkennt.
+### Angemeldet bleiben
+
+Bei beiden Anmeldearten gilt die Sitzung 90 Tage und verlängert sich bei Benutzung von selbst.
+Nach einer [zurückgespielten Sicherung](#eine-sicherung-zurückspielen) ist eine neue Anmeldung
+nötig. Mit Authentik geht das auch ohne Tastatur. Ein eigener Flow erkennt das Gerät an seiner
+festen Adresse.
 
 - Ein Flow `bildschirm`, Authentifizierung „Keine Anforderung“, mit einer einzigen Stufe zum Anmelden (User Login), Sitzung eine Stunde. Als Bezeichnung nicht
   „Authentifizierung“ nehmen, sondern „Stage Konfiguration“: Hat die Marke keinen eigenen Anmelde-Flow, nimmt Authentik sonst den ersten im Alphabet, für alle.

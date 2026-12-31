@@ -197,7 +197,7 @@ Ein Schritt verspricht nur, was hier geht: Bescheid geben kann Hus nur über htt
 ## Licht nach Ecken
 
 Von Haus aus hat jede Lampe ihren Schieber. In einem Raum mit vielen Lampen sucht man da lange, und „auf dem Sofa ist es zu hell“ sind drei
-davon. In der Einrichtung lässt sich deshalb zusammenfassen, was zusammengehört ([einrichtung.md](einrichtung.md#licht)):
+davon. Im Raum unter [Bearbeiten › Licht nach Ecken](einrichtung.md#licht) stellst du ein, welche Lampen zusammengehören.
 
 - **Ein Regler für mehrere Lampen,** die immer zusammen gehen, etwa drei Pendel über einem Tisch oder alle Strahler im Flur. Er sieht aus wie der einer Lampe.
 - **Eine Ecke** fasst Regler zusammen. Ihre Kacheln liegen zu zweit nebeneinander, so wie die Ecken im Raum. Der Winkel rechts öffnet ein Blatt mit den einzelnen Reglern.
@@ -562,6 +562,9 @@ der Inhalt. Nur „Leuchten“ bekommt die ganze Breite.
   gleich sein Blatt. Eine Liste mit allen Geräten gibt es nicht, dafür die Suche. Sie findet auch, was Hus nicht zeigt, den Namen in Home
   Assistant und unter „Innentür“ jede Tür. Zeigt Hus ein Gerät gar nicht, sagt sie das und warum: „‚Sonos Küche‘ gibt es in Home Assistant. Diese Art Gerät zeigt Hus nicht.“
   An der Art liegt es nicht immer. Eine Waschmaschine muss man eintragen, ein Zähler gehört ins Energie-Dashboard, und eine Lampe ist dort vielleicht nur deaktiviert.
+- **Sortieren** steht neben einer Etage oder einer Gerätegruppe, sobald es dort mehr als einen Eintrag gibt. Die Pfeile verschieben jeweils eine Zeile. Erst „Sichern“ übernimmt die Reihenfolge.
+- **Symbol** steht im Geräteblatt, wenn es eine Auswahl gibt. „Von selbst“ zeigt daneben den Vorschlag von Hus. Bei Lampen bedeutet der Mond „Nachtlicht“.
+- **Bildschirm an der Wand** steht bei den Einladungen unter „Personen“, wenn lokale Konten möglich sind. Eine Anzeige bekommt ein eigenes Konto und behält ihre Rolle.
 - **„Das ist“** steht im Blatt jedes Antriebs: Rollladen, Tor, Fenster oder Markise. Darunter steht, woran Hus es sieht und was daraus folgt
   (`antrieb_text()` in `lib/einstellungen.ts`). Vermutet Hus es nur, bestätigt ein Tipp: „Stimmt, das ist ein Tor“.
 - **Fragt eine Szene nach Face ID,** weil etwas darin es tut, ist der Schalter dafür an und fest. Darunter steht, was es ist, und führt hin.

@@ -2,7 +2,7 @@
  * Was in einem neuen Haushalt noch zu tun ist (lib/schritte.ts). Gelesen wird es bei jedem Laden der App, deshalb
  * ist ein eingerichteter Haushalt mit einer einzigen Abfrage fertig. Bestehende bekommen es beim Aktualisieren gleich ausgeschaltet.
  */
-import { count, isNull } from 'drizzle-orm';
+import { and, count, isNull, ne } from 'drizzle-orm';
 import { als_tuer } from '#lib/einstellungen';
 import { OHNE_HOEHE } from '#lib/etagen';
 import { passkey_geht } from '#lib/geraet';
@@ -46,7 +46,7 @@ export async function schritte_offen(ich: Benutzer, { herkunft, in_ha = false }:
 	if (h.leitung !== 'ja' || !alle_etagen().length) return [];
 	const fertig = gemerkt(roh);
 	const [[{ n: personen }], links, schluessel] = await Promise.all([
-		db.select({ n: count() }).from(benutzer).where(isNull(benutzer.entferntAm)),
+		db.select({ n: count() }).from(benutzer).where(and(isNull(benutzer.entferntAm), ne(benutzer.rolle, 'anzeige'))),
 		einladungen_offen(),
 		herkunft ? passkeys_von(ich.id, herkunft) : []
 	]);
@@ -74,7 +74,7 @@ export async function schritte_offen(ich: Benutzer, { herkunft, in_ha = false }:
 		// Wer schon einen hat, kennt die richtige Adresse und ist nur gerade unter einer anderen hier.
 		else if (!schluessel.length) l.push({ art: 'https' });
 	}
-	if (personen < 2 && !links.length) l.push({ art: 'einladen', einlass: einlass_hinweis('dort') });
+	if (personen < 2 && !links.some((e) => e.rolle !== 'anzeige')) l.push({ art: 'einladen', einlass: einlass_hinweis('dort') });
 	const da = new Set(maschinenquellen().flatMap((q) => q.passt ?? []));
 	if (da.size && !meldende_maschinen().length) l.push({ art: 'maschinen', sorten: SORTEN.map((s) => s.sorte).filter((s) => da.has(s)), ...(push_bereit() && !in_ha && herkunft?.startsWith('https:') ? {} : { stumm: true as const }) });
 	return l;

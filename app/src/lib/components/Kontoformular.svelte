@@ -12,9 +12,11 @@
 
 	let {
 		form,
+		anzeige = false,
 		aktion = 'Konto anlegen'
 	}: {
 		form: { anzeigename?: string; benutzername?: string; fehler?: string; feld?: string | null } | null | undefined;
+		anzeige?: boolean;
 		aktion?: string;
 	} = $props();
 
@@ -36,12 +38,12 @@
 	}}
 >
 	<Feld
-		label="Name"
+		label={anzeige ? 'Name des Bildschirms' : 'Name'}
 		name="anzeigename"
 		wert={form?.anzeigename ?? ''}
-		autocomplete="name"
+		autocomplete={anzeige ? 'off' : 'name'}
 		autocapitalize="words"
-		placeholder="Dein Name"
+		placeholder={anzeige ? 'Küche' : 'Dein Name'}
 		fehler={fehler_bei('anzeigename')}
 		required
 	/>
@@ -53,7 +55,7 @@
 		autocapitalize="none"
 		autocorrect="off"
 		spellcheck="false"
-		placeholder="Dein Benutzername"
+		placeholder={anzeige ? 'wand-kueche' : 'Dein Benutzername'}
 		fehler={fehler_bei('benutzername')}
 		required
 	/>

@@ -4,6 +4,7 @@
  * Gespeichert wird nur, was anders ist.
  */
 import { eq } from 'drizzle-orm';
+import { geraetesymbole, hat_symbolwahl } from '#lib/geraetesymbole';
 import { von_selbst as fragt_von_selbst } from '#lib/ablauf_form';
 import { liegt_am_skript } from './ablaufschutz';
 import { db } from './db';
@@ -71,11 +72,13 @@ async function wirkung_bestaetigen(aenderung: { geraet?: GeraetAbweichung; raum?
 	if (bewacht(vorher).some((id) => !wache.has(id)) || verschlossen(vorher).some((id) => !zu.has(id)) || blind_schaltbar(nachher).some((id) => !blind.has(id))) await bestaetigen();
 }
 
-type GeraetAenderung = { /** Ein Antrieb: was er ist. */ ist?: Antriebsart; platz?: unknown; radius?: unknown; sichtbar?: boolean; name?: string | null; raum?: string | null; tuer?: string | null; meldetage?: number; innen?: boolean; nur_weg?: boolean; freigabe?: boolean; schalter?: string | null; pflege?: number | false | null };
+type GeraetAenderung = { symbol?: string | null; /** Ein Antrieb: was er ist. */ ist?: Antriebsart; platz?: unknown; radius?: unknown; sichtbar?: boolean; name?: string | null; raum?: string | null; tuer?: string | null; meldetage?: number; innen?: boolean; nur_weg?: boolean; freigabe?: boolean; schalter?: string | null; pflege?: number | false | null };
 export const geraet_anpassen = (id: string, w: GeraetAenderung, bestaetigen: () => Promise<void>) => nacheinander(() => geraet_aendern(id, w, bestaetigen));
 const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promise<void>) => neu_bauen(async () => {
 	const k = kandidaten().find((x) => x.id === id);
 	if (!k) throw new EingabeFehler('Dieses Gerät gibt es in Home Assistant nicht mehr.', 404);
+	if (w.symbol !== undefined && !hat_symbolwahl(k.art)) throw new EingabeFehler('Bei diesem Gerät zeigt das Symbol den Zustand und bleibt fest.');
+	if (w.symbol != null && !geraetesymbole(k.art, k.eigenes_symbol).includes(w.symbol)) throw new EingabeFehler('Dieses Symbol passt nicht zum Gerät. Wähle ein anderes.');
 	if (w.raum && !alle_bereiche().some((b) => b.id === w.raum)) throw new EingabeFehler('Diesen Bereich gibt es in Home Assistant nicht mehr.', 404);
 	if (w.tuer !== undefined && k.art !== 'rollladen' && k.art !== 'schloss') throw new EingabeFehler('Nur ein Rollladen oder ein Schloss bekommt eine Tür.');
 	if (w.tuer && (!ENTITY.test(w.tuer) || !kandidaten().some((x) => x.id === w.tuer && x.art === 'oeffnung'))) throw new EingabeFehler('Diese Tür gibt es in Home Assistant nicht mehr.', 404);
@@ -150,6 +153,7 @@ const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promi
 	// Ein eigener Name gilt auch im Satz; der alte „lang“ passte sonst nicht mehr dazu.
 	if (w.name !== undefined && w.name !== alt?.name) delete angaben.lang;
 	const werte = {
+		symbol: w.symbol !== undefined ? w.symbol : (alt?.symbol ?? null),
 		sichtbar: w.sichtbar ?? alt?.sichtbar ?? null,
 		name: w.name !== undefined ? w.name : (alt?.name ?? null),
 		raum: w.raum !== undefined ? w.raum : (alt?.raum ?? null),
@@ -162,7 +166,7 @@ const geraet_aendern = (id: string, w: GeraetAenderung, bestaetigen: () => Promi
 	const spaeter = w.meldetage !== undefined && bisher > 0 && (w.meldetage === 0 || w.meldetage > bisher);
 	const andere_tuer = k.tuer && ((w.tuer !== undefined && w.tuer !== k.tuer) || (w.ist && w.ist !== 'rollladen'));
 	if (andere_tuer || spaeter || (r && w.freigabe === false && wohl)) await bestaetigen();
-	else await wirkung_bestaetigen({ geraet: { ...(alt ?? { symbol: null, rang: null }), id, ...werte } }, bestaetigen);
+	else await wirkung_bestaetigen({ geraet: { ...(alt ?? { rang: null }), id, ...werte } }, bestaetigen);
 	await db.insert(geraet).values({ id, ...werte }).onConflictDoUpdate({ target: geraet.id, set: werte });
 });
 

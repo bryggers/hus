@@ -9,8 +9,9 @@
 	import PunktBlatt from './PunktBlatt.svelte';
 	import Schalter from './Schalter.svelte';
 	import Symbol from './Symbol.svelte';
+	import Symbolwahl from './Symbolwahl.svelte';
 	import type { Pruefung } from '#lib/ablauf';
-	import { reichweite_text, von_selbst, wann_text, zeichen_name, zur_wahl_zeichen, type Reichweite } from '#lib/ablauf_form';
+	import { reichweite_text, von_selbst, wann_text, zur_wahl_zeichen, type Reichweite } from '#lib/ablauf_form';
 	import { aktion, aktion_bestaetigt } from '#lib/aktion';
 	import { ansagen } from '#lib/ansage';
 	import type { Haus } from '#lib/haus';
@@ -210,15 +211,7 @@
 		</div>
 
 		<h3 class="blatt-kopf">Zeichen</h3>
-		<div class="blatt-karte raster" role="radiogroup" aria-label="Zeichen">
-			{#each zeichen as z (z)}
-				<label class:gewaehlt={symbol === z}>
-					<input type="radio" name="symbol" value={z} bind:group={symbol} />
-					<Symbol name={z} gefuellt={symbol === z} groesse="26px" />
-					<span class="nur-vorlesen">{zeichen_name(z)}</span>
-				</label>
-			{/each}
-		</div>
+		<Symbolwahl {zeichen} bind:symbol titel="Zeichen" />
 
 		{#if ablauf}
 			<div class="blatt-karte weg"><button type="button" use:griff={{ was: String(sicher), ruhe: RUHE_MS }} class="blatt-knopfzeile blatt-rot" aria-live="polite" onclick={() => void loeschen()}>{sicher ? 'Wirklich löschen?' : 'Ablauf löschen'}</button></div>
@@ -273,38 +266,6 @@
 	.zeiten select {
 		height: max(44px, 1.5em);
 		margin-block: -10px;
-	}
-
-	.raster {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
-		gap: var(--raum-1);
-		padding: var(--raum-2);
-	}
-
-	.raster > label {
-		display: grid;
-		place-items: center;
-		min-height: 48px;
-		border-radius: var(--radius-innen);
-		color: var(--text-zweit);
-		cursor: pointer;
-	}
-
-	.raster > label.gewaehlt {
-		background: var(--akzent-leise);
-		color: var(--akzent);
-	}
-
-	.raster > label:has(input:focus-visible) {
-		outline: 3px solid var(--akzent);
-		outline-offset: -2px;
-	}
-
-	.raster input {
-		position: absolute;
-		opacity: 0;
-		pointer-events: none;
 	}
 
 	.weg {

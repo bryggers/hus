@@ -123,15 +123,18 @@
 				<div class="blatt-zeile" {...EIN_SATZ}><span>Darf</span><span class="leise">{ROLLEN[x.konto.rolle].name}</span></div>
 				<a class="blatt-knopfzeile" href={pfad('/einstellungen/konto')} onclick={zu}>Passwort und {passkey_wort}</a>
 			{:else}
-				<label class="blatt-zeile">
-					<span>Darf</span>
-					{#key neu_gezeichnet}
-						<select value={x.konto.rolle} disabled={sendet} onchange={(e) => void rolle(e.currentTarget.value)}>
-							<!-- Ein Bildschirm ist von Anfang an einer (OIDC_GRUPPEN_ANZEIGE). Aus einer Person macht man keinen. -->
-							{#each Object.entries(ROLLEN).filter(([id]) => id !== 'anzeige' || x.konto?.rolle === id) as [id, r] (id)}<option value={id}>{r.name}</option>{/each}
-						</select>
-					{/key}
-				</label>
+				{#if x.konto.rolle === 'anzeige'}
+					<div class="blatt-zeile" {...EIN_SATZ}><span>Rolle</span><span class="leise">{ROLLEN.anzeige.name}</span></div>
+				{:else}
+					<label class="blatt-zeile">
+						<span>Darf</span>
+						{#key neu_gezeichnet}
+							<select value={x.konto.rolle} disabled={sendet} onchange={(e) => void rolle(e.currentTarget.value)}>
+								{#each ['alles', 'kind'] as const as id (id)}<option value={id}>{ROLLEN[id].name}</option>{/each}
+							</select>
+						{/key}
+					</label>
+				{/if}
 				{#if x.konto.passwort}<button type="button" class="blatt-knopfzeile" aria-disabled={sendet} onclick={() => void ontun('person_passwort')}>Link für ein neues Passwort</button>{/if}
 				{#if x.konto.passkeys}<button type="button" use:griff={{ was: String(sicher === 'person_passkeys'), ruhe: RUHE_MS }} class="blatt-knopfzeile" aria-live={sendet ? 'off' : 'polite'} aria-disabled={sendet} onclick={() => sendet || mit_nachfrage('person_passkeys')}>{sicher === 'person_passkeys' ? 'Wirklich zurücksetzen?' : `${passkey_wort} zurücksetzen`}</button>{/if}
 				<button type="button" use:griff={{ was: String(sicher === 'person_entfernen'), ruhe: RUHE_MS }} class="blatt-knopfzeile blatt-rot" aria-live={sendet ? 'off' : 'polite'} aria-disabled={sendet} onclick={() => sendet || mit_nachfrage('person_entfernen')}>{sicher === 'person_entfernen' ? 'Wirklich entfernen?' : 'Aus Hus entfernen'}</button>

@@ -26,6 +26,19 @@ Was Hus nicht zeigt, ist unten eingeklappt, zuerst auch alle Kameras, Schalter, 
 und Kalender. Was in keinem Raum liegt, steht unter „Ohne Raum“. Die Suche findet Geräte
 auch unter dem Namen aus Home Assistant. Kann Hus eins nicht zeigen, sagt sie das. Auf der Seite eines Geräts führt „Bearbeiten“ gleich zu ihm.
 
+**Reihenfolge ändern.** Tippe unter **Einstellungen** neben der Etage auf **Sortieren**.
+Schiebe die Räume mit den Pfeilen nach oben oder unten und tippe auf **Sichern**.
+Im Raum geht das genauso für Geräte derselben Gruppe. **Automatisch sortieren** nimmt
+die eigene Reihenfolge zurück. Offene Türen bleiben vor geschlossenen.
+
+**Symbol wählen.** Tippe im Raum unter **Bearbeiten** auf den Namen eines Geräts.
+Unter **Symbol** wählst du ein passendes Zeichen. **Von selbst** nimmt wieder den Vorschlag
+von Hus. Wo das Zeichen den Zustand zeigt, etwa am Schloss, bleibt es fest.
+[Manche Symbole ändern auch, was Hus tut.](#symbole)
+
+**Licht nach Ecken.** Im Raum unter **Bearbeiten** legst du fest, welche Lampen du
+[gemeinsam dimmst](#licht). Das geht unabhängig davon, wo sie im Grundriss hängen.
+
 **Einstellungen › Grundriss:** wo die Zimmer liegen, wie groß sie sind und was für welche es sind. Hus kennt nur ihre Namen und rät den Rest. Wer es
 auf den Zentimeter will, trägt [die Maße](#grundriss) in der Datei ein.
 
@@ -188,7 +201,7 @@ In Hus steht alles davon auf einer Seite: in den Einstellungen nach „Türen du
 
 ## Als Datei
 
-Für Symbole, Reihenfolge und alles, was es in der App nicht gibt, zum Aufheben und für ein anderes Hus. **Einstellungen › Technik**, „Einrichtung als Datei“.
+Unter **Einstellungen › Technik** kannst du die **Einrichtung als Datei** sichern, ergänzen oder auf ein anderes Hus übertragen.
 Zugangsdaten stehen nicht darin.
 
 **Sichern, darin ändern, laden.** Oder du schreibst nur die Stelle, um die es geht: Eine Datei ergänzt, was schon da ist, und lässt alles andere in Ruhe.
@@ -596,8 +609,10 @@ meldet in Ruhe „an“, dann gehört dort `off` hin. Geht `tuer` danach auf, ha
 „Biomüll rausstellen“, das Auto und das Wetter über den Tag stehen nur auf der Ansicht `/wand`, für einen [Bildschirm, den niemand anfasst](oberflaeche.md#an-der-wand). Klingelt es, steht das auch dort. Am Telefon siehst du davon
 nichts, bis auf zweierlei: „Jetzt“ zeigt den Kalender mit den [Abfuhren](#muell), und nach dem [Wetter](#wetter) richtet sich, ob im Grundriss die Sonne scheint.
 
-Der Bildschirm braucht ein eigenes Konto beim Anbieter für die Anmeldung ([installation.md](installation.md#ein-bildschirm-an-der-wand)). Mit lokalen Konten gibt es so eins noch nicht. Melde ihn nicht
-mit deinem eigenen an: Wer davorsteht, dürfte sonst alles, was du darfst.
+Unter **Einstellungen › Personen › Bildschirm an der Wand** legst du ein eigenes Konto mit
+Passwort für das Tablet an. Auch [über einen Anbieter](installation.md#ein-bildschirm-an-der-wand)
+geht es. Mit der Rolle „Anzeige“ sieht das Tablet nur diese Ansicht und schaltet nichts. Mit
+deinem Konto dürfte jeder vor dem Bildschirm alles, was du darfst.
 
 ### `muell`
 
@@ -871,8 +886,26 @@ Zeigt Hus eine Gruppe und dazu alles, was in ihr steckt, leuchten nur die einzel
 
 ## `licht`
 
-Ohne Angabe hat in einem Raum jede Lampe ihren Schieber. Welche zusammen gehen und welche eine Ecke ergeben, lässt sich nur hier sagen, in der App noch nicht. Schlüssel ist der Bereich in Home Assistant. Wie es
-aussieht, steht in [oberflaeche.md](oberflaeche.md#licht-nach-ecken).
+Öffne im Raum **Bearbeiten › Licht nach Ecken**. Jede Lampe hat zuerst ihren eigenen Regler.
+
+- **Ecke hinzufügen** fasst zum Beispiel die Stehlampe und das Licht am Sofa unter „Lesen“ zusammen.
+  Gib der Ecke einen Namen, wähle die Lampen und tippe auf **Fertig**. Im Raum dimmst du beide
+  zusammen. Über den Pfeil an der Ecke kommst du weiter an jede einzeln.
+- **Lampen zusammenfassen** gibt mehreren Lampen einen gemeinsamen Regler, etwa den drei Pendeln
+  über dem Esstisch. Lege fest, ob er zu einer Ecke gehört. **Nur an und aus** nimmt die Lampen
+  vom Dimmen aus.
+- Tippe auf den Namen einer Ecke oder eines Reglers, um die Auswahl zu ändern. Beim Entfernen
+  einer Ecke bleiben gemeinsame Regler erhalten. **Regler auflösen** trennt die Lampen wieder.
+  Eine einzelne Lampe kannst du hier auch ausblenden. Im Grundriss bleibt sie bedienbar.
+- Unter **Aus anderen Räumen** kannst du eine Lampe dazunehmen. Sie bleibt auch in ihrem
+  eigenen Raum. **Aus diesem Raum entfernen** nimmt nur den zusätzlichen Regler weg.
+- Unter **Licht in anderen Räumen** wählst du bis zu sechs Räume, in denen du von hier aus
+  das Licht ausmachen willst. Ein Nachtlicht bleibt dabei an.
+
+Mit **Sichern** übernimmst du alle Änderungen. Beim Einrichten schaltet Hus keine Lampen.
+[So bedienst du die Regler](oberflaeche.md#licht-nach-ecken).
+
+In der Datei ist der Schlüssel der Bereich in Home Assistant.
 
 ```json
 { "einstellungen": { "licht": {

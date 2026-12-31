@@ -6,6 +6,7 @@ import { apps_waehlen, geraet_anpassen, raum_anpassen } from '#lib/server/anpass
 import { bestaetigen } from '#lib/server/bestaetigen';
 import { einrichtung_ansehen, einrichtung_laden, einrichtung_zuruecknehmen } from '#lib/server/einrichtung';
 import { EingabeFehler, als_aktion, mit_wort_des_geraets } from '#lib/server/fehler';
+import { licht_anpassen, ordnen } from '#lib/server/raum_einrichten';
 import { maschine_anlegen } from '#lib/server/maschine_anlegen';
 import { erwachsen, pfleger, text_feld } from '#lib/server/formular';
 import { ist_antriebsart } from '#lib/server/ha/erkennen';
@@ -24,9 +25,9 @@ async function formular(e: RequestEvent) {
 }
 
 /** `undefined`: fehlt, ist zu lang oder kein JSON. */
-function lesbar(feld: FormDataEntryValue | null): unknown {
+function lesbar(feld: FormDataEntryValue | null, max = 5000): unknown {
 	try {
-		return typeof feld === 'string' && feld.length < 5000 ? JSON.parse(feld) : undefined;
+		return typeof feld === 'string' && feld.length < max ? JSON.parse(feld) : undefined;
 	} catch {
 		return undefined;
 	}
@@ -75,7 +76,7 @@ export const actions: Actions = {
 		const meldetage = f.form.has('meldetage') ? Number(f.form.get('meldetage') || NaN) : undefined;
 		const ist = f.form.get('ist') ?? undefined;
 		if (ist !== undefined && !ist_antriebsart(ist)) throw new EingabeFehler('Das versteht Hus nicht.');
-		await geraet_anpassen(f.id, { platz, radius, pflege, ist, meldetage, sichtbar: f.ja('sichtbar'), name: f.wort('name', 60), raum: f.wort('raum', 80), tuer: f.wort('tuer', 255), schalter: f.wort('schalter', 255), innen: f.ja('innen'), nur_weg: f.ja('nur_weg'), freigabe: f.ja('freigabe') }, () => bestaetigen(e, f.form, `geraet:${f.id}`, { kuerzlich: true }));
+		await geraet_anpassen(f.id, { symbol: f.wort('symbol', 60), platz, radius, pflege, ist, meldetage, sichtbar: f.ja('sichtbar'), name: f.wort('name', 60), raum: f.wort('raum', 80), tuer: f.wort('tuer', 255), schalter: f.wort('schalter', 255), innen: f.ja('innen'), nur_weg: f.ja('nur_weg'), freigabe: f.ja('freigabe') }, () => bestaetigen(e, f.form, `geraet:${f.id}`, { kuerzlich: true }));
 		return { ok: true };
 	}),
 	/** Aus „Maschine hinzufügen“ (components/MaschineBlatt.svelte). */
@@ -89,6 +90,16 @@ export const actions: Actions = {
 		erwachsen(e);
 		const form = await e.request.formData();
 		return { ok: true, ...(await apps_waehlen(lesbar(form.get('wahl')), lesbar(form.get('vorher')))) };
+	}),
+	licht: als_aktion(async (e) => {
+		const { id, form } = await formular(e);
+		await licht_anpassen(id, lesbar(form.get('vorher'), 500_000), lesbar(form.get('plan'), 500_000));
+		return { ok: true };
+	}),
+	ordnen: als_aktion(async (e) => {
+		const { id, form } = await formular(e);
+		await ordnen(id, form.get('gruppe'), lesbar(form.get('vorher'), 500_000), lesbar(form.get('neu'), 500_000));
+		return { ok: true };
 	}),
 	raum: als_aktion(async (e) => {
 		const f = await formular(e);

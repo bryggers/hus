@@ -154,6 +154,14 @@ describe('In einem neuen Haushalt', () => {
 		expect(await arten('http://192.0.2.7:3200')).not.toContain('https');
 		await db.delete(passkey);
 	});
+	it('eine Anzeige zählt weder als Einladung an eine Person noch als zweite Person', async () => {
+		await einladung_anlegen(ich.id, 'anzeige');
+		expect(await arten()).toContain('einladen');
+		await db.delete(einladung);
+		const wand = await person('Wand', { rolle: 'anzeige' });
+		expect(await arten()).toContain('einladen');
+		await db.delete(benutzer).where(eq(benutzer.id, wand.id));
+	});
 	it('ein abgelaufener Link hat niemanden eingeladen', async () => {
 		await einladung_anlegen(ich.id, 'alles', new Date(Date.now() - 8 * 86_400_000));
 		expect(await arten()).toContain('einladen');

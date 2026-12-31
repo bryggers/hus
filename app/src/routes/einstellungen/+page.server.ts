@@ -1,5 +1,6 @@
 import type { Actions } from './$types';
 import { verbinden_beginnen } from '#lib/server/anmeldung';
+import { anmeldung_konfig } from '#lib/server/anmeldung_konfig';
 import { SITZUNGS_COOKIE, cookie_optionen } from '#lib/server/auth';
 import { bestaetigen } from '#lib/server/bestaetigen';
 import { einladung_anlegen, einladung_widerrufen } from '#lib/server/einladung';
@@ -20,8 +21,11 @@ export const actions: Actions = {
 		const von = erwachsen(e);
 		if (!link_fuer_andere('/', e.url, e.locals.ingressPfad)) throw new EingabeFehler(KEIN_LINK);
 		const form = await e.request.formData();
-		await bestaetigen(e, form, 'einladen');
-		const { token, bis } = await einladung_anlegen(von.id, form.get('rolle') === 'kind' ? 'kind' : 'alles');
+		const rolle = form.get('rolle') ?? 'alles';
+		if (!ist_rolle(rolle)) throw new EingabeFehler('Diese Rolle gibt es nicht.');
+		if (rolle === 'anzeige' && !anmeldung_konfig().lokal) throw new EingabeFehler('Für eine Anzeige muss die Anmeldung mit Passwort eingeschaltet sein.');
+		await bestaetigen(e, form, `einladen:${rolle}`);
+		const { token, bis } = await einladung_anlegen(von.id, rolle);
 		return { adresse: link_fuer_andere(`/einladung/${token}`, e.url, e.locals.ingressPfad), bis: bis.toISOString() };
 	}),
 	einladung_weg: als_aktion(async (e) => {
@@ -50,6 +54,7 @@ export const actions: Actions = {
 		const id = kennung(form);
 		const rolle = form.get('rolle');
 		if (!ist_rolle(rolle)) throw new EingabeFehler('Diese Rolle gibt es nicht.');
+		if (rolle === 'anzeige') throw new EingabeFehler('Lege für den Bildschirm ein eigenes Konto an.');
 		if (rolle === 'alles' || (await andere_erwachsen(id))) await bestaetigen(e, form, `rolle:${id}`);
 		await rolle_setzen(id, rolle, von);
 		return { ok: true };

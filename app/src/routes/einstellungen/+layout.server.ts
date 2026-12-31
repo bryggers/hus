@@ -49,6 +49,7 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 	});
 	const zeilen = personen.filter((p) => !p.entferntAm).map(zeile);
 	const verbunden = bei_anbieter(ich, k.oidc);
+	const link_moeglich = !locals.ingressPfad || direkte_origin_lesen() !== null;
 	const klingel = ist_erwachsen ? meldet_klingel() : null;
 	return {
 		fassung: VERSION,
@@ -62,13 +63,14 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 			/** Womit sich das Konto außerdem verbinden ließe. In Home Assistant nicht: Der Anbieter lässt sich dort nicht einbetten. */
 			verbinden: k.oidc && !verbunden && !locals.ingressPfad ? k.oidc.name : null,
 			/** In Home Assistant nur, wenn man Hus auch direkt öffnen kann. */
-			passwort_moeglich: k.lokal && !ich.passwortHash && (!locals.ingressPfad || direkte_origin_lesen() !== null)
+			passwort_moeglich: k.lokal && !ich.passwortHash && link_moeglich
 		},
 		im_ingress: !!locals.ingressPfad,
 		passkey_geht: passkey_geht(locals.herkunft),
 		/** Hat Hus eine Adresse, unter der ein Link zum Einladen auch anderswo aufgeht? In Home Assistant nur, wenn in den Optionen eine steht. */
 		einlass: ist_erwachsen ? einlass_hinweis('hier') : null,
-		link_moeglich: !locals.ingressPfad || direkte_origin_lesen() !== null,
+		link_moeglich,
+		lokale_anzeige: ist_erwachsen && k.lokal && link_moeglich,
 		/** Was sich bei dieser Person meldet, auf allen ihren Geräten: Maschinen, die Hus am Strom erkennt, und bei Erwachsenen Klingel, Kamera und was geschieht, wenn niemand da ist. */
 		mitteilungen: {
 			maschinen: meldende_maschinen().map((m) => ({ ...m, an: !stumm.has(m.id) })),

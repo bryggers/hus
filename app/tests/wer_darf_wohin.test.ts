@@ -182,6 +182,8 @@ const TABELLE: Record<string, Zeile> = {
 	'Aktion /einstellungen/geraete?/maschine': ERWACHSENE,
 	'Aktion /einstellungen/geraete?/apps': ERWACHSENE,
 	'Aktion /einstellungen/geraete?/raum': ERWACHSENE,
+	'Aktion /einstellungen/geraete?/ordnen': ERWACHSENE,
+	'Aktion /einstellungen/geraete?/licht': ERWACHSENE,
 	'Aktion /einstellungen/grundriss?/setzen': ERWACHSENE,
 	'Aktion /einstellungen/grundriss?/art': ERWACHSENE,
 	'Aktion /einstellungen/grundriss?/etage': ERWACHSENE,

@@ -33,8 +33,8 @@ export class KontoFehler extends Error {
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** Mit der Einladung kommt auch die Rolle. */
-const mit_rolle = async (tx: Tx, b: Benutzer, rolle: Benutzer['rolle']): Promise<Benutzer> => (b.rolle === rolle ? b : (await tx.update(benutzer).set({ rolle }).where(eq(benutzer.id, b.id)).returning())[0]);
+/** Mit der Einladung kommt auch die Rolle. Ein Bildschirm bleibt immer ein Bildschirm. */
+const mit_rolle = async (tx: Tx, b: Benutzer, rolle: Benutzer['rolle']): Promise<Benutzer> => (b.rolle === 'anzeige' || b.rolle === rolle ? b : (await tx.update(benutzer).set({ rolle }).where(eq(benutzer.id, b.id)).returning())[0]);
 
 const sperren = (tx: Tx) => tx.execute(sql`select pg_advisory_xact_lock(${ERSTES_KONTO})`);
 const anzahl = async (v: Pick<typeof db, 'select'>) => (await v.select({ n: count() }).from(benutzer))[0].n;
@@ -155,6 +155,8 @@ const gruppen_fehlen = (a: Ansprueche) => new AnmeldeFehler('gruppen', `Zu welch
  * und die lässt sich unterwegs kürzen.
  */
 function anfangsrolle(a: Ansprueche, eingeladen_als?: Benutzer['rolle']): Benutzer['rolle'] {
+	// Ein Link für die Wand legt nur ein lokales Konto an. Auch bei einer Gruppe für Kinder darf er nie zum Schalten berechtigen.
+	if (eingeladen_als === 'anzeige') throw new AnmeldeFehler('einladung', 'Diese Einladung gilt nur für einen Bildschirm mit Passwort.');
 	const rolle = nach_gruppen(a);
 	if (rolle !== null) return rolle === 'alles' ? (eingeladen_als ?? 'alles') : rolle;
 	if (a.unvollstaendig) throw gruppen_fehlen(a);

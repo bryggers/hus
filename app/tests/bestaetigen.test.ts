@@ -79,6 +79,12 @@ describe('Mit Face ID', () => {
 		expect(await db.select().from(einladung)).toHaveLength(1);
 		expect(await db.select().from(apiSchluessel)).toHaveLength(0);
 	});
+	it('die Freigabe für eine Anzeige gilt nur für diese Rolle', async () => {
+		const g = await face_id();
+		const beweis = JSON.stringify(g.zustimmen((await tun('person_einladen', { rolle: 'anzeige' })).daten.frage.optionen));
+		expect((await tun('person_einladen', { rolle: 'alles', beweis })).status).toBe(400);
+		expect(await db.$count(einladung)).toBe(0);
+	});
 	it('ein Passkey von einer anderen Adresse zählt hier nicht, dann gilt das Passwort', async () => {
 		await face_id();
 		await db.update(passkey).set({ seite: 'ha.test' });

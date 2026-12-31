@@ -11,6 +11,19 @@
 	<Anmeldeseite titel="Einladung gilt nicht" text={data.meldung}>
 		<a class="neben" href={pfad('/anmelden')} data-sveltekit-reload>Zur Anmeldung</a>
 	</Anmeldeseite>
+{:else if data.anzeige}
+	<Anmeldeseite
+		titel="Bildschirm an der Wand"
+		text={data.angemeldet
+			? `Du bist schon als ${data.angemeldet} angemeldet. Öffne den Link auf dem Bildschirm in einem Browser, in dem niemand angemeldet ist.`
+			: 'Lege für den Bildschirm ein eigenes Konto mit Passwort an. Er zeigt nur die Wandansicht und schaltet nichts.'}
+	>
+		{#if data.angemeldet}
+			<a class="neben" href={pfad('/')}>Zu Hus</a>
+		{:else}
+			<Kontoformular {form} anzeige aktion="Bildschirm einrichten" />
+		{/if}
+	</Anmeldeseite>
 {:else if data.angemeldet}
 	<Anmeldeseite
 		titel="Einladung zu Hus"

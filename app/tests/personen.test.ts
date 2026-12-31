@@ -80,6 +80,101 @@ describe('Einladen', () => {
 		await tun(a, 'person_entfernen', { id: emil.id });
 		expect((await oidc_zulassen(wer('emil', ['kinder']), await token('alles'))).rolle).toBe('kind');
 	});
+	it('ein entfernter Bildschirm bleibt beim Anbieter auch mit einer neuen Einladung eine Anzeige', async () => {
+		konfig_setzen(konfig_bilden({ OIDC_ISSUER: 'https://sso.test/', OIDC_CLIENT_ID: 'hus', LOKALE_KONTEN: true }));
+		const wand = await person('Wand', { rolle: 'anzeige', entferntAm: new Date() });
+		const wer = { issuer: wand.oidcIssuer!, sub: wand.oidcSub!, benutzername: 'wand', anzeigename: 'Wand', email: null, email_bestaetigt: true, bild_url: null, gruppen: [] };
+		expect((await oidc_zulassen(wer, (await einladung_anlegen(anna.id, 'alles')).token)).rolle).toBe('anzeige');
+	});
+});
+
+describe('Lokaler Bildschirm an der Wand', () => {
+	const tablet = konto('Küche');
+	const einladen = async () => (await tun(a, 'person_einladen', mit({ rolle: 'anzeige' }))).daten.adresse as string;
+	const anmelden = () => rufen('POST', '/anmelden', { aktion: 'default', felder: { ...tablet, weiter: '/einstellungen' } });
+
+	it('nur Erwachsene geben den Link frei und können ihn zurückziehen', async () => {
+		const ida = { hus_sitzung: (await sitzung_anlegen((await person('Ida', { rolle: 'kind' })).id)).id };
+		expect((await tun(ida, 'person_einladen', { rolle: 'anzeige' })).status).toBe(400);
+		expect((await tun(a, 'person_einladen', { rolle: 'anzeige' })).daten.frage).toEqual({ art: 'passwort' });
+		expect(await db.$count(einladung)).toBe(0);
+		const adresse = await einladen();
+		const { lokale_anzeige, einladungen: [link] } = (await rufen('GET', '/einstellungen/personen', { cookies: a })).daten;
+		expect(lokale_anzeige).toBe(true);
+		expect(link.rolle).toBe('anzeige');
+		expect((await tun(ida, 'einladung_weg', { id: link.id })).status).toBe(400);
+		expect((await tun(a, 'einladung_weg', { id: link.id })).status).toBe(200);
+		expect((await oeffnen(adresse, tablet)).status).toBe(400);
+	});
+
+	it('die Einladung legt die Rolle fest, gilt einmal und führt wie die spätere Anmeldung nur zur Wand', async () => {
+		const adresse = await einladen();
+		expect((await oeffnen(adresse, { ...tablet, passwort: 'kurz' })).daten.feld).toBe('passwort');
+		const r = await oeffnen(adresse, { ...tablet, rolle: 'alles' });
+		expect(r.kopf.get('location')).toBe('/wand');
+		expect((await oeffnen(adresse, konto('Flur'))).status).toBe(400);
+		const erneut = await anmelden();
+		expect(erneut.kopf.get('location')).toBe('/wand');
+		const cookies = Object.fromEntries(erneut.cookies);
+		expect((await sitzung_pruefen(cookies.hus_sitzung))!.benutzer).toMatchObject({ rolle: 'anzeige', oidcSub: null });
+		expect((await rufen('GET', '/wand', { cookies })).status).toBe(200);
+		expect((await rufen('GET', '/einstellungen', { cookies })).kopf.get('location')).toBe('/wand');
+		expect((await rufen('POST', '/schalten', { cookies, body: { id: 'light.sofa', was: 'an' } })).status).toBe(403);
+	});
+
+	it('auch mit Bestätigung wird aus einer Anzeige weder ein Kind noch jemand mit allen Rechten', async () => {
+		const wand = await person('Wand', { rolle: 'anzeige', oidcSub: null, passwortHash: anna.passwortHash });
+		for (const rolle of ['kind', 'alles']) expect((await tun(a, 'person_rolle', mit({ id: wand.id, rolle }))).status).toBe(400);
+		expect(await rolle_von(wand.id)).toBe('anzeige');
+		expect((await tun(a, 'person_rolle', mit({ id: ben.id, rolle: 'anzeige' }))).status).toBe(400);
+		expect(await rolle_von(ben.id)).toBe('alles');
+	});
+
+	it('Entfernen beendet die Sitzung und sperrt das Passwort, Zurückholen erhält die Rolle', async () => {
+		const cookies = Object.fromEntries((await oeffnen(await einladen(), tablet)).cookies);
+		const { id } = (await sitzung_pruefen(cookies.hus_sitzung))!.benutzer;
+		const ida = { hus_sitzung: (await sitzung_anlegen((await person('Ida', { rolle: 'kind' })).id)).id };
+		expect((await tun(ida, 'person_entfernen', { id })).status).toBe(400);
+		expect((await tun(a, 'person_entfernen', { id })).status).toBe(200);
+		expect((await rufen('GET', '/wand/daten', { cookies })).status).toBe(401);
+		expect((await anmelden()).status).toBe(400);
+		expect((await tun(a, 'person_zurueck', mit({ id }))).status).toBe(200);
+		expect(await sitzung_pruefen(cookies.hus_sitzung)).toBeNull();
+		expect((await anmelden()).kopf.get('location')).toBe('/wand');
+	});
+
+	it('der Link gilt nur für ein lokales Konto, auch wenn daneben ein Anbieter eingerichtet ist', async () => {
+		const anbieter = { OIDC_ISSUER: 'https://sso.test/', OIDC_CLIENT_ID: 'hus' };
+		konfig_setzen(konfig_bilden({ ...anbieter, LOKALE_KONTEN: true }));
+		const adresse = await einladen();
+		const { pathname } = new URL(adresse);
+		expect((await rufen('GET', pathname)).daten).toMatchObject({ anzeige: true, lokal: true, oidc: null });
+		const wer = { issuer: anbieter.OIDC_ISSUER, sub: 'ida', benutzername: 'ida', anzeigename: 'Ida', email: null, email_bestaetigt: true, bild_url: null, gruppen: [] };
+		await expect(oidc_zulassen(wer, pathname.split('/').at(-1)!)).rejects.toMatchObject({ grund: 'einladung' });
+		expect(await db.$count(benutzer)).toBe(2);
+		konfig_setzen(konfig_bilden(anbieter));
+		expect((await rufen('GET', '/einstellungen/personen', { cookies: a })).daten.lokale_anzeige).toBe(false);
+		expect((await tun(a, 'person_einladen', mit({ rolle: 'anzeige' }))).status).toBe(400);
+		expect((await rufen('GET', pathname)).daten).toMatchObject({ meldung: expect.any(String), oidc: null });
+		expect((await oeffnen(adresse, tablet)).status).toBe(400);
+		konfig_setzen(konfig_bilden({}));
+		expect((await oeffnen(adresse, tablet)).kopf.get('location')).toBe('/wand');
+	});
+
+	it('ein neues Passwort beendet die alte Sitzung und führt wieder zur Wand', async () => {
+		const alt = (await oeffnen(await einladen(), tablet)).cookies.get('hus_sitzung')!;
+		const { id } = (await sitzung_pruefen(alt))!.benutzer;
+		const { adresse } = (await tun(a, 'person_passwort', mit({ id }))).daten;
+		const r = await oeffnen(adresse, { passwort: 'das neue Passwort' });
+		expect(r.kopf.get('location')).toBe('/wand');
+		expect(await sitzung_pruefen(alt)).toBeNull();
+		expect((await sitzung_pruefen(r.cookies.get('hus_sitzung')!))!.benutzer.rolle).toBe('anzeige');
+	});
+
+	it('eine unbekannte Rolle gibt niemandem Zugang', async () => {
+		expect((await tun(a, 'person_einladen', mit({ rolle: 'unbekannt' }))).status).toBe(400);
+		expect(await db.$count(einladung)).toBe(0);
+	});
 });
 
 describe('Zum Kind geworden', () => {

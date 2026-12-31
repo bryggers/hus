@@ -3,7 +3,7 @@ import { OIDC_ANZEIGE_FLOW } from '$app/env/private';
 import type { Actions, PageServerLoad } from './$types';
 import { adresse_von } from '#lib/server/absender';
 import { anmeldung_konfig } from '#lib/server/anmeldung_konfig';
-import { fuer_wand, sitzung_anlegen, sitzungs_cookie_setzen, weiter_lesen } from '#lib/server/auth';
+import { WAND, fuer_wand, sitzung_anlegen, sitzungs_cookie_setzen, weiter_lesen } from '#lib/server/auth';
 import { ist_leer } from '#lib/server/konten';
 import { lokal_anmelden, wartezeit_text } from '#lib/server/passwort';
 
@@ -54,6 +54,6 @@ export const actions: Actions = {
 		const { id } = await sitzung_anlegen(e.benutzer.id);
 		sitzungs_cookie_setzen(cookies, url, id);
 		console.log(`[anmeldung] ${e.benutzer.benutzername} angemeldet (lokal).`);
-		redirect(303, weiter);
+		redirect(303, e.benutzer.rolle === 'anzeige' ? WAND : weiter);
 	}
 };

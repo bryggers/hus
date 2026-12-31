@@ -4,6 +4,7 @@
  */
 import type { LayoutData } from '../routes/einstellungen/$types';
 import { etagen_folge } from './etagen';
+import { hat_symbolwahl } from './geraetesymbole';
 import { ist_tor, type Art, type Haus, type Raum } from './haus';
 import { MELDER } from './melder';
 import { zuordnen } from './personen';
@@ -73,15 +74,17 @@ export const antrieb_stimmt = (a: NonNullable<Eintrag['antrieb']>): string | und
 export const antrieb_klar = ({ ist, weil }: Pick<NonNullable<Eintrag['antrieb']>, 'ist' | 'weil'>) => weil === 'klasse' || weil === 'gesagt' || weil === 'gruppe' || weil === 'schalter' || (ist === 'rollladen' && weil === 'name');
 /** Dieselbe Reihenfolge wie auf der Seite des Raums, damit man dort findet, was man hier sah. */
 const FOLGE = Object.keys(ARTEN) as Art[];
+type Zeile = { name: string; art?: Art };
+export const automatisch_sortiert = (a: Zeile, b: Zeile) => (a.art && b.art ? FOLGE.indexOf(a.art) - FOLGE.indexOf(b.art) : 0) || a.name.localeCompare(b.name, 'de', { numeric: true });
 
 const ANDERE = { eins: 'Kontakt', viele: 'Andere Kontakte', symbol: 'schalter' };
 /** Kann eins davon auch kühlen, steht es über allen. */
 const KLIMA = { ...ARTEN.klima, eins: 'Klima', viele: 'Klima' };
 const UEBERSCHRIFTEN = [...new Set([...FOLGE.flatMap((art) => (art === 'klima' ? [ARTEN.klima.viele, KLIMA.viele] : [ARTEN[art].viele])), ANDERE.viele])];
 /** Nach Art gruppiert. Personen stehen unter „Personen“, nicht unter den Geräten. */
-export function nach_art(l: Eintrag[]) {
-	const alle = l.filter((g) => g.art !== 'person').sort((a, b) => FOLGE.indexOf(a.art) - FOLGE.indexOf(b.art) || a.name.localeCompare(b.name, 'de', { numeric: true }));
-	const ueber = (g: Eintrag) => (g.art === 'klima' && alle.some((x) => x.kuehlt) ? KLIMA : eintrag_art(g)).viele;
+export function nach_art<T extends Pick<Eintrag, 'art' | 'name' | 'form' | 'kuehlt' | 'ohne_klasse' | 'sichtbar' | 'melder' | 'rang'>>(l: T[]) {
+	const alle = l.filter((g) => g.art !== 'person').sort((a, b) => (a.rang ?? 100) - (b.rang ?? 100) || automatisch_sortiert(a, b));
+	const ueber = (g: T) => (g.art === 'klima' && alle.some((x) => x.kuehlt) ? KLIMA : eintrag_art(g)).viele;
 	return UEBERSCHRIFTEN.map((name) => ({ name, l: alle.filter((g) => ueber(g) === name) })).filter((a) => a.l.length);
 }
 
@@ -118,7 +121,7 @@ export type Mensch = {
 /** Jede Person einmal, auch wenn sie ein Konto hat und in Home Assistant steht. */
 export function menschen(d: Pick<EinstellungenDaten, 'geraete' | 'personen'> & { ich: { id: string } }): Mensch[] {
 	const in_ha = d.geraete.filter((g) => g.art === 'person');
-	const paare = zuordnen(d.personen.map((p) => ({ id: p.id, namen: [p.anzeigename] })), in_ha.map((g) => ({ id: g.id, namen: [g.name, g.ha_name] })));
+	const paare = zuordnen(d.personen.filter((p) => p.rolle !== 'anzeige').map((p) => ({ id: p.id, namen: [p.anzeigename] })), in_ha.map((g) => ({ id: g.id, namen: [g.name, g.ha_name] })));
 	const dabei = new Set(paare.values());
 	const da = (g: Eintrag | undefined) => (g ? { id: g.id, name: g.name, ha_name: g.ha_name, sichtbar: g.sichtbar, nur_weg: !!g.nur_weg } : null);
 	return [
@@ -188,7 +191,7 @@ export function ohne_art_text(l: OhneArt[]): string {
 }
 
 /** Alles, was zu den Worten passt. Was mit ihnen anfängt, steht oben. Was nicht `zu_sehen` ist, kommt für sich: Home Assistant kennt vieles, das niemand sucht. `fernseher`: der erste, den Hus bedienen darf. `im_plan`: Der Grundriss lässt sich in der App zurechtrücken. `passkey_wort`: So heißt der Passkey auf diesem Gerät, gefunden wird er unter jedem der Wörter. */
-export function finden(begriff: string, d: Pick<EinstellungenDaten, 'geraete' | 'bereiche' | 'personen' | 'ablaeufe'> & { ich: { id: string }; ohne_art?: OhneArt[] }, zu_sehen: ReadonlySet<string>, { fernseher = null, im_plan = false, passkey_wort = 'Passkey' }: { fernseher?: string | null; im_plan?: boolean; passkey_wort?: string } = {}) {
+export function finden(begriff: string, d: Pick<EinstellungenDaten, 'geraete' | 'bereiche' | 'personen' | 'ablaeufe'> & { ich: { id: string }; ohne_art?: OhneArt[]; lokale_anzeige?: boolean }, zu_sehen: ReadonlySet<string>, { fernseher = null, im_plan = false, passkey_wort = 'Passkey' }: { fernseher?: string | null; im_plan?: boolean; passkey_wort?: string } = {}) {
 	const worte = glatt(begriff).split(/\s+/).filter(Boolean);
 	if (!worte.length) return null;
 	const passt = (...felder: (string | null | undefined)[]) => {
@@ -205,9 +208,16 @@ export function finden(begriff: string, d: Pick<EinstellungenDaten, 'geraete' | 
 	const personen = menschen(d).filter((m) => passt(m.name, m.da?.name, m.da?.ha_name, d.personen.find((p) => p.id === m.id)?.benutzername)).map((m): Ziel => ({ text: m.name, wo: 'Personen', href: `/einstellungen/personen?person=${m.id}`, symbol: 'person' }));
 	const ablaeufe = d.ablaeufe.filter((a) => passt(a.name, a.titel)).map((a): Ziel => ({ text: a.name, wo: 'Ablauf', href: `/einstellungen/ablaeufe?ablauf=${a.id}`, symbol: a.symbol }));
 	const geraete = d.geraete
-		.filter((g) => g.art !== 'person' && passt(g.name, g.ha_name, g.id, raum.get(g.raum ?? ''), eintrag_art(g).eins, g.kuehlt ? ARTEN.klima.eins : '', g.art === 'sauger' ? 'Staubsauger' : '', g.art === 'oeffnung' && g.form !== 'fenster' && (g.sichtbar || g.ohne_klasse !== true) ? 'Innentür' : '', g.ohne_klasse ? 'Kontakt' : ''))
+		.filter((g) => g.art !== 'person' && passt(g.name, g.ha_name, g.id, raum.get(g.raum ?? ''), eintrag_art(g).eins, g.kuehlt ? ARTEN.klima.eins : '', g.art === 'sauger' ? 'Staubsauger' : '', hat_symbolwahl(g.art) && worte.includes('symbol') ? 'Symbol' : '', g.art === 'oeffnung' && g.form !== 'fenster' && (g.sichtbar || g.ohne_klasse !== true) ? 'Innentür' : '', g.ohne_klasse ? 'Kontakt' : ''))
 		.sort((a, b) => vorn(a.name) - vorn(b.name) || a.name.localeCompare(b.name, 'de', { numeric: true }));
 	const stellen = [...STELLEN.filter((s) => im_plan || s.href !== '/einstellungen/grundriss').map((s) => (s.text === 'Passkey' ? { ...s, text: passkey_wort } : s)), ...(fernseher ? [{ ...APPS, href: `/fernbedienung/${fernseher}?apps` }] : [])];
+	if (worte.some((w) => /^(ecke|regler|lichtgruppe|zusammenfass)/.test(w))) {
+		const mit_licht = new Set(d.geraete.filter((g) => g.art === 'licht' && g.sichtbar).map((g) => g.raum));
+		for (const b of d.bereiche) if (b.sichtbar && mit_licht.has(b.id)) stellen.push({
+			text: 'Licht nach Ecken', wo: b.name, href: `/einstellungen/raeume/${encodeURIComponent(b.id)}#licht`, symbol: 'licht', worte: 'regler lichtgruppe lampen zusammenfassen'
+		});
+	}
+	if (d.lokale_anzeige) stellen.push({ text: 'Bildschirm an der Wand', wo: 'Personen', href: '/einstellungen/personen#einladen', symbol: 'personen', worte: 'anzeige tablet ipad einrichten' });
 	return {
 		raeume: d.bereiche.filter((b) => passt(b.name, b.ha_name)),
 		ziele: [...ablaeufe, ...personen, ...stellen.filter((s) => am_wortanfang(`${s.text} ${s.wo} ${s.worte}`)).sort((a, b) => vorn(a.text) - vorn(b.text))],

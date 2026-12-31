@@ -14,8 +14,10 @@
 	import Formblatt from './Formblatt.svelte';
 	import Schalter from './Schalter.svelte';
 	import Symbol from './Symbol.svelte';
+	import Symbolwahl from './Symbolwahl.svelte';
+	import { geraetesymbole } from '#lib/geraetesymbole';
 	import { antrieb_stimmt, antrieb_text, antrieb_wahl, eintrag_art, tuer_wert, type EinstellungenDaten, type Eintrag } from '#lib/einstellungen';
-	import { reichweite_text, von_selbst, type Reichweite } from '#lib/ablauf_form';
+	import { reichweite_text, von_selbst, zeichen_name, type Reichweite } from '#lib/ablauf_form';
 	import { aktion } from '#lib/aktion';
 	import { live_holen } from '#lib/live.svelte';
 	import { oeffnungen } from '#lib/oeffnung';
@@ -42,6 +44,8 @@
 	let radius = $state<number>(RADIUS.normal);
 	let anfang = $state<number>(RADIUS.normal);
 	let name = $state('');
+	let symbol = $state('');
+	const zeichen = $derived(b.wert ? geraetesymbole(b.wert.art, b.wert.eigenes_symbol) : []);
 	let raum = $state('');
 	let sichtbar = $state(true);
 	let tuer = $state('');
@@ -92,6 +96,7 @@
 			anfang = radius = live.haus.geraete[geraet.id]?.radius ?? RADIUS.normal;
 			versetzt = false;
 			name = geraet.name;
+			symbol = geraet.eigenes_symbol ?? '';
 			raum = geraet.raum ?? '';
 			sichtbar = geraet.sichtbar;
 			tuer = tuer_wert(geraet);
@@ -118,6 +123,7 @@
 		const felder: Record<string, string> = {
 			...(radius !== anfang ? { radius: String(radius) } : {}),
 			...(versetzt && raum ? { platz: JSON.stringify(platz) } : {}),
+			...(symbol !== (g.eigenes_symbol ?? '') ? { symbol } : {}),
 			...(name.trim() !== g.name ? { name } : {}),
 			...(raum !== (g.raum ?? '') ? { raum } : {}),
 			...(sichtbar !== g.sichtbar ? { sichtbar: an(sichtbar) } : {}),
@@ -158,7 +164,7 @@
 	}
 </script>
 
-<Formblatt fragt anders={versetzt || radius !== anfang} offen={geraet !== null} ruht="unveraendert" titel={b.wert ? eintrag_art(b.wert).eins : ''} klein {onschliessen} onweg={b.leeren}>
+<Formblatt fragt anders={versetzt || radius !== anfang || symbol !== (b.wert?.eigenes_symbol ?? '')} offen={geraet !== null} ruht="unveraendert" titel={b.wert ? eintrag_art(b.wert).eins : ''} klein {onschliessen} onweg={b.leeren}>
 	{#snippet links(weg)}<button type="button" class="kopfknopf" onclick={weg}>Abbrechen</button>{/snippet}
 	{#snippet rechts()}<button type="submit" form={formular} class="kopfknopf fett" aria-disabled={sendet}>Sichern</button>{/snippet}
 	{@const g = b.wert}
@@ -254,6 +260,19 @@
 
 			{#if g.meldetage !== undefined && tage}<p class="blatt-fussnote">Meldet der Kontakt nur beim Öffnen und Schließen, wähle „nie“.</p>{/if}
 			{#if g.id.startsWith('switch.') && g.art === 'schalter'}<p class="blatt-fussnote">Hängt daran eine Lampe, stell den Schalter in Home Assistant unter „Anzeigen als“ auf Licht. Dann ist sie auch hier eine{g.sichtbar ? ', und den Schalter kannst du ausblenden' : ''}.</p>{/if}
+
+			{#if zeichen.length}
+				{@const automatisch = g.symbol_vorschlag ?? live.haus.geraete[g.id]?.symbol ?? eintrag_art(g).symbol}
+				<h3 class="blatt-kopf">Symbol</h3>
+				<Symbolwahl {zeichen} bind:symbol titel="Symbol" {automatisch} />
+				{#if g.art === 'licht' && (symbol || automatisch) === 'mond'}
+					<p class="blatt-fussnote">Ein Nachtlicht bleibt an, wenn du aus einem anderen Raum das Licht ausmachst.</p>
+				{:else if g.art === 'kalender' && symbol === 'muell'}
+					<p class="blatt-fussnote">Mit diesem Symbol zeigt Hus die Termine als Müllabfuhr.</p>
+				{:else if g.art === 'maschine'}
+					<p class="blatt-fussnote">Mit diesem Symbol erkennt Hus das Gerät als „{zeichen_name(symbol || automatisch)}“. Nur bei Waschmaschine, Trockner und Spülmaschine meldet Hus, wenn sie fertig sind.</p>
+				{/if}
+			{/if}
 
 			{#if g.pflege !== undefined}
 				<div class="blatt-karte">

@@ -2,9 +2,7 @@
 
 - [ ] **Beregnung an einer echten Anlage prüfen.** Starten, Stoppen und „läuft bis“ liefen bisher nur am Spielhaus. Offen ist auch, wie sich beim OS 140 die Reichweite nach vorn und hinten verteilt.
 - [ ] **Die Oberfläche gibt es nur auf Deutsch.**
-- [ ] **Licht nach Ecken** lässt sich nur über die Datei einrichten ([einrichtung.md](einrichtung.md#licht)), ebenso Reihenfolge und Symbole.
 - [ ] **Eine gesicherte Einrichtungsdatei nimmt nichts weg,** was seitdem dazukam ([einrichtung.md](einrichtung.md#was-eine-datei-ändert)). Einen Stand ganz zurückholen kann nur die Sicherung der Datenbank.
-- [ ] **Ein Bildschirm an der Wand braucht einen Anbieter.** Wer nur lokale Konten hat, kann die Rolle „Anzeige“ nicht vergeben.
 - [ ] **Mähroboter mit Karte** gibt es nur mit der Integration `dreame_mower`. Gebaut ist es an einem nachgespielten Mäher: Welchen Zustand ein echter bei
   einer Störung meldet und wie dicht seine Spur kommt, muss die Saison zeigen.
 - [ ] **Face ID in Home Assistant** ist nicht geprüft. In der Seitenleiste im Browser sollte es gehen, in der App von Home Assistant vermutlich nicht. Dann hilft

@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { anmeldung_konfig } from '#lib/server/anmeldung_konfig';
-import { sitzung_anlegen, sitzungs_cookie_setzen } from '#lib/server/auth';
+import { WAND, sitzung_anlegen, sitzungs_cookie_setzen } from '#lib/server/auth';
 import { EINLADUNG_TEXTE, einladung_lesen } from '#lib/server/einladung';
 import { konto_mit_einladung, KontoFehler } from '#lib/server/konten';
 
@@ -12,13 +12,15 @@ import { konto_mit_einladung, KontoFehler } from '#lib/server/konten';
  * OIDC_ANMELDUNG=eingeladen sonst niemanden Neues hereinlässt.
  */
 export const load: PageServerLoad = async ({ params, locals }) => {
-	const { stand } = await einladung_lesen(params.token);
+	const { stand, einladung } = await einladung_lesen(params.token);
+	const anzeige = stand === 'gueltig' && einladung?.rolle === 'anzeige';
 	const k = anmeldung_konfig();
 	return {
-		meldung: stand === 'gueltig' ? null : EINLADUNG_TEXTE[stand],
+		meldung: stand !== 'gueltig' ? EINLADUNG_TEXTE[stand] : anzeige && !k.lokal ? 'Die Anmeldung mit Passwort ist ausgeschaltet. Schalte sie unter Einstellungen › Technik wieder ein.' : null,
+		anzeige,
 		angemeldet: locals.benutzer?.anzeigename ?? null,
 		lokal: k.lokal,
-		oidc: k.oidc ? { name: k.oidc.name, weg: `/anmelden/oidc?einladung=${encodeURIComponent(params.token)}` } : null
+		oidc: k.oidc && !anzeige ? { name: k.oidc.name, weg: `/anmelden/oidc?einladung=${encodeURIComponent(params.token)}` } : null
 	};
 };
 
@@ -48,6 +50,6 @@ export const actions: Actions = {
 		const { id } = await sitzung_anlegen(person.id);
 		sitzungs_cookie_setzen(cookies, url, id);
 		console.log(`[einladung] ${person.benutzername} hat ein Konto angelegt.`);
-		redirect(303, '/');
+		redirect(303, person.rolle === 'anzeige' ? WAND : '/');
 	}
 };

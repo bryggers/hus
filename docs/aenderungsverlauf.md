@@ -2,6 +2,11 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2026-12-31: **Licht nach Ecken, Sortieren und Wandbildschirm.**
+  - Unter „Bearbeiten › Licht nach Ecken“ lassen sich Lampen gemeinsam dimmen und zu einem Regler zusammenfassen.
+  - Räume und Geräte lassen sich in den Einstellungen sortieren. Im Geräteblatt kannst du ein Symbol wählen oder Hus auswählen lassen.
+  - Unter „Einstellungen › Personen“ kannst du ein Tablet mit eigenem Passwort für die Wandansicht einladen. Es kann nichts schalten.
+
 - 2026-12-31: **0.21.0, Rollläden, Türkontakte und Tore.**
   - Unter „Türen durchgehen“ fragt Hus beim Einrichten, welche Rollläden vor einer Tür hängen. Steht die zugeordnete Tür offen, bleibt der Rollladen oben.
   - Nach drei Tagen ohne Meldung warnt Hus auf „Jetzt“ und unter „Türen“, wenn Home Assistant die Meldezeit kennt. Die Frist lässt sich je Kontakt ändern oder ausschalten. Ein altes „zu“ reicht weder für „Alles zu“ noch zum Abschließen. Beim Schließen aller Rollläden bleibt der davor oben.

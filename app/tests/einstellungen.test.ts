@@ -198,6 +198,10 @@ describe('Suche', () => {
 	const suchen = (s: string) => finden(s, daten, new Set(geraete.filter((g) => g.sichtbar).map((g) => g.id)))!;
 	const namen = (l: { name: string }[]) => l.map((x) => x.name);
 
+	it('findet Lichtgruppen im passenden Raum und Symbole nur bei Geräten mit Auswahl', () => {
+		expect(suchen('Ecken Küche').ziele.map((z) => z.href)).toEqual(['/einstellungen/raeume/kueche#licht']);
+		expect(namen(suchen('Symbol Küche').geraete)).toEqual(['Decke']);
+	});
 	it('ohne Begriff ist es die Übersicht', () => {
 		expect(finden('   ', daten, new Set())).toBeNull();
 	});
@@ -236,6 +240,10 @@ describe('Suche', () => {
 		// Auch wer nur in Home Assistant steht.
 		expect(suchen('ben').ziele[0].href, 'vor „Benachrichtigung“').toBe('/einstellungen/personen?person=person.ben');
 	});
+	it('findet das Tablet nur, wenn sich ein lokaler Bildschirm einrichten lässt', () => {
+		const suche = (lokale_anzeige: boolean) => finden('tablet', { ...daten, lokale_anzeige }, new Set())!.ziele.map((z) => z.href);
+		expect([suche(true), suche(false)]).toEqual([['/einstellungen/personen#einladen'], []]);
+	});
 	it('findet die Apps in der Fernbedienung, wenn Hus einen Fernseher bedienen darf: Ist er aus, führt sonst nichts dorthin', () => {
 		const mit = (begriff: string, tv: string | null) => finden(begriff, daten, new Set(), { fernseher: tv })!.ziele.filter((z) => z.wo === 'Apple\u00a0TV');
 		for (const w of ['Apps', 'streaming', 'fernbedienung', 'Mediathek']) expect(mit(w, 'media_player.tv').map((z) => [z.text, z.href]), w).toEqual([['Apps in der Fernbedienung', '/fernbedienung/media_player.tv?apps']]);
@@ -267,6 +275,10 @@ describe('Personen', () => {
 
 	it('mit Konto und in Home Assistant ist jemand eine Zeile, am Vornamen erkannt', () => {
 		expect(wer([konto('a', 'Anna Muster'), konto('c', 'Carla')], [in_ha('person.anna', 'Anna'), in_ha('person.ben', 'Ben')])).toEqual([['Anna Muster', 'a', 'person.anna'], ['Carla', 'c', null], ['Ben', null, 'person.ben']]);
+	});
+	it('ein Bildschirm gehört auch bei gleichem Namen zu keiner Person in Home Assistant', () => {
+		const wand = { ...konto('w', 'Anna'), rolle: 'anzeige' };
+		expect(wer([wand, konto('a', 'Anna')], [in_ha('person.anna', 'Anna')])).toEqual([['Anna', 'w', null], ['Anna', 'a', 'person.anna']]);
 	});
 	it('zwei verschiedene Annas sind zwei Zeilen: Wer die eine ausblendet, meint nicht die andere', () => {
 		expect(wer([konto('a', 'Anna Müller')], [in_ha('person.anna', 'Anna Schmidt')])).toEqual([['Anna Müller', 'a', null], ['Anna Schmidt', null, 'person.anna']]);

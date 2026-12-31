@@ -14,6 +14,7 @@
 	import Gruppenkopf from './Gruppenkopf.svelte';
 	import Plakette from './Plakette.svelte';
 	import Symbol from './Symbol.svelte';
+	import Sortieren from './Sortieren.svelte';
 	import { kreuz, suchfeld } from '#lib/eingabe';
 	import { eintrag_art, finden, gehoert_dazu, menschen, nach_etage, ohne_art_text, type EinstellungenDaten, type Eintrag } from '#lib/einstellungen';
 	import { suche } from '#lib/einstellungen_suche.svelte';
@@ -59,7 +60,7 @@
 		laeuft = false;
 		if (fehler) hinweis_zeigen({ text: fehler }, 5000);
 	}
-	const personen = $derived(menschen(data).filter(gehoert_dazu).map((m) => m.name));
+	const personen = $derived(menschen(data).filter((m) => gehoert_dazu(m) && m.konto?.rolle !== 'anzeige').map((m) => m.name));
 	/** Steht das ganze Haus in der Einrichtungsdatei, lässt sich hier nur noch an den Leuchten etwas stellen. */
 	const plaene = $derived(blaetter(live.haus));
 	const im_plan = $derived(plaene.some((b) => aenderbar(live.haus.grundriss, b)));
@@ -92,7 +93,7 @@
 		if (!n && !m) return ohne_art ?? 'Nichts gefunden';
 		return [[n ? `${n} Treffer` : '', m ? (m === 1 ? 'ein Gerät, das Hus nicht zeigt' : `${m} Geräte, die Hus nicht zeigt`) : ''].filter(Boolean).join(', dazu '), ohne_art].filter(Boolean).join('. ');
 	});
-	const symbol_von = (g: Eintrag) => live.haus.geraete[g.id]?.symbol ?? eintrag_art(g).symbol;
+	const symbol_von = (g: Eintrag) => g.eigenes_symbol ?? live.haus.geraete[g.id]?.symbol ?? eintrag_art(g).symbol;
 	const raumname = $derived(new Map(data.bereiche.map((b) => [b.id, b.name])));
 	let offen = $state.raw<Eintrag | null>(null);
 </script>
@@ -183,7 +184,7 @@
 
 	{#each etagen as e (e.id)}
 		<section class="gruppe">
-			<h2>{e.name}</h2>
+			<Sortieren id={e.id} titel={e.name} liste={e.raeume} />
 			<ul class="liste">{#each e.raeume as r (r.id)}{@render raumzeile(r.id, r.name)}{/each}</ul>
 		</section>
 	{/each}

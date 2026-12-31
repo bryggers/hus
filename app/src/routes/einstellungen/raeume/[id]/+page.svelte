@@ -10,8 +10,10 @@
 	import GeraetBlatt from '#lib/components/GeraetBlatt.svelte';
 	import GeraetZeile from '#lib/components/GeraetZeile.svelte';
 	import Gruppenkopf from '#lib/components/Gruppenkopf.svelte';
+	import LichtBlatt from '#lib/components/LichtBlatt.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import Symbol from '#lib/components/Symbol.svelte';
+	import Sortieren from '#lib/components/Sortieren.svelte';
 	import Unterseite from '#lib/components/Unterseite.svelte';
 	import Wahlzeile from '#lib/components/Wahlzeile.svelte';
 	import { eintrag_art, nach_art, type Eintrag } from '#lib/einstellungen';
@@ -65,7 +67,7 @@
 		const wohin = feld.value;
 		if (wohin && !(await geraet_sichern(geraet, wohin === NICHT_ZEIGEN ? { sichtbar: 'aus' } : { raum: wohin }))) feld.value = '';
 	}
-	const symbol_von = (g: Eintrag) => live.haus.geraete[g.id]?.symbol ?? eintrag_art(g).symbol;
+	const symbol_von = (g: Eintrag) => g.eigenes_symbol ?? live.haus.geraete[g.id]?.symbol ?? eintrag_art(g).symbol;
 	/** Nur, was man der Zeile nicht ansieht. */
 	const neben = (g: Eintrag) => [g.melder ? (g.melder === 'alarm' ? 'nur, wenn sie auslöst' : 'nur, wenn er anschlägt') : '', g.innen ? 'Innentür' : g.nur_weg ? 'nur wenn alle weg sind' : '', g.freigabe ? `nur mit ${data.passkey_wort}` : '', g.ruht ? 'ruht gerade' : ''].filter(Boolean).join(', ');
 
@@ -88,7 +90,7 @@
 {#snippet liste(l: { name: string; l: Eintrag[] }[], ha: boolean)}
 	{#each l as a (a.name)}
 		<section class="gruppe">
-			<h2>{a.name}</h2>
+			{#if ha}<h2>{a.name}</h2>{:else}<Sortieren id={data.id} titel={a.name} gruppe={a.name} liste={a.l.filter((g) => g.sichtbar)} />{/if}
 			<ul class="liste">
 				{#each a.l as g (g.id)}
 					<GeraetZeile {g} symbol={symbol_von(g)} neben={ha && g.ha_name !== g.name ? g.ha_name : neben(g)} onzeigen={(an) => geraet_sichern(g.id, { sichtbar: an ? 'an' : 'aus' })} onoeffnen={() => (offen = g)} />
@@ -114,6 +116,9 @@
 					{#if raum.sichtbar && selbst_angeordnet(live.haus, data.id)}<li><Schalter text="Im Grundriss über die ganze Breite" checked={raum.gross} onchange={(an) => raum_sichern(data.id, { gross: an ? 'an' : 'aus' })} /></li>{/if}
 					{#if im_plan}
 						<li><a class="zeile" href={pfad(`/einstellungen/grundriss?raum=${encodeURIComponent(data.id)}`)}><span class="haupt">Platz und Größe im Grundriss</span><span class="winkel"><Symbol name="winkel-rechts" groesse="1em" /></span></a></li>
+					{/if}
+					{#if raum.sichtbar && (lampen || Object.hasOwn(live.haus.licht, data.id))}
+						<li id="licht"><LichtBlatt raum={data.id} /></li>
 					{/if}
 					{#if lampen && raum.sichtbar}
 						<li><a class="zeile" href={pfad(`/einstellungen/leuchten?raum=${encodeURIComponent(data.id)}`)}><span class="haupt">Leuchten im Grundriss</span><span class="winkel"><Symbol name="winkel-rechts" groesse="1em" /></span></a></li>

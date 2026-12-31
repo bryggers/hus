@@ -86,6 +86,10 @@ export type Begleiter = Pick<GeraetAngaben, 'musik_assistant' | 'laeuft' | 'leis
 
 /** Für die Einstellungen eines Raums: auch, was gerade nicht gezeigt wird. */
 export type Kandidat = {
+	/** Bei eigener Wahl zum Zurückstellen im Geräteblatt. */
+	symbol_vorschlag?: string;
+	eigenes_symbol?: string;
+	rang?: number;
 	id: string;
 	art: Art;
 	name: string;
@@ -743,7 +747,11 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 		const name = w?.name ?? (art === 'oeffnung' ? oeffnung_name(roh) : roh);
 		// Weiß niemand, ob es ruht, ist es zu sehen: Vielleicht läuft es gerade.
 		const ruht = (art === 'schalter' || art === 'ventil') && !!angaben.nur_wenn && zustaende.get(angaben.nur_wenn)?.state === 'off';
+		const vorschlag = art === 'klima' && kann_kuehlen(z.attributes) ? 'wind' : symbol_von(id, art, ha_name, form, melder);
 		kandidaten.push({
+			...(w?.symbol ? { eigenes_symbol: w.symbol } : {}),
+			...(w?.symbol || !sichtbar || ruht ? { symbol_vorschlag: vorschlag } : {}),
+			...(w?.rang != null ? { rang: w.rang } : {}),
 			id,
 			art,
 			name,
@@ -771,7 +779,7 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 		});
 		if (!sichtbar || ruht) continue;
 		const fern = art === 'tv' ? fern_von(id) : undefined;
-		const symbol = w?.symbol ?? (art === 'klima' && kann_kuehlen(z.attributes) ? 'wind' : symbol_von(id, art, ha_name, form, melder));
+		const symbol = w?.symbol ?? vorschlag;
 		const ohne_fernbedienung = art === 'tv' && e?.platform !== 'apple_tv';
 		const weitergesagt = !!melder && sagt_nur_weiter(e?.translation_key);
 		const musik = angaben.musik_assistant;

@@ -13,7 +13,7 @@ const KIND: Art[] = ['licht', 'rollladen', 'szene'];
 export const ROLLEN: Record<Rolle, { name: string; text: string }> = {
 	alles: { name: 'Alles', text: 'auch Schloss, Tor, Kameras, Heizung, Fernseher und HomePods' },
 	kind: { name: 'Kind', text: 'Licht, Rollläden und Szenen' },
-	anzeige: { name: 'Anzeige', text: 'ein Bildschirm an der Wand, sieht nur seine Ansicht und schaltet nichts' }
+	anzeige: { name: 'Anzeige', text: 'zeigt nur die Wandansicht und schaltet nichts' }
 };
 export const ist_rolle = (w: unknown): w is Rolle => typeof w === 'string' && Object.hasOwn(ROLLEN, w);
 
