@@ -2,7 +2,7 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
-- 2026-12-31: **App-Start, Sonnenschutz und Fernseher.**
+- 2026-12-31: **0.23.0, App-Start, Sonnenschutz und Fernseher.**
   - Bleibt Hus beim Öffnen über die eigene HTTPS-Adresse hängen, prüft die App die Verbindung. Ist der Server nicht erreichbar, zeigt sie „Keine Verbindung“ und versucht es von selbst wieder. Eine langsame Seite darf weiterladen.
   - Im Raum und im Grundriss erkennst du Vorhänge, Jalousien und Plissees. Den Vorhang ziehst du zur Seite. Steht die zugeordnete Tür offen, schließt Hus ihn nicht.
   - Zwei Fernseher im selben Raum lassen sich einzeln bedienen. Hus fasst Einträge nur zusammen, wenn sie in Home Assistant eine Gerätekennung teilen.
