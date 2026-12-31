@@ -2,7 +2,7 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
-- 2026-12-31: **Klingel, Kamera und Paketablage in der App einrichten.**
+- 2026-12-31: **0.25.0, Klingel, Kamera und Paketablage in der App einrichten.**
   - Unter „Einstellungen › Klingel und Kamera“ wählst du den Klingeltaster und die Tür, an der jemand aufmacht.
   - Du kannst jeder Kamera einen Personensensor zuordnen und den Ort in der Mitteilung angeben.
   - Wählst du eine Tür als Paketablage, meldet Hus zum Beispiel „Paket im Schuppen“, wenn niemand zu Hause ist und die Tür nach dem Klingeln kurz aufgeht.
