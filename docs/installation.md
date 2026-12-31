@@ -95,8 +95,12 @@ iPhone, Touch ID am Mac und meist auch am iPad, Fingerabdruck auf Android, Windo
 Windows, sonst Passkey. In diesen Anleitungen steht dafür „Face ID“. Ob das Gerät ein Gesicht,
 einen Finger, den Code oder eine PIN sehen will, ist Hus egal.
 
-Jede Person richtet ihren unter **Einstellungen › Konto** ein (dort ganz oben, unter dem eigenen Namen), das [braucht HTTPS](#https). Der
-erste entsteht auf dem Gerät selbst, nicht über einen QR-Code auf einem anderen und nicht auf
+Deinen Passkey richtest du unter **Einstellungen › Konto** ein. Dafür [brauchst du HTTPS](#https).
+Hast du gerade das erste Konto mit Passwort angelegt, kannst du Face ID innerhalb von zehn
+Minuten einrichten, ohne das Passwort erneut einzugeben. Das gilt nur für den ersten Versuch
+in derselben Sitzung unter derselben Adresse. Brichst du ab, fragt Hus beim nächsten Versuch wieder.
+
+Der erste Passkey entsteht auf dem Gerät selbst, nicht über einen QR-Code auf einem anderen und nicht auf
 einem Sicherheitsschlüssel. Kann deins das nicht, fang mit einem Telefon an, das eine
 Bildschirmsperre hat. Jedem weiteren muss ein vorhandener zustimmen. Er darf dann auch auf
 einem Sicherheitsschlüssel liegen, wenn der nach einer PIN oder einem Fingerabdruck fragt.
@@ -111,7 +115,10 @@ dort die Integration nach einem neuen.
 
 ## Home Assistant verbinden
 
-Unter **Einstellungen › Technik**. Als Adresse von Home Assistant genügt die IP-Adresse, etwa
+Wähle auf „Jetzt“ den Eintrag **Erste Schritte › Mit Home Assistant verbinden**. Später findest
+du die Verbindung unter **Einstellungen › Technik › Adresse und Token**.
+
+Als Adresse von Home Assistant genügt die IP-Adresse, etwa
 `192.168.1.10`, auch wenn es auf demselben Rechner läuft: Mit `localhost` meint ein
 Container sich selbst, und Namen auf `.local` wie `homeassistant.local` findet er nicht. Hus sieht
 selbst nach, ob es dort unter 8123 antwortet oder unter 80, wie neue Installationen von Home
@@ -137,7 +144,12 @@ Mit diesem Token kann Hus alles, was ein gewöhnlicher Benutzer in Home Assistan
 aufschließen. Feinere Rechte kennt Home Assistant nicht, nach Face ID fragt erst Hus. Der Token steht
 auch in jeder [Sicherung](#was-in-einer-sicherung-steckt).
 
-Auf derselben Seite legst du für alle fest, was Hus schalten darf. Aufschließen und Tor öffnen, Heizung, Fernseher und HomePods
+Sobald du Hus zum ersten Mal mit Adresse und Token verbindest, siehst du dein Haus auf „Jetzt“. Unter **Erste Schritte**
+führt dich „Räume ohne Etage“ zu den Zimmern, die noch keine Etage haben. Tippe auf ein Zimmer
+und wähle darunter die Etage. „Grundriss zurechtrücken“ öffnet die nächste Etage, deren Plan
+Hus geraten hat. Passt alles, bestätige mit „Der Grundriss stimmt so“ den ganzen Plan.
+
+Unter **Einstellungen › Technik** legst du für alle fest, was Hus schalten darf. Aufschließen und Tor öffnen, Heizung, Fernseher und HomePods
 lassen sich einzeln auf „nur zeigen“ stellen. Für Kameras, Schalter, Beregnung und Saugroboter gibt es eine gemeinsame Einstellung.
 
 Für die Fernbedienung und [HomePods](einrichtung.md#homepods) braucht Home Assistant die Integration „Apple TV“, für die

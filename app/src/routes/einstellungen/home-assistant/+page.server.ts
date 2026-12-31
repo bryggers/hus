@@ -51,9 +51,9 @@ export const actions: Actions = {
 		const form = await e.request.formData();
 		// Ein anderes Home Assistant wäre ein anderes Haus.
 		await bestaetigen(e, form, 'home-assistant', { kuerzlich: true });
-		await verbinden({ url: text_feld(form, 'url', 300), schluessel: text_feld(form, 'schluessel', 1000) }, von.id);
+		const { erstmals } = await verbinden({ url: text_feld(form, 'url', 300), schluessel: text_feld(form, 'schluessel', 1000) }, von.id);
 		await haus_verbinden();
-		return { ok: true };
+		return { ok: true, erstmals };
 	}),
 	trennen: als_aktion(async (e) => {
 		const von = erwachsen(e);

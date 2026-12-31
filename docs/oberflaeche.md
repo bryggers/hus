@@ -181,6 +181,14 @@ Geräte ohne Raum, Räume ohne Etage, Türen, bei denen Hus nicht sicher ist, de
 verschwindet von selbst. Schlägt ein [Melder](#melder) an, fehlt die Karte so lange. Gespeichert wird nur, was sich nicht ablesen lässt: dass stimmt, was Hus bei den Türen und im Plan geraten hat, und dass niemand mehr etwas davon sehen will. Das gilt
 dann für alle. Baut Hus das Haus um, weil sich in Home Assistant oder an einem anderen Gerät etwas getan hat, holt eine offene Seite die Schritte neu (`Haus.bau`).
 
+Nach dem ersten erfolgreichen Verbinden mit Adresse und Token öffnet sich „Jetzt“. Wer die
+Verbindung später ändert, bleibt unter „Technik“. Bei einem Fehler bleiben die Eingaben stehen.
+
+„Räume ohne Etage“ öffnet den Plan mit einem Hinweis auf die Etagenwahl unter dem angetippten
+Zimmer. „Grundriss zurechtrücken“ führt zur nächsten bearbeitbaren Etage mit mehreren Zimmern,
+für die Hus noch keinen gespeicherten Plan hat. Gibt es mehrere Etagen, steht die nächste
+schon in der Zeile. „Der Grundriss stimmt so“ bestätigt alle Etagen auf einmal.
+
 Ein Schritt verspricht nur, was hier geht: Bescheid geben kann Hus nur über https und nicht in der Seitenleiste von Home Assistant, dort heißt es „Sehen, wenn die Wäsche fertig ist“. Einen Passkey legt der Browser nur über https und nur unter einem Namen an (`passkey_geht()` in `lib/geraet.ts`). Unter `http://192.0.2.7:3200` heißt der Schritt deshalb „Hus über https öffnen“, wenn es ein Schloss oder Tor gibt. Dasselbe sagen die Seite „Türen“, das Konto und die Meldung beim Tippen, statt zu einem Knopf zu schicken, der dort nicht geht.
 
 ## Licht nach Ecken

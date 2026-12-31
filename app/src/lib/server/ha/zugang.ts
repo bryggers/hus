@@ -32,8 +32,9 @@ export async function zugang_herkunft(): Promise<'app' | 'umgebung' | 'integrati
 	return !HA_URL || (!HA_TOKEN && !socket) ? null : HA_APP_SLUG ? 'app' : 'umgebung';
 }
 
-export async function zugang_lesen(): Promise<Zugang | null> {
-	const z = await zeile();
+export const zugang_lesen = async () => zugang_aus(await zeile());
+
+function zugang_aus(z: typeof tabelle.$inferSelect | undefined): Zugang | null {
 	if (!z && socket && HA_URL) return { url: HA_URL, schluessel: '', socket };
 	const url = z ? z.url : HA_URL;
 	const schluessel = z ? z.schluessel : HA_TOKEN;
@@ -162,7 +163,8 @@ async function finden(moeglich: string[], bisher: string | undefined): Promise<s
 export async function verbinden(eingabe: { url: string | null; schluessel: string | null }, von: string) {
 	const moeglich = adressen(eingabe.url ?? '');
 	if (!moeglich.length) throw new EingabeFehler(`Bitte die Adresse von Home Assistant angeben, etwa ${BEISPIEL}.`);
-	const alt = await zugang_lesen();
+	const bisher = await zeile();
+	const alt = zugang_aus(bisher);
 	const schluessel = eingabe.schluessel ?? (alt && moeglich.includes(alt.url) ? alt.schluessel : null);
 	if (!schluessel) throw new EingabeFehler(alt ? 'Für eine neue Adresse bitte auch den Token eingeben.' : 'Bitte den Token aus Home Assistant eingeben.');
 	if (!eingabe.schluessel && ist_abgelehnt(alt!)) throw new EingabeFehler('Den alten Token kennt Home Assistant nicht mehr. Bitte einen neuen eingeben.');
@@ -172,7 +174,8 @@ export async function verbinden(eingabe: { url: string | null; schluessel: strin
 	const r = await pruefen({ url, schluessel });
 	if (r.stand !== 'verbunden') throw absage(r);
 	await als_erwachsene(von, (tx) => sichern({ url, schluessel, angelegtVon: von }, tx));
-	return r;
+	// Auch nach „Trennen“ bleibt eine Zeile. Wer neu verbindet, bleibt unter „Technik“.
+	return { ...r, erstmals: !bisher && !alt };
 }
 
 /** Eine leere Zeile, sonst gälten wieder HA_URL und HA_TOKEN. */

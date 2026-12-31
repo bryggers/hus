@@ -15,7 +15,7 @@ export type Schritt =
 	| { art: 'ohne_raum'; zahlen: Partial<Record<Fehlende, number>> }
 	| { art: 'ohne_etage'; etage: string; raeume: string[] }
 	| { art: 'tueren'; /** Wobei Hus nicht sicher ist. */ namen: string[] }
-	| { art: 'grundriss' }
+	| { art: 'grundriss'; etage: string; name?: string }
 	| { art: 'face_id' }
 	| { art: 'https' }
 	| { art: 'maschinen'; sorten: Sorte[]; /** Hier kommen keine Mitteilungen an. */ stumm?: true }
@@ -45,7 +45,7 @@ export function in_worten(s: Schritt, passkey_wort: string): { titel: string; ne
 			return { titel: 'Türen durchgehen', neben: `Bei ${rest.length ? `${a}, ${b} und ${rest.length === 1 ? rest[0] : `${rest.length}\u00a0weiteren`}` : und([a, b].filter(Boolean))} ist Hus nicht sicher`, href: '/einstellungen/tueren', symbol: 'tuer-zu' };
 		}
 		case 'grundriss':
-			return { titel: 'Grundriss zurechtrücken', neben: 'Hus hat ihn nach den Namen der Zimmer geraten', href: '/einstellungen/grundriss', symbol: 'raeume' };
+			return { titel: 'Grundriss zurechtrücken', neben: s.name ?? 'Hus hat ihn nach den Namen der Zimmer geraten', href: `/einstellungen/grundriss?etage=${encodeURIComponent(s.etage)}`, symbol: 'raeume' };
 		case 'face_id':
 			return { titel: `${passkey_wort} einrichten`, neben: 'Schloss und Tor öffnen sich nur damit', href: '/einstellungen/konto', symbol: 'schloss' };
 		case 'https':

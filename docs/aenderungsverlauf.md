@@ -2,6 +2,7 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2026-12-31: **Erste Schritte.** Nach dem ersten Verbinden mit Home Assistant zeigt Hus das Haus auf „Jetzt“. „Grundriss zurechtrücken“ führt zur nächsten offenen Etage. Bei Zimmern ohne Etage steht im Plan, wie du sie zuordnest. Wer direkt nach dem Anlegen des ersten Kontos einen Passkey einrichtet, muss das Passwort dafür nicht erneut eingeben. Im Kontoformular stehen „Dein Name“ und „Dein Benutzername“.
 - 2026-12-31: **0.20.0, erste öffentliche Fassung.** Hus entstand für einen einzelnen Haushalt und ist jetzt so weit, dass jeder es betreiben kann:
   - **Grundriss** aus den Räumen und Etagen in Home Assistant, mit Licht, Rollläden, Türen und Sonne. Geraten ist er sofort da, zurechtgerückt wird er in der App, und wer Maße hat, trägt sie ein.
   - **Erste Schritte:** was nach dem Verbinden noch fehlt, eins nach dem anderen. Dazu gehört „Türen durchgehen“, damit „Alles zu“ stimmt.

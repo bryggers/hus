@@ -14,7 +14,7 @@
 	import Symbol from '#lib/components/Symbol.svelte';
 	import { aktion } from '#lib/aktion';
 	import { zurueck_nach } from '#lib/einstellungen';
-	import { etage_kurz } from '#lib/etagen';
+	import { etage_kurz, OHNE_HOEHE } from '#lib/etagen';
 	import type { Himmel } from '#lib/flaechen';
 	import { blaetter, type Seiten } from '#lib/grundriss';
 	import { hinweis_zeigen } from '#lib/hinweis.svelte';
@@ -97,6 +97,7 @@
 	const art = $derived(raum ? (haus.grundriss?.arten?.[raum.id] ?? erkannt) : '');
 	const andere = $derived(p && gewaehlt ? Object.keys(p).filter((id) => id !== gewaehlt).map((id) => ({ id, name: name_von(id) })).sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true })) : []);
 	const etagen = $derived(data.alle_etagen.filter((e) => e.art !== 'draussen' || e.id === raum?.etage));
+	const ohne_etage = $derived(etagen.some((e) => e.id === blatt?.id && e.rang === OHNE_HOEHE) && etagen.some((e) => e.art === 'haus' && e.id !== blatt?.id));
 	async function art_stellen(art: string) {
 		if (!raum) return;
 		const r = await aktion('/einstellungen/grundriss?/art', { raum: raum.id, art });
@@ -181,7 +182,7 @@
 	{#snippet rechts()}{#if entwurf.schritte.length}<button type="button" class="kopfknopf" onclick={rueckgaengig}>Rückgängig</button>{/if}{/snippet}
 	<Leitungsband {live} />
 	{#if blatt}
-		<p class="stand">{#if gezeichnet(haus.grundriss, blatt.schluessel)}Diese Etage steht in der Einrichtungsdatei, mit Türen, Fenstern und Möbeln. Ändern lässt sie sich nur dort.{:else if !frei}Hier geht ein Zimmer um die Ecke, das kann die App noch nicht. Ändern lässt sich diese Etage nur in der Einrichtungsdatei.{:else}Hus kennt nur die Namen der Zimmer. Schieb sie dorthin, wo sie sind.{/if}</p>
+		<p class="stand">{#if gezeichnet(haus.grundriss, blatt.schluessel)}Diese Etage steht in der Einrichtungsdatei, mit Türen, Fenstern und Möbeln. Ändern lässt sie sich nur dort.{:else if !frei}Hier geht ein Zimmer um die Ecke, das kann die App noch nicht. Ändern lässt sich diese Etage nur in der Einrichtungsdatei.{:else if ohne_etage}Tippe auf ein Zimmer und wähle darunter die Etage.{:else}Hus kennt nur die Namen der Zimmer. Schieb sie dorthin, wo sie sind.{/if}</p>
 		<div class="spalten">
 			<div class="plan">
 				{#if alle.length > 1}
@@ -190,7 +191,15 @@
 					</div></div>
 				{/if}
 				{#key blatt.id}<Planer {blatt} {haus} {p} stand={entwurf.stand(blatt.id)} {gewaehlt} fest={!frei} onwaehlen={(id) => ([angetippt, aus_liste] = [id, false])} onaendern={(neu, stand) => aendern(neu, stand)} />{/key}
-				{#if frei}<p class="fuss">{gewaehlt ? 'Zieh es auf ein anderes Zimmer: In der Mitte tauschen sie, am Rand liegt es daneben. An den Griffen wandern die Wände.' : 'Tippe auf ein Zimmer, um es zu verschieben oder größer zu machen.'}</p>{/if}
+				{#if frei && (!ohne_etage || gewaehlt)}
+					<p class="fuss">
+						{#if ohne_etage && raum}
+							Wähle bei „Etage“, wo das Zimmer liegt.
+						{:else}
+							{gewaehlt ? 'Zieh es auf ein anderes Zimmer: In der Mitte tauschen sie, am Rand liegt es daneben. An den Griffen wandern die Wände.' : 'Tippe auf ein Zimmer, um es zu verschieben oder größer zu machen.'}
+						{/if}
+					</p>
+				{/if}
 			</div>
 
 			<div class="rechts">

@@ -20,7 +20,7 @@ import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/serv
 import { and, eq, isNull } from 'drizzle-orm';
 import { bei_anbieter } from './anmeldung';
 import { anmeldung_konfig } from './anmeldung_konfig';
-import { SITZUNGS_COOKIE, anbieter_nennt_zeit, sitzung_bestaetigen } from './auth';
+import { SITZUNGS_COOKIE, anbieter_nennt_zeit, sitzung_bestaetigen, sitzungs_hash } from './auth';
 import { db } from './db';
 import { benutzer, type Benutzer } from './db/schema';
 import { EingabeFehler } from './fehler';
@@ -49,6 +49,25 @@ const in_ha_bestaetigt = new Map<string, Date>();
 
 /** Der Zweck, unter dem das erste Face ID entsteht (routes/passkey). */
 export const ERSTES_FACE_ID = 'face-id';
+
+/**
+ * Das Passwort beim Einrichten von Hus zählt einmal für das erste Face ID.
+ * Nur in der Sitzung des ersten lokalen Kontos unter derselben Adresse.
+ * Pro Hus gibt es nur ein erstes Konto. Nach einem Neustart fragt Hus wieder.
+ */
+let erstes_konto: { sitzung: string; herkunft: string; wann: Date } | undefined;
+export function erstes_konto_merken(id: string, herkunft: string) {
+	erstes_konto = { sitzung: sitzungs_hash(id), herkunft, wann: new Date() };
+}
+
+function eben_eingerichtet({ cookies, locals }: Pick<RequestEvent, 'locals' | 'cookies'>): boolean {
+	if (!erstes_konto || locals.ingressPfad || locals.herkunft !== erstes_konto.herkunft) return false;
+	const id = cookies.get(SITZUNGS_COOKIE);
+	if (!id || sitzungs_hash(id) !== erstes_konto.sitzung) return false;
+	const { wann } = erstes_konto;
+	erstes_konto = undefined;
+	return ist_frisch(wann);
+}
 
 /**
  * Wirft, solange nicht feststeht, dass die Person das selbst will. `zweck`
@@ -86,6 +105,7 @@ export async function bestaetigen(e: Pick<RequestEvent, 'locals' | 'cookies'>, e
 	}
 	// Sind Passwörter ausgeschaltet, weiß das alte vielleicht niemand mehr.
 	if (b.passwortHash && (k.lokal || !anbieter)) {
+		if (zweck === ERSTES_FACE_ID && eben_eingerichtet(e) && !(await passkey_adressen(b.id)).length) return;
 		const passwort = eingabe.get('bestaetigung');
 		if (typeof passwort !== 'string') throw new Rueckfrage({ art: 'passwort' });
 		const r = await eigenes_passwort_pruefen(b.benutzername, passwort, b.passwortHash);

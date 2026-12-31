@@ -70,6 +70,16 @@ afterAll(async () => {
 	vi.restoreAllMocks();
 });
 
+it('nur die erste erfolgreiche Verbindung führt von „Technik“ zu „Jetzt“', async () => {
+	await neues_haus();
+	await db.delete(zugang);
+	expect((await eintragen('')).status).toBe(400);
+	expect((await eintragen(TOKEN)).daten.erstmals).toBe(true);
+	expect((await eintragen('')).daten.erstmals).toBe(false);
+	await rufen('POST', '/einstellungen/home-assistant', { aktion: 'trennen', cookies: { hus_sitzung: sitzung } });
+	expect((await eintragen(TOKEN)).daten.erstmals).toBe(false);
+});
+
 describe('Gilt der Token nicht mehr,', () => {
 	beforeEach(async () => {
 		await neues_haus();

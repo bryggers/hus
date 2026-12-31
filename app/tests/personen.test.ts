@@ -344,6 +344,41 @@ describe('In Home Assistant', () => {
 describe('Das erste Konto', () => {
 	beforeEach(leeren);
 
+	async function einrichten() {
+		const r = await rufen('POST', '/einrichten', { aktion: 'default', felder: konto('Anna') });
+		return { hus_sitzung: r.cookies.get('hus_sitzung')! };
+	}
+	const beginnen = (cookies: Record<string, string>, basis?: string) => rufen('POST', '/passkey', { cookies, basis, body: { was: 'beginnen' } });
+
+	it('das eben vergebene Passwort genügt einmal für das erste Face ID', async () => {
+		const cookies = await einrichten();
+		expect((await beginnen(cookies)).daten.anlegen?.challenge).toBeTruthy();
+		expect((await beginnen(cookies)).daten.frage).toEqual({ art: 'passwort' });
+	});
+	it('das gilt nur in dieser Sitzung und unter dieser Adresse', async () => {
+		const cookies = await einrichten();
+		const { benutzer } = (await sitzung_pruefen(cookies.hus_sitzung))!;
+		expect((await beginnen({ hus_sitzung: (await sitzung_anlegen(benutzer.id)).id })).daten.frage).toEqual({ art: 'passwort' });
+		expect((await beginnen(cookies, 'https://anders.test')).daten.frage).toEqual({ art: 'passwort' });
+		expect((await beginnen(cookies)).daten.anlegen?.challenge).toBeTruthy();
+	});
+	it('gibt es unter einer anderen Adresse schon einen Passkey, fragt Hus nach', async () => {
+		const cookies = await einrichten();
+		const { benutzer } = (await sitzung_pruefen(cookies.hus_sitzung))!;
+		await db.insert(passkey).values({ id: 'pk', benutzerId: benutzer.id, oeffentlich: new Uint8Array([1]), name: 'iPhone', seite: 'anders.test' });
+		expect((await beginnen(cookies)).daten.frage).toEqual({ art: 'passwort' });
+	});
+	it('eine Einladung braucht auch während der Einrichtung das Passwort', async () => {
+		const cookies = await einrichten();
+		expect((await tun(cookies, 'person_einladen')).daten.frage).toEqual({ art: 'passwort' });
+	});
+	it('nach zehn Minuten fragt Hus wieder, auch wenn gerade etwas anderes bestätigt wurde', async () => {
+		const cookies = await einrichten();
+		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10 * 60_000);
+		await db.update(sitzung).set({ bestaetigtAm: new Date(Date.now()) });
+		expect((await beginnen(cookies)).daten.frage).toEqual({ art: 'passwort' });
+	});
+
 	it('gehört in Home Assistant dem, der es dort öffnet, nicht dem schnellsten Container daneben', async () => {
 		ingress_konfig_setzen({});
 		const draussen = await rufen('POST', '/einrichten', { aktion: 'default', felder: konto('Fremd') });

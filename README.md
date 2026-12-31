@@ -91,7 +91,7 @@ chmod 600 .env
 docker compose up -d
 ```
 
-Danach diese Adresse öffnen, das erste Konto anlegen und unter **Einstellungen › Technik** Home Assistant verbinden. Stimmt `ORIGIN` nicht mit ihr überein, klappt das Anmelden nicht. Auf demselben Rechner ist es `http://localhost:3200`.
+Öffne diese Adresse und leg das erste Konto an. Auf „Jetzt“ findest du unter **Erste Schritte** den Link **Mit Home Assistant verbinden**. Stimmt `ORIGIN` nicht mit ihr überein, klappt das Anmelden nicht. Auf demselben Rechner ist es `http://localhost:3200`.
 
 Schloss und Tor öffnen, Mitteilungen und die App auf dem Home-Bildschirm brauchen [HTTPS](docs/installation.md#https).
 

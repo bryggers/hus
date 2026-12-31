@@ -4,8 +4,8 @@
  * gehört; das Gerät unterschreibt sie erst nach Face ID, Touch ID oder
  * Code. Ein offen liegendes, entsperrtes iPhone genügt damit nicht.
  *
- * Vor dem ersten Passkey fragt Hus nach dem Passwort oder einer neuen
- * Anmeldung (bestaetigen.ts), und er entsteht auf dem Gerät selbst: Per QR-Code
+ * Vor dem ersten Passkey prüft Hus, wer davorsitzt (bestaetigen.ts).
+ * Er entsteht auf dem Gerät selbst: Per QR-Code
  * ließe er sich sonst von einem offen liegenden iPhone aus auf ein fremdes
  * legen. Für jeden weiteren muss ein vorhandener zustimmen. Anlegen und
  * Entfernen stehen im Protokoll.

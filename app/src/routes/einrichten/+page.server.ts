@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { anmeldung_konfig } from '#lib/server/anmeldung_konfig';
 import { sitzung_anlegen, sitzungs_cookie_setzen } from '#lib/server/auth';
+import { erstes_konto_merken } from '#lib/server/bestaetigen';
 import { erstes_konto_anlegen, erstes_nur_in_ha, ist_leer, KontoFehler } from '#lib/server/konten';
 
 /**
@@ -18,7 +19,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, cookies, url }) => {
+	default: async ({ request, cookies, url, locals }) => {
 		const d = await request.formData();
 		const eingabe = {
 			anzeigename: String(d.get('anzeigename') ?? ''),
@@ -41,6 +42,7 @@ export const actions: Actions = {
 		}
 		const { id } = await sitzung_anlegen(person.id);
 		sitzungs_cookie_setzen(cookies, url, id);
+		if (locals.herkunft && !locals.ingressPfad) erstes_konto_merken(id, locals.herkunft);
 		console.log(`[einrichten] Erstes Konto ${person.benutzername} angelegt.`);
 		redirect(303, '/');
 	}

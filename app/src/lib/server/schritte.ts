@@ -61,8 +61,11 @@ export async function schritte_offen(ich: Benutzer, { herkunft, in_ha = false }:
 	const fraglich = fertig.includes('tueren') ? [] : [...vermutete_oeffnungen(alles), ...fragliche_antriebe(alles), ...alles.filter((k) => k.art === 'schloss' && k.sichtbar && tuer_vorschlag(alles, k.id)), ...vermutete_innentueren(alles)];
 	// Wie in Home Assistant: In Hus hießen zwei davon ohne ihren Raum einfach „Tür“. Schloss und Kontakt heißen oft gleich, einmal genügt.
 	if (fraglich.length) l.push({ art: 'tueren', namen: [...new Set(fraglich.map((k) => k.ha_name))] });
-	const zu_schieben = blaetter(h).filter((b) => aenderbar(h.grundriss, b) && b.zimmer.length > 1);
-	if (!fertig.includes('grundriss') && zu_schieben.length && !Object.keys(h.grundriss?.etagen ?? {}).length) l.push({ art: 'grundriss' });
+	if (!fertig.includes('grundriss')) {
+		const etagen = blaetter(h).filter((b) => b.id !== 'draussen');
+		const offen = etagen.find((b) => b.schluessel === null && b.zimmer.length > 1 && aenderbar(h.grundriss, b));
+		if (offen) l.push({ art: 'grundriss', etage: offen.id, name: etagen.length > 1 ? offen.name : undefined });
+	}
 	if (!h.nur_zeigen.includes('oeffnen') && etwas_zu_oeffnen(h)) {
 		if (passkey_geht(herkunft)) schluessel.some((p) => p.hier) || l.push({ art: 'face_id' });
 		// Wer schon einen hat, kennt die richtige Adresse und ist nur gerade unter einer anderen hier.

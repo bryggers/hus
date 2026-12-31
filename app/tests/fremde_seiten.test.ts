@@ -61,7 +61,7 @@ describe('„Jetzt“', () => {
 		expect([saugt.includes('Robi saugt'), saugt.includes('Geräte Robi')]).toEqual([true, false]);
 	});
 	it('schlägt etwas an, warten die ersten Schritte: Jetzt ist nicht die Zeit für den Grundriss', () => {
-		const mit = (an: boolean) => jetzt([g('light.k', 'licht', { raum: 'keller' }), wasser(an)], [{ art: 'grundriss' }]);
+		const mit = (an: boolean) => jetzt([g('light.k', 'licht', { raum: 'keller' }), wasser(an)], [{ art: 'grundriss', etage: 'eg' }]);
 		expect(mit(false)).toContain('Grundriss zurechtrücken');
 		expect(mit(true)).not.toContain('Grundriss zurechtrücken');
 		expect(mit(true)).toMatch(/^Jetzt Wasser im Keller\. /);

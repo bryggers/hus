@@ -1,5 +1,6 @@
 /** Die Seite „Grundriss“, wie der Server sie zeichnet: was sie sagt und was sie zur Wahl stellt. */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { OHNE_HOEHE } from '#lib/etagen';
 import type { Grundriss, Seiten } from '#lib/grundriss';
 import type { Etage, Geraet, Raum } from '#lib/haus';
 import { im_browser } from './browser';
@@ -39,6 +40,16 @@ describe('Warum sich eine Etage nicht ändern lässt', () => {
 		expect(mit({ ...dach, moebel: [] })).toContain('mit Türen, Fenstern und Möbeln. Ändern lässt sie sich nur dort');
 		expect(mit({ ...dach, moebel: [] })).not.toContain('wieder raten lassen');
 	});
+});
+
+it('nur mit einer weiteren Hausetage führt der Hinweis zur Etagenwahl', () => {
+	const ohne: Etage = { id: '_ohne', name: 'Ohne Etage', art: 'haus', rang: OHNE_HOEHE };
+	const raeume = [...RAEUME, r('buero', { etage: ohne.id })];
+	const etagen = [EG, ohne];
+	expect(seite(raeume, null, 'etage=_ohne', { etagen })).toContain('wähle darunter die Etage');
+	expect(wahl(seite(raeume, null, 'raum=buero', { etagen }), 'Etage')).toEqual(['Erdgeschoss', '[Ohne Etage]']);
+	expect(seite(raeume, null, 'etage=eg', { etagen })).not.toContain('wähle darunter die Etage');
+	expect(seite(raeume.slice(-1), null, 'etage=_ohne', { etagen: [DG, { ...ohne, name: 'Zuhause' }] })).not.toContain('wähle darunter die Etage');
 });
 
 describe('Die Karte eines Zimmers', () => {

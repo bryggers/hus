@@ -6,12 +6,15 @@
 	 * über die Integration; die Namen der Menüs
 	 * sind wörtlich aus der deutschen Oberfläche (2026-12).
 	 */
+	import { goto } from '$app/navigation';
+	import { navigating } from '$app/state';
 	import Formblatt from './Formblatt.svelte';
 	import { aktion_bestaetigt } from '#lib/aktion';
 	import { griff, RUHE_MS } from '#lib/griff';
 	import { hinweis_zeigen } from '#lib/hinweis.svelte';
 	import { nach_safari } from '#lib/nach_safari';
 	import { oeffnungen } from '#lib/oeffnung';
+	import { pfad } from '#lib/pfad';
 	import { adresse_glatt } from '#lib/zugang';
 
 	let { offen, url, abgelehnt = false, onschliessen, ongeaendert }: { offen: boolean; url: string | null; /** Den gesicherten Token kennt Home Assistant nicht mehr. */ abgelehnt?: boolean; onschliessen: () => void; ongeaendert: () => Promise<unknown> } = $props();
@@ -31,7 +34,10 @@
 
 	/** Eine späte Antwort gehört zu der Öffnung, aus der sie kam (lib/oeffnung.ts). */
 	const blatt = oeffnungen();
-	$effect(() => blatt.jetzt(offen));
+	$effect(() => {
+		blatt.jetzt(offen);
+		return () => blatt.jetzt(false);
+	});
 	/** Ist das Blatt inzwischen zu oder ein anderes, steht es unten als Hinweis. */
 	const melden = (text: string, noch_hier: boolean) => (noch_hier ? (fehler = text || null) : text && hinweis_zeigen({ text }, 5000));
 
@@ -51,11 +57,16 @@
 		const noch_hier = blatt.diese();
 		sendet = true;
 		fehler = null;
-		const r = await aktion_bestaetigt(`/einstellungen/home-assistant?/${was}`, felder);
+		const r = await aktion_bestaetigt<{ erstmals?: boolean }>(`/einstellungen/home-assistant?/${was}`, felder);
 		if (r.ok) {
-			await ongeaendert();
-			if (noch_hier()) onschliessen();
 			hinweis_zeigen({ text: was === 'verbinden' ? 'Verbunden. Dein Haus wird eingelesen.' : 'Getrennt.' });
+			if (r.daten.erstmals && noch_hier() && !navigating.to) {
+				onschliessen();
+				await goto(pfad('/jetzt'), { replace: true, refreshAll: true });
+			} else {
+				await ongeaendert();
+				if (noch_hier()) onschliessen();
+			}
 		} else melden(r.fehler, noch_hier());
 		sendet = false;
 	}

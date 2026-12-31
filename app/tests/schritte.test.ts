@@ -87,13 +87,23 @@ describe('In einem neuen Haushalt', () => {
 		expect((await tun('erledigt', { art: 'tueren' })).status).toBe(200);
 		expect(await fraglich()).toBeUndefined();
 	});
-	it('ein zurechtgerückter Grundriss ist erledigt, ein bestätigter auch', async () => {
-		const eg = blaetter(haus()).find((b) => b.id === 'eg')!;
-		await einstellung_setzen('grundriss', JSON.stringify({ etagen: { eg: als_plan(anordnung_aus(eg)!) } }));
+	it('nach dem Erdgeschoss führt der Schritt nach oben, bis auch dort der Plan steht', async ({ onTestFinished }) => {
+		onTestFinished(async () => {
+			await einstellung_setzen('grundriss', null);
+			await neu_bauen();
+		});
+		const plan = (id: string) => als_plan(anordnung_aus(blaetter(haus()).find((b) => b.id === id)!)!);
+		const eg = plan('eg');
+		await einstellung_setzen('grundriss', JSON.stringify({ etagen: { eg } }));
+		await neu_bauen();
+		const offen = (await schritte_offen(ich, { herkunft: HTTPS }))!.find((x) => x.art === 'grundriss');
+		expect(offen).toBeDefined();
+		expect(in_worten(offen!, 'Face ID')).toMatchObject({ href: '/einstellungen/grundriss?etage=og', neben: haus().etagen.find((e) => e.id === 'og')!.name });
+		await einstellung_setzen('grundriss', JSON.stringify({ etagen: { eg, og: plan('og') } }));
 		await neu_bauen();
 		expect(await arten()).not.toContain('grundriss');
-		await einstellung_setzen('grundriss', null);
-		await neu_bauen();
+	});
+	it('wer den Grundriss bestätigt, erledigt alle Etagen', async () => {
 		expect(await arten()).toContain('grundriss');
 		expect((await tun('erledigt', { art: 'grundriss' })).status).toBe(200);
 		expect(await arten()).not.toContain('grundriss');
@@ -223,7 +233,7 @@ describe('In Worten', () => {
 	});
 	it('jeder Schritt führt auf eine Seite, die es gibt', () => {
 		const seiten = Object.keys(import.meta.glob('../src/routes/**/+page.svelte')).map((p) => p.replace('../src/routes', '').replace('/+page.svelte', '').replace(/\[\w+\]/g, '[^/]+'));
-		const alle: Schritt[] = [{ art: 'verbinden' }, { art: 'raeume' }, { art: 'ohne_raum', zahlen: { licht: 2 } }, { art: 'ohne_etage', etage: 'ohne', raeume: ['Büro'] }, { art: 'tueren', namen: ['Hoftor'] }, { art: 'grundriss' }, { art: 'face_id' }, { art: 'https' }, { art: 'maschinen', sorten: ['trockner'] }, { art: 'einladen' }];
+		const alle: Schritt[] = [{ art: 'verbinden' }, { art: 'raeume' }, { art: 'ohne_raum', zahlen: { licht: 2 } }, { art: 'ohne_etage', etage: 'ohne', raeume: ['Büro'] }, { art: 'tueren', namen: ['Hoftor'] }, { art: 'grundriss', etage: 'eg' }, { art: 'face_id' }, { art: 'https' }, { art: 'maschinen', sorten: ['trockner'] }, { art: 'einladen' }];
 		for (const x of alle) expect(seiten.some((p) => new RegExp(`^${p}$`).test(in_worten(x, 'Passkey').href.split(/[?#]/)[0])), x.art).toBe(true);
 	});
 });

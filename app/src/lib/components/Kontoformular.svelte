@@ -41,7 +41,7 @@
 		wert={form?.anzeigename ?? ''}
 		autocomplete="name"
 		autocapitalize="words"
-		placeholder="Anna"
+		placeholder="Dein Name"
 		fehler={fehler_bei('anzeigename')}
 		required
 	/>
@@ -53,7 +53,7 @@
 		autocapitalize="none"
 		autocorrect="off"
 		spellcheck="false"
-		placeholder="anna"
+		placeholder="Dein Benutzername"
 		fehler={fehler_bei('benutzername')}
 		required
 	/>

@@ -532,6 +532,12 @@ beweist nichts, und dass Hus ihn gebeten hat, neu zu fragen, auch nicht: Die Bit
 der Adresse, und die lässt sich unterwegs kürzen. Kündigt ein Anbieter `auth_time` gar nicht
 an, geht das erste Face ID ohne Rückfrage, sonst käme die Person nie zu einem.
 
+Wer das erste lokale Konto anlegt, hat dabei gerade das Passwort vergeben. Das zählt einmal
+für den Beginn der ersten Passkey-Einrichtung. Hus merkt sich dafür nur den Hash der Sitzungs-ID,
+die Adresse und die Uhrzeit im Arbeitsspeicher. Nach zehn Minuten, nach einem Neustart oder
+wenn es schon einen Passkey gibt, fragt Hus wieder. Anmelden und andere Bestätigungen
+verlängern die Frist nicht. Für eingeladene Personen gilt die Ausnahme nicht.
+
 Wegnehmen geht ohne, außer es trifft andere Erwachsene: Sonst würfe das entsperrte iPhone
 alle anderen hinaus. Wer entfernt oder zum Kind wird, verliert auch, was er selbst
 ausgestellt hat: Einladungen, Passwort-Links, Schlüssel. Entfernen sich zwei gleichzeitig
