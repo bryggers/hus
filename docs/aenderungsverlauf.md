@@ -2,7 +2,7 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
-- 2026-12-31: **Licht nach Ecken, Sortieren und Wandbildschirm.**
+- 2026-12-31: **0.22.0, Licht nach Ecken, Sortieren und Wandbildschirm.**
   - Unter „Bearbeiten › Licht nach Ecken“ lassen sich Lampen gemeinsam dimmen und zu einem Regler zusammenfassen.
   - Räume und Geräte lassen sich in den Einstellungen sortieren. Im Geräteblatt kannst du ein Symbol wählen oder Hus auswählen lassen.
   - Unter „Einstellungen › Personen“ kannst du ein Tablet mit eigenem Passwort für die Wandansicht einladen. Es kann nichts schalten.
