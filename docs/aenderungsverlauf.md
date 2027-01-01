@@ -2,7 +2,7 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
-- **Noch nicht veröffentlicht**
+- 2027-01-01: **0.28.2 · Freigaben und Hauszustand in Home Assistant.**
   - Neue Verbindungen zu Home Assistant lesen zunächst nur den Hauszustand. Unter „Einstellungen › Technik › Freigaben“ erlaubst du je Zugang Abläufe, Rollläden, Sicherheitsereignisse, Passkey-Änderungen und Namen einzeln.
   - Für die Rückverbindung wählst du in Home Assistant „Nur anzeigen“ oder „Anzeigen und steuern“. Bereits verbundene Konten behalten ihre Rechte.
   - Die Integration prüft, ob du das Haus verlassen kannst. Sie zeigt unter anderem gekippte Fenster, offene Außentüren und Tore, nicht abgeschlossene Schlösser, die längste Öffnungsdauer sowie laufende Maschinen und Abläufe. Für jede Maschine gibt es „Läuft“. Assist beantwortet dazu drei neue Fragen.
