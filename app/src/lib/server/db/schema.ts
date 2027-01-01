@@ -57,7 +57,7 @@ export const benutzer = pgTable(
 		email: text('email'),
 		/** `picture` vom Anbieter (nur http/https), Quelle für `benutzer_bild`. */
 		bildUrl: text('bild_url'),
-		/** `alles`, `kind` oder `anzeige` (lib/rollen.ts): Kinder schalten Licht, Rollläden und Szenen, ein Bildschirm an der Wand nichts. */
+		/** `alles`, `kind` oder `anzeige` (lib/rollen.ts): Kinder schalten Licht, Rollläden und Szenen, Bildschirme haben eigene Freigaben. */
 		rolle: text('rolle').$type<'alles' | 'kind' | 'anzeige'>().notNull().default('alles'),
 		/** Zu welchen Gruppen die Person beim Anbieter gehört, so wie er es zuletzt sagte (lib/server/formular.ts › darf_pflege). `null`: Er hat keine genannt. */
 		gruppen: text('gruppen').array(),

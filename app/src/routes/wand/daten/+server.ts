@@ -1,8 +1,8 @@
 import type { RequestHandler } from './$types';
 import { als_antwort } from '#lib/server/fehler';
-import { wanddaten } from '#lib/server/wand';
+import { wanddaten_fuer } from '#lib/server/wand';
 
-const antwort: RequestHandler = als_antwort(async () => wanddaten());
+const antwort: RequestHandler = als_antwort(async ({ locals }) => wanddaten_fuer(locals.benutzer!));
 
 export const GET: RequestHandler = async (e) => {
 	const r = await antwort(e);

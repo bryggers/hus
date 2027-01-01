@@ -140,7 +140,7 @@ export type Mensch = {
 	id: string;
 	name: string;
 	ich: boolean;
-	konto: { id: string; rolle: Rolle; art: string | null; passwort: boolean; passkeys: number; programme: string[] } | null;
+	konto: { id: string; rolle: Rolle; art: string | null; nur_mit_code: boolean; passwort: boolean; passkeys: number; programme: string[] } | null;
 	/** Dieselbe Person in Home Assistant (lib/personen.ts). `name`: wie sie auf „Jetzt“ heißt. `nur_weg`: steht dort nur, wenn unterwegs. */
 	da: { id: string; name: string; ha_name: string; sichtbar: boolean; nur_weg: boolean } | null;
 };
@@ -180,7 +180,7 @@ const STELLEN: (Ziel & { worte: string })[] = [
 	{ text: 'Person einladen', wo: 'Personen', href: '/einstellungen/personen#einladen', symbol: 'personen', worte: 'konto kind gast link zugang neu hinzufügen familie' },
 	{ text: 'Zu Hause nicht zeigen', wo: 'Personen', href: '/einstellungen/personen', symbol: 'personen', worte: 'wer ist da anwesend unterwegs jetzt ausblenden' },
 	{ text: 'Passkey', wo: 'Konto', href: '/einstellungen/konto', symbol: 'person', worte: 'passkey face id touch id fingerabdruck windows hello schloss tor aufschliessen einrichten geraet' },
-	{ text: 'Bildschirme', wo: 'Auto, Müllabfuhr und Unterwegs', href: '/einstellungen/bildschirme', symbol: 'fernseher', worte: 'wand wandanzeige anzeige tank tankfüllung akku akkustand reichweite tankstelle benzin diesel kraftstoffpreis müll tonnen abfuhr erinnerung personen bild foto zuschneiden ort ortsnamen aufenthaltsort zone' },
+	{ text: 'Bildschirme', wo: 'Ansicht, Geräte und Unterwegs', href: '/einstellungen/bildschirme', symbol: 'fernseher', worte: 'wand ipad tablet verbinden koppeln lichtplan nachtmodus wandanzeige anzeige tank tankfüllung akku akkustand reichweite tankstelle benzin diesel kraftstoffpreis müll tonnen abfuhr erinnerung personen bild foto zuschneiden ort ortsnamen aufenthaltsort zone' },
 	{ text: 'Klingel und Kamera', wo: 'Taster, Personensensor und Paketablage', href: '/einstellungen/klingel', symbol: 'klingel', worte: 'türklingel haustür klingeln gong türkontakt sensor kamera personenerkennung personen paket pakete ablageort bote einrichten zuordnen' },
 	{ text: 'Mitteilungen', wo: 'Konto', href: '/einstellungen/konto', symbol: 'klingel', worte: 'push benachrichtigung melden bescheid fertig spülmaschine waschmaschine trockner nachtruhe ruhe nachts probe handy alarm tür fenster offen niemand da paket bote klingel klingeln kamera person garten pumpe störung not-aus dauerlauf leck heizung heizen läuft thermostat' },
 	{ text: 'Maschinen', wo: 'Geräte hinzufügen und Sensoren zuordnen', href: '/einstellungen/maschinen', symbol: 'waschmaschine', worte: 'waschmaschine trockner spülmaschine geschirrspüler steckdose strom fertig melden bescheid wäsche hinzufügen leistung endzeit backofen dampfgarer kaffeemaschine gartenpumpe pumpe dauerlauf not-aus usv notstrom' },
@@ -246,7 +246,7 @@ export function finden(begriff: string, d: Pick<EinstellungenDaten, 'geraete' | 
 			text: 'Licht nach Ecken', wo: b.name, href: `/einstellungen/raeume/${encodeURIComponent(b.id)}#licht`, symbol: 'licht', worte: 'regler lichtgruppe lampen zusammenfassen'
 		});
 	}
-	if (d.lokale_anzeige) stellen.push({ text: 'Bildschirm an der Wand', wo: 'Personen', href: '/einstellungen/personen#einladen', symbol: 'personen', worte: 'anzeige tablet ipad einrichten' });
+	if (d.lokale_anzeige) stellen.push({ text: 'Bildschirm an der Wand', wo: 'Personen', href: '/einstellungen/personen#einladen', symbol: 'personen', worte: 'anzeige passwort einrichten' });
 	return {
 		raeume: d.bereiche.filter((b) => passt(b.name, b.ha_name)),
 		ziele: [...ablaeufe, ...personen, ...stellen.filter((s) => am_wortanfang(`${s.text} ${s.wo} ${s.worte}`)).sort((a, b) => vorn(a.text) - vorn(b.text))],

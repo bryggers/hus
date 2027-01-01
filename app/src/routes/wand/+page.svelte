@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * `/wand`: Hus für einen Bildschirm, den niemand anfasst. Was darauf steht, zeichnet components/Wand.svelte. Hier hält
+	 * `/wand`: Hus für Monitore und Tablets an der Wand. Hier hält
 	 * sich die Seite selbst am Laufen: Das Haus kommt über die Leitung, der Rest jede Minute und nach einem Neubau. Endet die Sitzung, gibt es
 	 * eine neue Fassung von Hus oder bleibt etwas stecken, lädt sie sich neu, denn niemand sonst täte es. Ein stehen
 	 * gebliebenes „Alles zu“ wäre schlimmer als gar keins.
@@ -8,6 +8,8 @@
 	import { onMount, untrack } from 'svelte';
 	import { updated } from '$app/state';
 	import type { PageProps } from './$types';
+	import { ansicht_jetzt, mit_tipp } from '#lib/anzeige';
+	import Tablet from '#lib/components/Tablet.svelte';
 	import Wand from '#lib/components/Wand.svelte';
 	import { live_holen } from '#lib/live.svelte';
 	import { pfad } from '#lib/pfad';
@@ -37,7 +39,7 @@
 		if (neu === etagen) return;
 		etagen = neu;
 		untrack(() => {
-			daten = { ...daten, unterwegs: [], preis: null, abfuhren: [] };
+			daten = { unterwegs: [], preis: null, abfuhren: [], grad: { drinnen: null, draussen: null }, feuchte: null, wetter: null, kurve: null };
 			void holen();
 		});
 	});
@@ -84,9 +86,13 @@
 	}
 
 	/* ---------- Leitung ---------- */
-	const da = $derived(live.steht && live.haus.leitung === 'ja');
+	const profil = $derived(live.haus.anzeige);
+	const ansicht = $derived(profil ? ansicht_jetzt(profil, jetzt) : 'klassisch');
+	const da = $derived(live.steht && live.haus.leitung === 'ja' && (ansicht === 'klassisch' || live.sicher));
+	const aktuell = $derived(was_noch_gilt(daten, geholt, jetzt));
 	/** `undefined`, solange sie noch nie stand: Dann weiß auch niemand, seit wann sie weg ist. */
 	let weg_seit = $state.raw<Date | null | undefined>(undefined);
+	const weg = $derived(da ? null : { seit: weg_seit ?? null });
 	$effect(() => {
 		const steht = da;
 		untrack(() => (weg_seit = steht ? null : weg_seit === null ? live.uhrzeit() : weg_seit));
@@ -100,9 +106,13 @@
 	{@html '<script>window.wand_neu = setTimeout(function () { location.reload(); }, 60000)</' + 'script>'}
 </svelte:head>
 
-<div class:bildschirm={data.benutzer?.rolle === 'anzeige'}>
+<div class:bildschirm={data.benutzer?.rolle === 'anzeige' && !mit_tipp(ansicht)}>
 	<svelte:boundary onerror={gescheitert}>
-		<Wand haus={live.haus} daten={was_noch_gilt(daten, geholt, jetzt)} {jetzt} weg={da ? null : { seit: weg_seit ?? null }} />
+		{#if profil && ansicht !== 'klassisch'}
+			<Tablet haus={live.haus} daten={aktuell} {jetzt} {weg} {profil} {ansicht} />
+		{:else}
+			<Wand haus={live.haus} daten={aktuell} {jetzt} {weg} />
+		{/if}
 		{#snippet failed()}<p>Hus kann das Haus gerade nicht zeichnen und versucht es gleich noch einmal.</p>{/snippet}
 	</svelte:boundary>
 </div>

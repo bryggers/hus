@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { afterNavigate, replaceState } from '$app/navigation';
+	import { ANSICHTEN } from '#lib/anzeige';
+	import AnzeigeBlatt from './AnzeigeBlatt.svelte';
 	import Unterseite from '#lib/components/Unterseite.svelte';
 	import Symbol from '#lib/components/Symbol.svelte';
 	import { live_holen } from '#lib/live.svelte';
@@ -16,6 +20,15 @@
 	const frei = $derived(wahl.personen.some((q) => !personen.some((p) => p.entity === q.id)));
 	const name = (liste: { id: string; name: string }[], id: string) => liste.find((q) => q.id === id)?.name ?? `${id} (fehlt)`;
 	type Blatt = { art: 'auto' | 'muell' | 'unterwegs' | 'ort'; id: string };
+	const geraete = $derived(data.personen.filter((p) => p.rolle === 'anzeige'));
+	let anzeige = $state('');
+	afterNavigate(({ type }) => {
+		if (type === 'popstate') return;
+		const id = page.url.searchParams.get('anzeige');
+		if (!id || !geraete.some((p) => p.id === id)) return;
+		anzeige = id;
+		replaceState(pfad('/einstellungen/bildschirme'), {});
+	});
 	let blatt = $state.raw<Blatt | null>(null);
 </script>
 
@@ -31,7 +44,23 @@
 <Unterseite titel="Bildschirme">
 	{#if live.haus.leitung !== 'ja'}<p class="band" role="status">Die Verbindung zu Home Assistant fehlt. Du kannst Einträge weiterhin entfernen.</p>{/if}
 	<section class="gruppe">
-		<h2>An der Wand</h2>
+		<h2>Geräte</h2>
+		<ul class="liste">
+			{#each geraete as g (g.id)}
+				{@const a = data.anzeigen[g.id]}
+				<li><button type="button" class="zeile" onclick={() => (anzeige = g.id)}>
+					<span class="inhalt"><span class="haupt">{g.anzeigename}</span>
+						<span class="neben">{ANSICHTEN[a?.ansicht ?? 'klassisch']}{a?.bedienen.length ? ' · mit Bedienung' : ''}</span>
+					</span>
+					<span class="winkel"><Symbol name="winkel-rechts" groesse="1em" /></span>
+				</button></li>
+			{/each}
+			<li><a class="zeile knopf" href={pfad('/einstellungen/bildschirme/verbinden')}>Bildschirm verbinden</a></li>
+		</ul>
+		<p class="fuss">Verbinde jedes Tablet und jeden Monitor einzeln. {#if geraete.length}Unter <a href={pfad('/einstellungen/personen')}>Personen</a> kannst du einen Bildschirm entfernen.{/if}</p>
+	</section>
+	<section class="gruppe">
+		<h2>Quellen für die Bildschirme</h2>
 		<ul class="liste">
 			{@render zeile('auto', '', 'Auto', auto ? (wahl.tank.some((q) => q.id === auto.entity) ? auto.name : `${auto.name} · Sensor fehlt`) : 'Tank oder Akku, Reichweite und Kraftstoffpreis')}
 			{@render zeile('muell', '', 'Müllabfuhr', muell ? `Wenn „${name(wahl.muell, muell.entity)}“ ${muell.bei === 'off' ? 'aus' : 'an'} ist` : 'Wann die Erinnerung verschwindet')}
@@ -52,7 +81,7 @@
 		{:else if live.haus.leitung === 'ja'}
 			<p class="fuss">Lege zuerst in Home Assistant eine Person an und ordne ihr ein Gerät für den Standort zu.</p>
 		{/if}
-		<p class="fuss">Jeder vor dem Bildschirm sieht, wer wo und seit wann unterwegs ist. Frag die Personen vorher.</p>
+		<p class="fuss">Wähle am jeweiligen Bildschirm, wer dort zu sehen ist. Alte Monitore ohne eigene Auswahl zeigen alle hier eingetragenen Personen. Frag sie vorher.</p>
 	</section>
 	{#if unterwegs}
 		<section class="gruppe">
@@ -67,10 +96,11 @@
 		</section>
 	{/if}
 	{#if data.lokale_anzeige}
-		<div class="gruppe"><p class="fuss"><a href={pfad('/einstellungen/personen#einladen')}>Konto für den Bildschirm einrichten</a></p></div>
+		<div class="gruppe"><p class="fuss"><a href={pfad('/einstellungen/personen#einladen')}>Bildschirm mit Passwort einrichten</a></p></div>
 	{/if}
 </Unterseite>
 
+<AnzeigeBlatt {data} id={anzeige} onschliessen={() => (anzeige = '')} />
 <WandBlatt {blatt} {wahl} {bisher} onschliessen={() => (blatt = null)} />
 
 <style>

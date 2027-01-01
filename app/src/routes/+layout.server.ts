@@ -3,6 +3,7 @@ import { passkey_wort } from '#lib/geraet';
 import { bild_adresse } from '#lib/server/benutzerbild';
 import { db } from '#lib/server/db';
 import { benutzer, benutzerBild } from '#lib/server/db/schema';
+import { anzeige_lesen } from '#lib/server/anzeigen';
 import { fuer_die_wand } from '#lib/server/fuer_die_wand';
 import { ausgesperrt } from '#lib/server/gaeste';
 import { haus, kandidaten } from '#lib/server/haus';
@@ -25,7 +26,7 @@ export const load: LayoutServerLoad = async ({ locals, depends, cookies, request
 	// Ein Bildschirm an der Wand bekommt nur, was er zeigt: keine Gesichter, keine Orte, keine Kameras.
 	if (locals.benutzer.rolle === 'anzeige') {
 		const { id, anzeigename, benutzername, rolle } = locals.benutzer;
-		return { basis, benutzer: { bild: null, id, anzeigename, benutzername, rolle }, gesichter: {} as Record<string, string>, haus: fuer_die_wand(haus()), jetzt: Date.now(), seitenleiste, passkey_wort: wort, schritte: null };
+		return { basis, benutzer: { bild: null, id, anzeigename, benutzername, rolle }, gesichter: {} as Record<string, string>, haus: fuer_die_wand(haus(), await anzeige_lesen(locals.benutzer)), jetzt: Date.now(), seitenleiste, passkey_wort: wort, schritte: null };
 	}
 	const bilder = await db
 		.select({ id: benutzer.id, name: benutzer.anzeigename, geholtAm: benutzerBild.geholtAm })

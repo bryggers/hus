@@ -111,7 +111,7 @@ const offen = [
 const ABRUFE = ['/gast/frei', '/live', '/strom', '/rueckblick/film', '/einstellungen/pflege', '/benutzerbild/[id]', '/einstellungen/bildschirme/bild/[id]', '/wand/daten', '/wand/bild/[nr]', '/kameras/[id]/bild', '/kameras/[id]/live/[...datei]', '/kameras/[id]/moment/[um]/[nr]', '/maeher/[id]/runde/[am]', '/fernbedienung/bilder/[kennung]'];
 
 /**
- * Mehr gibt es für einen Bildschirm an der Wand nicht (Rolle „Anzeige“): seine Ansicht und was sie braucht, und nur lesend.
+ * Mehr gibt es für einen Bildschirm an der Wand nicht (Rolle „Anzeige“): seine Ansicht und nur die pro Gerät geprüften Tipps.
  * Eine Positivliste: Ein neuer Weg ist für ihn zu, bis er hier steht.
  */
 const ANZEIGE = [WAND, '/wand/daten', '/wand/bild/[nr]', '/live'];
@@ -239,7 +239,7 @@ const bearbeiten: Handle = async ({ event, resolve }) => {
 		redirect(303, pfad_mit_basis(basis, '/gast'));
 	}
 
-	if (event.locals.benutzer?.rolle === 'anzeige' && !ist_offen && !(liest && ANZEIGE.includes(weg))) {
+	if (event.locals.benutzer?.rolle === 'anzeige' && !ist_offen && !(liest && ANZEIGE.includes(weg)) && !(weg === '/wand/schalten' && event.request.method === 'POST')) {
 		if (!liest || aktion || ABRUFE.includes(weg)) return json({ fehler: 'Ein Bildschirm sieht nur die Ansicht für die Wand.' }, { status: 403 });
 		redirect(303, pfad_mit_basis(basis, WAND));
 	}

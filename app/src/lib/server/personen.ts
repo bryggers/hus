@@ -24,6 +24,7 @@ import { benutzer, einladung, passkey, passwortLink, pushAnmeldung, sitzung, typ
 import { sitzungen_beenden } from './auth';
 import { EingabeFehler } from './fehler';
 import type { Rolle } from '#lib/rollen';
+import { anzeige_zuruecksetzen } from './einstellung';
 import { stroeme_der_person_schliessen, stroeme_schliessen } from './live';
 import { bremse_freigeben, doppelt, passwort_hashen, passwort_mangel } from './passwort';
 
@@ -52,7 +53,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
  * `von` das noch darf. Entfernen oder stufen sich zwei gleichzeitig gegenseitig
  * herab, ist der Zweite dann schon nicht mehr erwachsen: Es bleibt immer jemand.
  */
-async function beide_sperren(tx: Tx, id: string, von: string): Promise<Benutzer> {
+export async function beide_sperren(tx: Tx, id: string, von: string): Promise<Benutzer> {
 	const beide = await tx.select().from(benutzer).where(inArray(benutzer.id, [id, von])).orderBy(asc(benutzer.id)).for('update');
 	const b = beide.find((x) => x.id === id);
 	if (!b) throw new PersonFehler('Diese Person gibt es nicht mehr.', 404);
@@ -96,6 +97,8 @@ export async function person_entfernen(id: string, von: string, jetzt = new Date
 	const { b, schon } = await db.transaction(async (tx) => {
 		const b = await beide_sperren(tx, id, von);
 		if (b.entferntAm) return { b, schon: true };
+		// Auch beim Zurückholen bleiben frühere Schaltrechte und Standorte gesperrt.
+		if (b.rolle === 'anzeige') await anzeige_zuruecksetzen(tx, id);
 		await tx.update(benutzer).set({ entferntAm: jetzt }).where(eq(benutzer.id, id));
 		await tx.delete(passwortLink).where(eq(passwortLink.benutzerId, id));
 		await ausgestelltes_loeschen(tx, id);
@@ -111,9 +114,13 @@ export async function person_entfernen(id: string, von: string, jetzt = new Date
 	return b;
 }
 
+/** Solche Bildschirme haben nur ihre Sitzung. Nach dem Entfernen verbindet man sie mit einem neuen Code. */
+export const nur_mit_code = (b: Benutzer) => b.rolle === 'anzeige' && !b.passwortHash && !b.oidcSub && !b.haBenutzerId;
+
 export async function person_zurueckholen(id: string, von: string): Promise<Benutzer> {
 	const b = await db.transaction(async (tx) => {
 		const b = await beide_sperren(tx, id, von);
+		if (b.entferntAm && nur_mit_code(b)) throw new PersonFehler('Verbinde diesen Bildschirm unter „Bildschirme“ mit einem neuen Code.');
 		if (b.entferntAm) await tx.update(benutzer).set({ entferntAm: null }).where(eq(benutzer.id, id));
 		return b;
 	});
@@ -135,7 +142,10 @@ export async function rolle_setzen(id: string, rolle: Rolle, von: string) {
 		// Face ID nützt ihnen nichts, stünde aber jeder Rückfrage im Weg.
 		await tx.delete(passkey).where(eq(passkey.benutzerId, id));
 		// Ein Bildschirm an der Wand ist kein Handy.
-		if (rolle === 'anzeige') await tx.delete(pushAnmeldung).where(eq(pushAnmeldung.benutzerId, id));
+		if (rolle === 'anzeige') {
+			await anzeige_zuruecksetzen(tx, id);
+			await tx.delete(pushAnmeldung).where(eq(pushAnmeldung.benutzerId, id));
+		}
 	});
 	// Und stellen keine Schlüssel aus; die alten dürften mehr als sie.
 	if (rolle !== 'alles') await schluessel_der_person_loeschen(id);

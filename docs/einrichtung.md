@@ -28,7 +28,7 @@ und Kalender. Was in keinem Raum liegt, steht unter „Ohne Raum“. Die Suche f
 auch unter dem Namen aus Home Assistant. Kann Hus eins nicht zeigen, sagt sie das. Auf der Seite eines Geräts führt „Bearbeiten“ gleich zu ihm.
 
 **Einstellungen › Bildschirme.** Hier wählst du aus, was [an der Wand](#nur-für-einen-bildschirm-an-der-wand) steht.
-Die Auswahl gilt für alle Bildschirme im Haushalt. Wer ein Konto dafür braucht, findet die Einladung unter **Einstellungen › Personen**.
+Jeder Bildschirm hat seine eigene Ansicht. Verbinde ihn [per Code, mit Passwort oder über einen Anbieter](installation.md#ein-bildschirm-an-der-wand).
 
 **Reihenfolge ändern.** Tippe unter **Einstellungen** neben der Etage auf **Sortieren**.
 Schiebe die Räume mit den Pfeilen nach oben oder unten und tippe auf **Sichern**.
@@ -666,13 +666,24 @@ meldet in Ruhe „an“, dann gehört dort `off` hin. Geht `tuer` danach auf, ha
 
 ## Nur für einen Bildschirm an der Wand
 
-„Biomüll rausstellen“, das Auto und das Wetter über den Tag stehen nur auf der Ansicht `/wand`, für einen [Bildschirm, den niemand anfasst](oberflaeche.md#an-der-wand). Klingelt es, steht das auch dort. Am Telefon siehst du davon
+„Biomüll rausstellen“, das Auto und das Wetter über den Tag stehen nur auf der Ansicht `/wand`, für einen [Bildschirm an der Wand](oberflaeche.md#an-der-wand). Klingelt es, steht das auch dort. Am Telefon siehst du davon
 nichts, bis auf zweierlei: „Jetzt“ zeigt den Kalender mit den [Abfuhren](#muell), und nach dem [Wetter](#wetter) richtet sich, ob im Grundriss die Sonne scheint.
 
-Unter **Einstellungen › Personen › Bildschirm an der Wand** legst du ein eigenes Konto mit
-Passwort für das Tablet an. Auch [über einen Anbieter](installation.md#ein-bildschirm-an-der-wand)
-geht es. Mit der Rolle „Anzeige“ sieht das Tablet nur diese Ansicht und schaltet nichts. Mit
-deinem Konto dürfte jeder vor dem Bildschirm alles, was du darfst.
+Unter **Einstellungen › Bildschirme › Bildschirm verbinden** richtest du [ein Tablet oder einen Monitor](installation.md#ein-bildschirm-an-der-wand) ein.
+Tippe danach auf seinen Namen. Oben wählst du die Ansicht. Je nach Ansicht kannst du die Etage, den Raum für die Temperatur,
+einzelne Maschinen, Auto, Strom, Müllabfuhr und Personen auswählen. „Automatisch“ zeigt die erste Etage. Auf dem
+Küchenmonitor sind es alle. Die Temperatur kommt normalerweise aus dem großen Zimmer.
+
+- **Nachts nur Uhr und Temperatur** wechselt zu den angegebenen vollen Stunden in der Zeitzone des Hauses.
+  Die Zeiten dürfen über Mitternacht gehen. Alarm, Klingeln und länger offene Fenster oder Türen bleiben sichtbar.
+- **Bedienung** gibt es im Lichtplan und im Wohnzimmer. Wähle die Lampen und Rollläden einzeln aus.
+  Ein Tipp auf einen Raum schaltet die ausgewählten Lampen darin. Gruppen und Nachtlichter mit Mondsymbol sind ausgenommen.
+  Bei der ersten Freigabe merkt sich Hus die Etage. Wechselst du die Etage oder wählst eine Ansicht ohne Bedienung,
+  entfallen die Freigaben. Über **Alle Freigaben aufheben** stellst du den Bildschirm wieder auf reines Anzeigen.
+- **Sichern** übernimmt die Auswahl auf dem Bildschirm. Mit **Einstellungen › Personen › Aus Hus entfernen**
+  beendest du die Anmeldung und löschst die Freigaben. Die Auswahl gehört zum Konto und steht nicht in der Einrichtungsdatei.
+
+**Jeder am Bildschirm kann die freigegebenen Geräte bedienen.** Tor, Schloss, Kameras und Hausaktionen sind gesperrt.
 
 Unter **Einstellungen › Bildschirme** richtest du als Erwachsener das Auto, die Erinnerung an die Müllabfuhr und „Unterwegs“ ein.
 Die Angaben aus einer geladenen Datei stehen dort schon. Du kannst einen Eintrag entfernen, auch wenn Home Assistant nicht erreichbar ist.
@@ -731,7 +742,8 @@ Türen und Fenster des Autos lässt Hus bei vielen Integrationen von selbst weg.
 
 Unter **Bildschirme › Unterwegs › Person hinzufügen** wählst du eine Person aus Home Assistant. Die Vorschau zeigt den Ausschnitt an der Wand.
 Mit **Zoom** vergrößerst du das Bild. Danach kannst du den Ausschnitt verschieben. Auch die Helligkeit lässt sich ändern. Das Original bleibt erhalten.
-Mit **Sichern** gibst du Bild und Aufenthaltsort für alle Wandanzeigen frei. Ohne Auswahl bleibt „Unterwegs“ aus.
+Wähle die Person anschließend beim jeweiligen Bildschirm aus. Jeder davor sieht Bild und Aufenthaltsort. Frag die Person vorher.
+Bestehende Küchenmonitore ohne eigene Auswahl zeigen alle hier eingetragenen Personen. Neue Bildschirme starten ohne Personen.
 
 Tippe auf eine eingetragene Person, um ihren Platz von links zu ändern oder sie zu entfernen.
 Unter **Ortsnamen › Ort umbenennen** wählst du eine Zone oder trägst ihren Namen genau wie in Home Assistant ein.

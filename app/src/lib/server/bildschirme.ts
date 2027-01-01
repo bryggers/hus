@@ -1,4 +1,4 @@
-/** Was alle Bildschirme an der Wand zeigen. Ein Blatt ändert eine Zuordnung, nie die ganze Einrichtung. */
+/** Die gemeinsamen Quellen für die Bildschirme an der Wand. Ein Blatt ändert eine Zuordnung, nie die ganze Einrichtung. */
 import { randomUUID } from 'node:crypto';
 import { autolaenge, ORTE_HOECHSTENS, ORTSLAENGE, PERSONEN_HOECHSTENS } from '#lib/wandwahl';
 import { nacheinander } from './anpassen';

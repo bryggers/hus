@@ -303,13 +303,13 @@ export const tafelpreis = (euro: number): string => (Math.floor(Math.round(euro 
 
 const PLAETZE = 4;
 /** Ab der Bestätigung, damit die stillen Minuten zum Erkennen nicht von der Anzeige abgehen. */
-const FERTIG_S = 5 * 60;
+export const FERTIG_S = 5 * 60;
 const beginn = (g: Geraet) => (g.an ? g.seit : (g.fertig?.von ?? g.seit));
 /** So lange glaubt Hus dem Auto. Steht es, meldet es sich nicht, und im Tank ändert sich nichts. */
 export const AUTO_GILT_S = 7 * 86_400;
 
 /** Ist die ungefähre Uhrzeit vorbei und sie läuft noch, sagt sie nichts mehr. Der Strich bleibt dann voll, statt zurückzuspringen. */
-function maschinenplatz(g: Geraet, platz: number, jetzt_s: number): Platz {
+export function maschinenplatz(g: Geraet, platz: number, jetzt_s: number): Platz {
 	if (!g.an) return { id: g.id, platz, name: g.name, wert: 'fertig', anteil: 1 };
 	const { fertig_um: um, fertig_etwa: etwa } = g;
 	const ende = um ?? etwa;

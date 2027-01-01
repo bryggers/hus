@@ -19,7 +19,7 @@ beforeAll(async () => {
 	leitung = await browser.laden('/src/lib/live.svelte.ts');
 	// Von demselben Svelte wie die Bausteine.
 	({ render } = await browser.laden<typeof import('svelte/server')>('svelte/server'));
-	for (const name of ['Oeffnung', 'Hausbild', 'Fernseher', 'Zeile', 'Hinweis', 'Teile']) bausteine[name] = (await browser.laden<{ default: Baustein }>(`/src/lib/components/${name}.svelte`)).default;
+	for (const name of ['Oeffnung', 'Hausbild', 'Fernseher', 'Zeile', 'Hinweis', 'Teile', 'Tablet']) bausteine[name] = (await browser.laden<{ default: Baustein }>(`/src/lib/components/${name}.svelte`)).default;
 });
 
 const EG: Etage = { id: 'eg', name: 'Unten', art: 'haus', rang: 0 };
@@ -57,6 +57,35 @@ function zu_lesen(html: string) {
 	html = html.replace(/<div class="blatt[^"]*\bungewiss\b[^]*?<\/section>/g, (blatt) => blatt.replace(/<span class="(offen|zugang)\b[^"]*">[^<]*<\/span>/g, ''));
 	return html.replace(/<button\b[^]*?<\/button>/g, (k) => (k.includes('aria-pressed') ? k : '')).replace(/<!--[^]*?-->|<style[^]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 }
+
+describe('Am Tablet', () => {
+	const jetzt = new Date('2027-01-01T10:00:00+01:00');
+	const daten = { unterwegs: [{ nr: 0, wo: 'Arbeit', seit: 1, anfang: 'A', bild: null }], abfuhren: [], grad: { drinnen: 24, draussen: -1 } };
+	const tablet = (ansicht: string, mehr: Partial<Haus> = {}, weg = false) => {
+		const hier = { ...haus, ...mehr };
+		const profil = { ansicht, nacht: null, bedienen: ['light.f', 'cover.r'] };
+		return zeichnen('Tablet', !weg, () => ({ haus: hier, jetzt, daten, profil, ansicht, weg: weg ? { seit: null } : null }), true, hier);
+	};
+	it('verbirgt bei einem Ausfall den letzten Stand und alle Knöpfe', () => {
+		expect(tablet('licht')).toContain('Licht in Flur ausschalten');
+		const ohne = tablet('licht', {}, true);
+		expect(ohne).toContain('Keine Verbindung');
+		expect(ohne).not.toMatch(/<button|Badfenster|24°|Arbeit/);
+	});
+	it('bei der Klingel weichen die Personen, auch nachts bleibt die Meldung sichtbar', () => {
+		expect(tablet('flur')).toContain('Arbeit');
+		for (const ansicht of ['flur', 'nacht']) {
+			const klingeln = tablet(ansicht, { geklingelt: jetzt.getTime() / 1000 });
+			expect(klingeln).toContain('Es hat geklingelt');
+			expect(klingeln).not.toContain('Arbeit');
+		}
+	});
+	it('bei Nacht bleibt von der Bedienung nur ein Stopp für bereits fahrende Rollläden', () => {
+		const bild = tablet('nacht', { geraete: { 'cover.r': g('cover.r', 'rollladen', { faehrt: 'auf', lang: 'Antrieb' }) } });
+		expect(bild).toContain('Antrieb stoppen');
+		expect(bild).not.toMatch(/schließen|öffnen|Arbeit/);
+	});
+});
 
 describe('Nach einer Pause', () => {
 	const STAND = /\b(offen|zu|gekippt|abgeschlossen)\b/;

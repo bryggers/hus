@@ -6,6 +6,8 @@
  * Alles hier ist eine Positivliste: Kommt am Haus etwas Neues dazu, fehlt es an der Wand, bis es jemand einträgt.
  * Rein und getestet.
  */
+import { mit_auto, mit_maschinen, mit_muell, mit_plan, mit_strom, type Anzeige } from '#lib/anzeige';
+import { etagen_folge } from '#lib/etagen';
 import { bildschirme } from '#lib/bildschirm';
 import { genannt, plan_schluessel, vermessen, type Grundriss, type PlanEtage, type PlanRaster } from '#lib/grundriss';
 import { LEER, jemand_da, tuer_am_schloss, tuer_kennung, von_art, type Aenderung, type Art, type Etage, type Geraet, type Haus, type Leistung, type Raum } from '#lib/haus';
@@ -26,15 +28,15 @@ const kurz = (g: Geraet): Geraet => {
 		const { id, art, raum, an, weg, platz, radius } = g;
 		return { id, art, raum, an, weg, platz, radius, name: '', lang: '', symbol: 'homepod', rang: 0, seit: 0 };
 	}
-	const { id, art, name, lang, raum, symbol, rang, weg, seit, an, hell, pos, behang, neigung, faehrt, stand, vermutet, form, innen, nur_weg, tuer, leise, fertig_um, fertig_etwa, fertig, programm, wartet, melder, weitergesagt } = g;
-	const alles = { id, art, name, lang, raum, symbol, rang, weg, seit, an, hell, pos, behang, neigung, faehrt, stand, vermutet, form, innen, nur_weg, tuer, leise, fertig_um, fertig_etwa, fertig, programm, wartet, melder, weitergesagt };
+	const { id, art, name, lang, raum, symbol, rang, weg, seit, an, hell, pos, behang, neigung, faehrt, stand, vermutet, dimmbar, ohne_stopp, form, innen, nur_weg, tuer, leise, fertig_um, fertig_etwa, fertig, programm, wartet, melder, weitergesagt } = g;
+	const alles = { id, art, name, lang, raum, symbol, rang, weg, seit, an, hell, pos, behang, neigung, faehrt, stand, vermutet, dimmbar, ohne_stopp, form, innen, nur_weg, tuer, leise, fertig_um, fertig_etwa, fertig, programm, wartet, melder, weitergesagt };
 	return Object.fromEntries(Object.entries(alles).filter(([, w]) => w !== undefined)) as typeof alles;
 };
 
 /** Maschinen, die im Haus Schalter sind. */
 const AM_SCHALTER: readonly string[] = ['kaffee'];
-/** An der Wand schaltet niemand. Hinaus geht nur die Maschine: ob sie arbeitet, an welchem Programm und worauf sie wartet. */
-const als_maschine = (g: Geraet): Geraet => (g.art === 'schalter' && AM_SCHALTER.includes(g.symbol) ? { ...g, id: g.id.replace(/^[^.]*/, 'maschine'), art: 'maschine', an: !!g.laeuft } : g);
+/** Schalter bleiben immer gesperrt. Hinaus geht nur die Maschine: ob sie arbeitet, an welchem Programm und worauf sie wartet. */
+export const als_maschine = (g: Geraet): Geraet => (g.art === 'schalter' && AM_SCHALTER.includes(g.symbol) ? { ...g, id: g.id.replace(/^[^.]*/, 'maschine'), art: 'maschine', an: !!g.laeuft } : g);
 
 /**
  * Schlösser sieht die Wand nicht. Weiß nur eins davon, dass die Tür offen steht, kommt statt seiner die Tür: Sonst stünde dort „Alles zu“.
@@ -58,7 +60,7 @@ function jemand(h: Haus): Geraet[] {
 }
 
 /** Etagen mit Zimmern. Der Garten und ein einzelner Dachboden darüber sind das Blatt „Draußen“, das hängt nicht an der Wand. */
-function etagen_der_wand(h: Haus): Etage[] {
+export function etagen_der_wand(h: Haus): Etage[] {
 	const plaene = plan_schluessel(h);
 	const zahl = (id: string) => h.raeume.filter((r) => r.etage === id).length;
 	return h.etagen.filter((e) => e.art === 'haus' || (e.art === 'dach' && (zahl(e.id) > 1 || plaene.has(e.id))));
@@ -99,14 +101,34 @@ function plan(h: Haus, etagen: Etage[]): Grundriss | null {
 	};
 }
 
-function auswahl(h: Haus) {
-	const etagen = etagen_der_wand(h);
+function auswahl(h: Haus, a: Anzeige | null) {
+	const alle = etagen_der_wand(h).sort(etagen_folge);
+	const etagen = !a ? alle : !mit_plan(a.ansicht) ? [] : a.etage ? alle.filter((e) => e.id === a.etage) : a.ansicht === 'klassisch' ? alle : alle.slice(0, 1);
 	const raeume = new Set(h.raeume.filter((r) => etagen.some((e) => e.id === r.etage)).map((r) => r.id));
 	const nur_als_schein = bildschirme(h.grundriss);
+	const bedienen = new Set(a?.bedienen);
+	const gueltig = (g: Geraet | undefined) => !!g && raeume.has(g.raum ?? '') && !!a?.etage && (g.art === 'rollladen' || (g.art === 'licht' && g.symbol !== 'mond'));
 	return {
 		etagen,
+		bedienen: (a?.bedienen ?? []).filter((id) => gueltig(h.geraete[id])),
+		kurz: (g: Geraet) => {
+			const fahrt = g.fahrten?.[g.id];
+			return g.art === 'rollladen' && bedienen.has(g.id) && fahrt !== undefined ? { ...kurz(g), fahrten: { [g.id]: fahrt } } : kurz(g);
+		},
 		raeume: (r: Raum) => raeume.has(r.id),
-		geraete: (g: Geraet) => IM_SATZ.includes(g.art) || (g.art === 'maschine' && AN_DER_WAND.includes(g.symbol)) || (raeume.has(g.raum ?? '') && !nur_als_schein.includes(g.id) && (IM_PLAN.includes(g.art) || (g.art === 'maschine' && GEZEICHNET.includes(g.symbol)))),
+		geraete: (g: Geraet) => {
+			// Meldungen zu Türen und Alarmen gelten immer für das ganze Haus.
+			if (IM_SATZ.includes(g.art)) return true;
+			if (g.art === 'maschine' && a) {
+				if (!mit_maschinen(a.ansicht)) return false;
+				if (a.maschinen ? !a.maschinen.includes(g.id) : a.ansicht === 'waesche' && !['trockner', 'waschmaschine'].includes(g.symbol)) return false;
+			}
+			if (g.art === 'maschine' && AN_DER_WAND.includes(g.symbol)) return true;
+			return raeume.has(g.raum ?? '') && !nur_als_schein.includes(g.id) && (IM_PLAN.includes(g.art) || (g.art === 'maschine' && GEZEICHNET.includes(g.symbol)));
+		},
+		auto: !a || (a.auto && mit_auto(a.ansicht)),
+		strom: !a || (a.strom && mit_strom(a.ansicht)),
+		muell: !a || (a.muell && mit_muell(a.ansicht)),
 		leuchten: (l: Pick<Leuchte, 'lampe' | 'raum'>) => raeume.has(l.raum ?? h.geraete[l.lampe]?.raum ?? '')
 	};
 }
@@ -115,40 +137,41 @@ function auswahl(h: Haus) {
 const nur_der_raum = ({ id, name, etage, rang, gross }: Raum): Raum => ({ id, name, etage, rang, gross, temperatur: null, feuchte: null });
 const strom = ({ netz, sonne, speicher }: Leistung): Leistung => ({ netz, sonne, ...(speicher !== undefined ? { speicher } : {}), haus: null });
 
-export function fuer_die_wand(h: Haus): Haus {
-	const zeigt = auswahl(h);
+export function fuer_die_wand(h: Haus, profil: Anzeige | null = null): Haus {
+	const zeigt = auswahl(h, profil);
 	return {
 		...LEER,
+		...(profil && { anzeige: { ansicht: profil.ansicht, nacht: profil.nacht, bedienen: zeigt.bedienen } }),
 		leitung: h.leitung,
 		etagen: zeigt.etagen,
 		raeume: h.raeume.filter(zeigt.raeume).map(nur_der_raum),
-		geraete: Object.fromEntries([...Object.values(h.geraete).flatMap(mit_tuer(h)).filter(zeigt.geraete).map(kurz), ...jemand(h)].map((g) => [g.id, g])),
-		leistung: h.leistung && strom(h.leistung),
-		grundriss: plan(h, zeigt.etagen),
+		geraete: Object.fromEntries([...Object.values(h.geraete).flatMap(mit_tuer(h)).filter(zeigt.geraete).map(zeigt.kurz), ...jemand(h)].map((g) => [g.id, g])),
+		leistung: zeigt.strom && h.leistung ? strom(h.leistung) : null,
+		grundriss: zeigt.etagen.length || !profil ? plan(h, zeigt.etagen) : null,
 		leuchten: h.leuchten.filter(zeigt.leuchten),
 		leuchten_stand: h.leuchten_stand,
 		himmel: h.himmel,
 		geklingelt: h.geklingelt,
-		muell_draussen: h.muell_draussen,
-		auto: h.auto,
+		muell_draussen: zeigt.muell && h.muell_draussen,
+		auto: zeigt.auto ? h.auto : null,
 		zeitzone: h.zeitzone
 	};
 }
 
 /** Dasselbe für eine Änderung. `h` ist das ganze Haus von jetzt. `null`: Davon geht die Wand nichts an. */
-export function aenderung_fuer_die_wand(a: Aenderung, h: Haus): Aenderung | null {
-	const zeigt = auswahl(h);
+export function aenderung_fuer_die_wand(a: Aenderung, h: Haus, profil: Anzeige | null = null): Aenderung | null {
+	const zeigt = auswahl(h, profil);
 	const r: Aenderung = {};
-	const geraete = [...(a.geraete ?? []).flatMap(mit_tuer(h)).filter(zeigt.geraete).map(kurz), ...(a.anwesend !== undefined || a.geraete?.some((g) => g.art === 'person') ? jemand(h) : [])];
+	const geraete = [...(a.geraete ?? []).flatMap(mit_tuer(h)).filter(zeigt.geraete).map(zeigt.kurz), ...(a.anwesend !== undefined || a.geraete?.some((g) => g.art === 'person') ? jemand(h) : [])];
 	if (geraete.length) r.geraete = geraete;
 	const da = new Map(h.leuchten.map((l) => [l.id, l]));
 	const leuchten = a.leuchten?.filter((l) => da.has(l.id) && zeigt.leuchten(da.get(l.id)!));
 	if (leuchten?.length) r.leuchten = leuchten;
-	if (a.leistung) r.leistung = strom(a.leistung);
+	if (zeigt.strom && a.leistung) r.leistung = strom(a.leistung);
 	if (a.leitung) r.leitung = a.leitung;
 	if (a.himmel !== undefined) r.himmel = a.himmel;
 	if (a.geklingelt !== undefined) r.geklingelt = a.geklingelt;
-	if (a.muell_draussen !== undefined) r.muell_draussen = a.muell_draussen;
-	if (a.auto !== undefined) r.auto = a.auto;
+	if (zeigt.muell && a.muell_draussen !== undefined) r.muell_draussen = a.muell_draussen;
+	if (zeigt.auto && a.auto !== undefined) r.auto = a.auto;
 	return Object.keys(r).length ? r : null;
 }

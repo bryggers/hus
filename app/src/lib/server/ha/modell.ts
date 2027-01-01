@@ -152,6 +152,8 @@ export type Bauplan = {
 	kandidaten: Kandidat[];
 	/** Gibt diese Entity Einlass, auch als Gruppe? Sieht bei jedem Aufruf in die Zustände. */
 	einlass: (id: string) => boolean;
+	/** Nur einzeln freigegebene Geräte dürfen vom Tablet aus schalten. */
+	einzeln: (id: string) => boolean;
 	/** Was Hus selbst als Tor, Fenster, Markise oder Türöffner erkannt hat und wozu niemand etwas gesagt hat, auch Skripte, die an so etwas kommen. Das nächste Mal gilt es weiter, auch wenn es dann anders heißt. */
 	erkannt: Erkanntes;
 	/** Was dafür außerdem zu hören ist, auch wenn Hus es nicht zeigt: jeder Antrieb, jede Gruppe aus Antrieben, Schaltern oder Kontakten und was hinter einer steckt. */
@@ -651,6 +653,10 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 	}
 	const heisst = (id: string) => text(zustaende.get(id)?.attributes.friendly_name) ?? id;
 	const lampengruppe = (id: string) => zustaende.get(id)?.attributes.is_deconz_group === true || ist_lampengruppe(geraet_zu(id)?.model);
+	const einzeln = (id: string) => {
+		const z = zustaende.get(id);
+		return !!z && z.attributes.entity_id == null && z.attributes.group_entities == null && eintrag.get(id)?.platform !== 'group' && !lampengruppe(id);
+	};
 	const zu_sehen = (id: string) => a.geraete.get(id)?.sichtbar !== false && a.raeume.get(raum_von(id) ?? '')?.sichtbar !== false;
 	// Gruppen: Heißen die Mitglieder wie die Gruppe („Esstisch 1“ bis „3“), zeigt Hus die Gruppe, sonst die Mitglieder. Sagt erst sie, dass es ein Tor ist, auch dann sie.
 	for (const [id, art] of arten) {
@@ -955,7 +961,7 @@ export function bauplan(r: Register, zustaende: Map<string, HaZustand>, a: Abwei
 	}
 
 	const benutzt = new Set(raeume.map((x) => x.etage));
-	return { etagen: etagen.filter((e) => benutzt.has(e.id)), raeume, fuehler, messstellen, geraete, kandidaten, einlass, erkannt, wachsam: [...wachsam], bedingungen: new Set([...a.geraete.values()].flatMap((w) => w.angaben?.nur_wenn ?? [])), lumen };
+	return { etagen: etagen.filter((e) => benutzt.has(e.id)), raeume, fuehler, messstellen, geraete, kandidaten, einlass, einzeln, erkannt, wachsam: [...wachsam], bedingungen: new Set([...a.geraete.values()].flatMap((w) => w.angaben?.nur_wenn ?? [])), lumen };
 }
 
 /** Jede Entity, auf die Hus hören muss. */

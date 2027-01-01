@@ -253,7 +253,7 @@ function geraet_planen(h: Haus, g: Geraet, a: Auftrag, { fern, antriebe, drehen 
 export function planen(h: Haus, rolle: Rolle, a: Auftrag, angaben: Partial<Umfeld> = {}): Vorhaben {
 	const umfeld = { ...allein(h), ...angaben };
 	const { antriebe, drehen, gemerkt, ohne } = umfeld;
-	// Bis hierher kommt ein Bildschirm nicht (hooks.server.ts). Käme er doch, bliebe es dabei.
+	// Ein Bildschirm hat keine allgemeinen Rechte. Seine einzelnen Freigaben prüft anzeige_auftrag vor der Planung.
 	if (rolle === 'anzeige') nein('Ein Bildschirm schaltet nichts.', 403);
 	if (fuer_lampen(a)) {
 		// Eine Lampe, die es nicht mehr gibt oder die Hus nicht zeigt, bleibt außen vor.

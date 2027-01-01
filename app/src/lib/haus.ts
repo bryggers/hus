@@ -266,6 +266,7 @@ export type AblaufKurz = {
 };
 
 export type Haus = {
+	anzeige?: import('./anzeige').Wandprofil;
 	leitung: Leitungsstand;
 	woran?: Woran;
 	etagen: Etage[];

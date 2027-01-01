@@ -15,6 +15,7 @@ import { darf_oeffnen, darf_schalten, type Rolle } from '#lib/rollen';
 import { bleibt_oben, fuer_lampen, fuer_viele, type Auftrag, type Unterwegs, type Werte, type Zurueck } from '#lib/vorab';
 import { fahrten, reihenfolge } from './auftraege';
 import { fragt_nach_face_id, knopf_fragt } from './ablaufschutz';
+import { anzeige_auftrag, anzeige_lesen } from './anzeigen';
 import type { Ablauf, Benutzer } from './db/schema';
 import type { Ende, Wunsch } from './fahrten';
 import { EingabeFehler } from './fehler';
@@ -409,19 +410,30 @@ type Ergebnis = { hinweis?: string; freigabe?: true; zurueck?: Zurueck; an?: str
 
 /** Der Weg von der Oberfläche: planen, wenn nötig den Passkey prüfen, ausführen, aufschreiben. `zettel`: wer es wann gab. */
 export async function schalten(b: Benutzer, a: Auftrag, beweis?: Beweis, zettel: Zettel | null = null): Promise<Ergebnis> {
+	return aus_der_app(b, b.rolle, a, beweis, zettel);
+}
+
+/** Erst nach der engeren Prüfung am Bildschirm gelten zusätzlich die Grenzen für Kinder. Die Person bleibt das Bildschirmkonto. */
+export async function wand_schalten(b: Benutzer, tipp: Auftrag, zettel: Zettel | null): Promise<Ergebnis> {
+	const profil = await anzeige_lesen(b);
+	const a = anzeige_auftrag(profil, tipp, new Date());
+	return aus_der_app(b, 'kind', a, undefined, zettel);
+}
+
+async function aus_der_app(b: Benutzer, rolle: Rolle, a: Auftrag, beweis: Beweis | undefined, zettel: Zettel | null): Promise<Ergebnis> {
 	erlaubt();
 	let h = a.was === 'licht_aus' ? mit_angemachten(haus()) : haus();
 	if (a.was !== 'stopp' && (!zettel || (zettel.geschaetzt && ist_fahrt(h, a)))) throw new EingabeFehler(ZU_ALTE_SEITE, 409);
 	// Gilt die Nummer nicht (mehr), geht es um keine Lampe, und dann verdrängt sie auch nichts.
 	const worum = a.was === 'licht_zurueck' ? licht_worum(b.id, a.id, a.wert) : undefined;
-	const lauf = annehmen(h, a, { rolle: b.rolle, wer: b.id, zettel, worum });
+	const lauf = annehmen(h, a, { rolle, wer: b.id, zettel, worum });
 	if (domain(a.id) === 'script') h = await mit_reichweite(h, a);
 	if (a.was === 'licht_an') {
 		// Brennt noch etwas, hat „An“ das „Alle aus“ davor überholt. Dann bleibt es dabei, statt dass der ganze Raum angeht.
 		const an = im_raum(h, a.id.slice(5), 'licht').filter((g) => g.an && !g.weg).map((g) => g.id);
 		if (an.length) zuletzt_an.set(a.id.slice(5), an);
 	}
-	const v = planen(h, b.rolle, a, { ...umfeld, ohne: lauf.ueberholt, gemerkt: worum ? licht_einloesen(b.id, a.id, a.wert) : [] });
+	const v = planen(h, rolle, a, { ...umfeld, ohne: lauf.ueberholt, gemerkt: worum ? licht_einloesen(b.id, a.id, a.wert) : [] });
 	if (v.freigabe) {
 		if (!beweis) return { freigabe: true };
 		await freigabe_pruefen(b, `${a.was}:${a.id}`, beweis);

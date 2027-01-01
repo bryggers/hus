@@ -19,6 +19,7 @@ import { ruhe_von, stumme } from '#lib/server/fertig';
 import { meldende_anlaesse, meldende_heizungen, meldende_maschinen, meldende_schalter, meldet_klingel, meldet_person } from '#lib/server/haus';
 import { direkte_origin_lesen, einlass_hinweis } from '#lib/server/ingress';
 import { passkeys_von } from '#lib/server/passkey';
+import { nur_mit_code } from '#lib/server/personen';
 
 export const load: LayoutServerLoad = async ({ locals, depends }) => {
 	depends('app:einstellungen');
@@ -40,7 +41,8 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 		anzeigename: p.anzeigename,
 		benutzername: p.benutzername,
 		rolle: p.rolle,
-		art: [p.passwortHash && 'Passwort', p.oidcSub && (k.oidc?.name ?? 'SSO'), p.haBenutzerId && 'Home Assistant'].filter(Boolean).join(', ') || null,
+		nur_mit_code: nur_mit_code(p),
+		art: [p.passwortHash && 'Passwort', p.oidcSub && (k.oidc?.name ?? 'SSO'), p.haBenutzerId && 'Home Assistant'].filter(Boolean).join(', ') || (nur_mit_code(p) ? 'Einmalcode' : null),
 		/** Ein Link zum neuen Passwort nützt nur, wenn lokale Konten an sind. */
 		passwort: !!p.passwortHash && k.lokal,
 		passkeys: schluessel.filter((s) => s.wer === p.id).length,
@@ -87,8 +89,8 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 		passkeys: meine,
 		personen: ist_erwachsen ? zeilen : [],
 		/** Möchte über Home Assistant herein und war noch nie da (lib/server/ingress.ts). */
-		wartend: ist_erwachsen ? personen.filter((p) => p.entferntAm && !p.zuletztGesehenAm).map(zeile) : [],
-		entfernt: ist_erwachsen ? personen.filter((p) => p.entferntAm && p.zuletztGesehenAm).map(zeile) : [],
+		wartend: ist_erwachsen ? personen.filter((p) => p.entferntAm && !p.zuletztGesehenAm && !nur_mit_code(p)).map(zeile) : [],
+		entfernt: ist_erwachsen ? personen.filter((p) => p.entferntAm && p.zuletztGesehenAm && !nur_mit_code(p)).map(zeile) : [],
 		einladungen: einladungen.map((e) => ({ id: e.id, von: e.von, rolle: e.rolle, bis: e.laeuftAbAm.toISOString() }))
 	};
 };

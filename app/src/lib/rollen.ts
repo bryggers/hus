@@ -2,7 +2,7 @@
  * Was geschaltet werden darf. Zwei Grenzen, beide gelten: die Rolle der Person
  * (Kinder schalten Licht, Rollläden und Szenen) und was der Haushalt Hus
  * überhaupt erlaubt (Einstellungen › Technik). „Anzeige“ ist keine Person, sondern ein
- * Bildschirm an der Wand: Er sieht nur `/wand` (hooks.server.ts) und schaltet nichts.
+ * Bildschirm an der Wand: Er sieht nur die Wand und hat keine allgemeinen Schaltrechte.
  */
 import type { Art } from './haus';
 
@@ -13,7 +13,7 @@ const KIND: Art[] = ['licht', 'rollladen', 'szene'];
 export const ROLLEN: Record<Rolle, { name: string; text: string }> = {
 	alles: { name: 'Alles', text: 'auch Schloss, Tor, Kameras, Heizung, Fernseher und HomePods' },
 	kind: { name: 'Kind', text: 'Licht, Rollläden und Szenen' },
-	anzeige: { name: 'Anzeige', text: 'zeigt nur die Wandansicht und schaltet nichts' }
+	anzeige: { name: 'Anzeige', text: 'zeigt die Wandansicht und bedient nur ausdrücklich freigegebene Lampen und Rollläden' }
 };
 export const ist_rolle = (w: unknown): w is Rolle => typeof w === 'string' && Object.hasOwn(ROLLEN, w);
 

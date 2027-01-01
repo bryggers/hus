@@ -43,7 +43,7 @@ Backofen, ein Stromausfall.
 | **Der Mähroboter** | was er gerade tut, wo er ist, und seine letzten sechs Runden mit dem, was ihn aufhielt ([mehr](#mähroboter)) |
 | **Der Saugroboter** | was er gerade tut, „Starten“ und „Zur Station“ ([mehr](#saugroboter)) |
 | **Ein Gerät** | wie es dasteht und was zuletzt mit ihm war, mit der Ursache ([mehr](#was-war)) |
-| **An der Wand** | `/wand`, für einen Bildschirm, den niemand anfasst: Uhr, Wetter, was offen ist und was zu tun, Müll, Strom, das Haus ([mehr](#an-der-wand)) |
+| **An der Wand** | `/wand` für Tablets und Monitore, mit wählbarer Ansicht und Bedienung ([mehr](#an-der-wand)) |
 | **Einstellungen** | eine Suche über alles, das eigene Konto, Leuchten, Abläufe, Personen und Technik, darunter die Räume nach Etage ([mehr](#einstellungen)) |
 
 **Links in andere Apps** bekommen `onclick={nach_safari}` (`lib/nach_safari.ts`): Vom Home-Bildschirm aus
@@ -470,8 +470,29 @@ Auf einem Apple TV liegen leicht zwei Dutzend Apps, benutzt werden drei. Also st
 
 ## An der Wand
 
-`/wand` (`components/Wand.svelte`, Texte und Kurve in `lib/wand.ts`) hängt irgendwo im Haus und wird im Vorbeigehen gelesen. Es gibt keine Knöpfe,
-nichts wechselt sich ab, und alles steht immer an derselben Stelle.
+Auf `/wand` erscheint die Ansicht, die du auf dem Handy unter **Einstellungen › Bildschirme** auswählst.
+Die Tablet-Ansichten passen sich beim Drehen an. Für einen Monitor kannst du dieselben Ansichten verwenden.
+
+| Ansicht | Was du siehst |
+|---|---|
+| Flur | Uhr, Temperaturen, offene Türen und Fenster im ganzen Haus, Grundriss einer Etage und Erinnerungen |
+| Küche | Laufende Maschinen mit Fortschritt und Endzeit, soweit bekannt, dazu Strom und die nächste Müllabfuhr |
+| Lichtplan | Grundriss und Liste der Räume. Ein Tipp auf einen freigegebenen Raum schaltet das Licht |
+| Nacht | Gedämpfte Uhr, Raumtemperatur und wichtige Meldungen |
+| Garage | Tank oder Akku, Reichweite, Tor und wie viel Strom ins Netz geht oder aus dem Netz kommt |
+| Waschküche | Restzeiten und Strom. Von selbst zeigt Hus hier Waschmaschinen und Trockner, auch wenn sie gerade aus sind |
+| Wohnzimmer | Grundriss, Licht, die Helligkeiten „Gedimmt“ und „Hell“ für dimmbare Lampen und einzelne Rollläden |
+| Küchenmonitor (16:9) | Die bisherige Ansicht mit mehreren Etagen, Wetter und Stromkurve |
+
+[Lampen und Rollläden gibst du einzeln frei](einrichtung.md#nur-für-einen-bildschirm-an-der-wand).
+Für die Bedienung gelten im Lichtplan und im Wohnzimmer dieselben Freigaben. „Gedimmt“ stellt die gewählten
+dimmbaren Lampen im Zimmer auf 30 Prozent, „Hell“ auf 100 Prozent. In der Nachtansicht bleibt bei einer
+laufenden Fahrt noch „Stopp“. Ohne Verbindung verschwinden auf dem Tablet die Messwerte und die Bedienung.
+
+### Küchenmonitor
+
+Der Küchenmonitor (`components/Wand.svelte`, Texte und Kurve in `lib/wand.ts`) wird im Vorbeigehen gelesen.
+Es gibt keine Knöpfe, nichts wechselt sich ab und alles steht immer an derselben Stelle.
 
 - **Wenige Schriftgrößen,** dazu die Uhr. Auf einem Schirm von 60 cm Breite liest man die große (Temperaturen, Strom) bequem aus knapp sechs
   Metern. Meldungen sind ein Viertel kleiner und von dort noch zu lesen, Müll und Kleingedrucktes aus gut zwei Metern. Gezeichnet ist die Seite für
@@ -594,7 +615,7 @@ der Inhalt. Nur „Leuchten“ bekommt die ganze Breite.
   jeder Kamera einen Personensensor und jeder Paketablage einen Außenkontakt. Die Suche findet die Seite auch unter „Paket“. Wer welche Mitteilungen bekommt, steht im Konto.
 - **[Maschinen](einrichtung.md#maschinen)** zeigt alle eingerichteten Maschinen. Hier fügst du eine hinzu, tauschst Sensoren aus oder entfernst die Maschine.
   Im Raum führt „Sensoren zuordnen“ direkt zur Maschine. „Meine Mitteilungen“ öffnet die Auswahl im eigenen Konto.
-- **[Bildschirme](einrichtung.md#nur-für-einen-bildschirm-an-der-wand)** steht unter „Maschinen“. Hier wählst du die Sensoren fürs Auto
+- **[Bildschirme](einrichtung.md#nur-für-einen-bildschirm-an-der-wand)** steht unter „Maschinen“. Hier verbindest du weitere Geräte, wählst ihre Ansichten, die Sensoren fürs Auto
   und woran Hus erkennt, dass die Tonnen draußen stehen. „Unterwegs“ zeigt erst nach deiner Auswahl Personen an der Wand.
   In der runden Vorschau siehst du, wie sich Ausschnitt und Helligkeit ändern. Unter „Ortsnamen“ gibst du Zonen einen kurzen Namen.
 - **Sortieren** steht neben einer Etage oder einer Gerätegruppe, sobald es dort mehr als einen Eintrag gibt. Die Pfeile verschieben jeweils eine Zeile. Erst „Sichern“ übernimmt die Reihenfolge.

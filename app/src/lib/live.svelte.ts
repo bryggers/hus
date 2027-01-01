@@ -786,7 +786,7 @@ export class Live {
 				if (um <= this.#erwacht) throw new AnfrageFehler(verfallen_text('zu_alt'), 0);
 			}
 			const dann = this.#serveruhr.jetzt(um);
-			return anfragen<MitFrage>('/schalten', { ...koerper, ...dazu }, { [AUFTRAG_KOPF]: zettel_schreiben({ seite: this.#seite, nr, bis: dann === null ? null : dann + ms }) });
+			return anfragen<MitFrage>(this.#echt.anzeige ? '/wand/schalten' : '/schalten', { ...koerper, ...dazu }, { [AUFTRAG_KOPF]: zettel_schreiben({ seite: this.#seite, nr, bis: dann === null ? null : dann + ms }) });
 		};
 		try {
 			let r = await schicken({}, um);

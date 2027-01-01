@@ -1,4 +1,4 @@
 import type { PageServerLoad } from './$types';
-import { wanddaten } from '#lib/server/wand';
+import { wanddaten_fuer } from '#lib/server/wand';
 
-export const load: PageServerLoad = async () => ({ wand: await wanddaten() });
+export const load: PageServerLoad = async ({ locals }) => ({ wand: await wanddaten_fuer(locals.benutzer!) });

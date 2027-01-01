@@ -406,14 +406,25 @@ Sonst sieht er nur, dass Hus gerade zu ist, und bekommt keine Mitteilungen. Geht
 
 ## Ein Bildschirm an der Wand
 
-Gib dem Tablet ein eigenes Konto mit der Rolle „Anzeige“. Es sieht nur die
-[Wandansicht](oberflaeche.md#an-der-wand) und schaltet nichts. Kameras, Schlösser und private
-Termine bleiben verborgen. Unter [Einstellungen › Bildschirme](einrichtung.md#nur-für-einen-bildschirm-an-der-wand)
-richtest du das Auto und die Erinnerung an die Müllabfuhr ein. Unter **Unterwegs** ist anfangs niemand
-ausgewählt. Frag die Personen vorher. Jeder vor dem Bildschirm sieht ihr Bild und ihren Aufenthaltsort.
+Gib jedem Tablet und jedem Monitor ein eigenes Konto mit der Rolle „Anzeige“. Dann kannst du auf dem Handy
+für jedes Gerät eine [Ansicht](oberflaeche.md#an-der-wand) wählen. Kameras, Schlösser und private Termine
+bleiben verborgen. Anfangs kann niemand am Bildschirm etwas schalten oder sehen, wer unterwegs ist.
 
 **Melde dich auf dem Tablet nie mit deinem eigenen Konto an.** Wer davorsteht, hätte damit
 deine Rechte. Nutze einen eigenen Browser ohne gespeicherte Anmeldungen anderer Personen.
+
+### Mit einem Code vom Bildschirm
+
+1. Öffne auf dem Handy **Einstellungen › Bildschirme › Bildschirm verbinden**. Dafür brauchst du die Rolle „Alles“.
+   Läuft Hus als App in Home Assistant, trage in deren Optionen unter `origin` die eigene Adresse von Hus ein.
+2. Öffne die angezeigte Adresse auf dem Tablet. Sie endet auf `/anmelden/bildschirm`. Lass diese Seite geöffnet.
+3. Gib die acht Ziffern innerhalb von fünf Minuten am Handy ein. Gib dem Bildschirm einen Namen und bestätige.
+   Das Tablet öffnet von selbst die Wandansicht. Auf dem Handy kannst du gleich [auswählen, was es zeigt](einrichtung.md#nur-für-einen-bildschirm-an-der-wand).
+4. Lege `/wand` an deiner Hus-Adresse als Startseite fest. Nutze auf einem iPad denselben Browser wie beim Verbinden.
+
+Nach der Bestätigung hat der Browser eine Minute, um die Sitzung abzuholen. War das Tablet so lange offline
+oder hat es seine Cookies verloren, entferne das alte Konto unter **Einstellungen › Personen** und verbinde das
+Tablet neu. Ein Konto ohne Passwort oder Anbieter lässt sich nur mit einem neuen Code ersetzen.
 
 ### Mit Passwort
 
@@ -441,7 +452,7 @@ Zurückholen fest.
 
 ### Angemeldet bleiben
 
-Bei beiden Anmeldearten gilt die Sitzung 90 Tage und verlängert sich bei Benutzung von selbst.
+Bei allen Anmeldearten gilt die Sitzung 90 Tage und verlängert sich bei Benutzung von selbst.
 Nach einer [zurückgespielten Sicherung](#eine-sicherung-zurückspielen) ist eine neue Anmeldung
 nötig. Mit Authentik geht das auch ohne Tastatur. Ein eigener Flow erkennt das Gerät an seiner
 festen Adresse.

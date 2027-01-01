@@ -65,7 +65,9 @@ wieder weg, sobald sich an den Würfeln etwas ändert.
 Kommt unter `src/routes` ein Weg, eine Seite oder eine Aktion dazu, ist
 `tests/wer_darf_wohin.test.ts` rot, bis sie dort in der Tabelle steht: wer sie benutzen darf
 und was man dort über den Haushalt erfährt. Für Kinder und Bildschirme an der Wand vergleicht
-der Test das mit der Antwort. Was wer schalten darf, steht in `tests/rechte.test.ts`.
+der Test das mit der Antwort. Die allgemeinen Schaltrechte stehen in `tests/rechte.test.ts`.
+`tests/bildschirmcode.test.ts` prüft die Kopplung am Handy und Tablet. `tests/anzeigen.test.ts` prüft die
+Auswahl pro Gerät, den Entzug von Freigaben und die Aufträge an das Spielhaus.
 
 ## Rot auf GitHub
 

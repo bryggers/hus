@@ -54,4 +54,7 @@
 	{#if data.oidc}
 		<a class="neben" href={pfad(data.oidc.weg)} data-sveltekit-reload>Mit {data.oidc.name} anmelden</a>
 	{/if}
+	{#if !data.basis}
+		<a class="neben" href={pfad('/anmelden/bildschirm')}>Bildschirm verbinden</a>
+	{/if}
 </Anmeldeseite>

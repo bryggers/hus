@@ -73,7 +73,7 @@ afterAll(async () => {
 
 describe('Jede Seite', () => {
 	it('gibt es, und die Liste hier ist vollständig', () => {
-		expect(seiten.sort()).toEqual(['', '/ablaeufe', '/bildschirme', '/grundriss', '/klingel', '/konto', '/leuchten', '/maschinen', '/personen', '/raeume/[id]', '/regner', '/technik', '/tueren'].map((x) => `/einstellungen${x}`));
+		expect(seiten.sort()).toEqual(['', '/ablaeufe', '/bildschirme', '/bildschirme/verbinden', '/grundriss', '/klingel', '/konto', '/leuchten', '/maschinen', '/personen', '/raeume/[id]', '/regner', '/technik', '/tueren'].map((x) => `/einstellungen${x}`));
 	});
 	it.each(seiten)('%s: Erwachsene sehen sie, Kinder nur ihr Konto, und ohne Anmeldung geht es dorthin', async (w) => {
 		expect((await holen(adresse(w), 'anna')).status).toBe(200);
@@ -240,9 +240,9 @@ describe('Suche', () => {
 		// Auch wer nur in Home Assistant steht.
 		expect(suchen('ben').ziele[0].href, 'vor „Benachrichtigung“').toBe('/einstellungen/personen?person=person.ben');
 	});
-	it('findet das Tablet nur, wenn sich ein lokaler Bildschirm einrichten lässt', () => {
+	it('findet das Tablet auch ohne lokale Kennwörter', () => {
 		const suche = (lokale_anzeige: boolean) => finden('tablet', { ...daten, lokale_anzeige }, new Set())!.ziele.map((z) => z.href);
-		expect([suche(true), suche(false)]).toEqual([['/einstellungen/personen#einladen'], []]);
+		expect([suche(true), suche(false)]).toEqual([['/einstellungen/bildschirme'], ['/einstellungen/bildschirme']]);
 	});
 	it('findet die Apps in der Fernbedienung, wenn Hus einen Fernseher bedienen darf: Ist er aus, führt sonst nichts dorthin', () => {
 		const mit = (begriff: string, tv: string | null) => finden(begriff, daten, new Set(), { fernseher: tv })!.ziele.filter((z) => z.wo === 'Apple\u00a0TV');

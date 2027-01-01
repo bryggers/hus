@@ -141,11 +141,18 @@
 			{/if}
 		</div>
 		<!-- Der Platz ist immer da, sonst läse VoiceOver den Satz nicht vor. Er steht statt der Fußnote, damit der Knopf unter dem Finger bleibt. -->
-		<div role="status">{#if verliert}<p class="blatt-fussnote blatt-fehler">Damit {verliert.einer ? 'gilt' : 'gelten'} auch {verliert.namen} nicht mehr. Was {verliert.einer ? 'ihn' : 'sie'} benutzt, etwa die Integration in Home Assistant, braucht danach {verliert.einer ? 'einen neuen' : 'neue'}.</p>{/if}</div>
-		{#if !verliert}
+		{@const neuer_code = sicher === 'person_entfernen' && x.konto?.nur_mit_code}
+		<div role="status">
+			{#if verliert}
+				<p class="blatt-fussnote blatt-fehler">Damit {verliert.einer ? 'gilt' : 'gelten'} auch {verliert.namen} nicht mehr. Was {verliert.einer ? 'ihn' : 'sie'} benutzt, etwa die Integration in Home Assistant, braucht danach {verliert.einer ? 'einen neuen' : 'neue'}.</p>
+			{:else if neuer_code}
+				<p class="blatt-fussnote">Danach kannst du den Bildschirm unter „Bildschirme“ mit einem neuen Code verbinden.</p>
+			{/if}
+		</div>
+		{#if !verliert && !neuer_code}
 			<p class="blatt-fussnote">
 				{#if !x.konto}{x.name} hat noch kein Konto in Hus. Ein Kind schaltet {ROLLEN.kind.text}.
-				{:else}{x.konto.rolle === 'kind' ? `Darf ${ROLLEN.kind.text} schalten.` : x.konto.rolle === 'anzeige' ? 'Ein Bildschirm an der Wand. Er sieht nur seine Ansicht und schaltet nichts.' : `Darf alles schalten, ${ROLLEN.alles.text}.`}{x.konto.art ? ` Meldet sich an mit ${x.konto.art}.` : ''}{schluessel && !x.ich ? ` Von ${x.name} ${schluessel.einer ? 'ist' : 'sind'} ${schluessel.namen}, und ${schluessel.einer ? 'er gilt' : 'sie gelten'} nur, solange ${x.name} alles darf.` : ''}{/if}
+				{:else}{x.konto.rolle === 'kind' ? `Darf ${ROLLEN.kind.text} schalten.` : x.konto.rolle === 'anzeige' ? 'Ein Bildschirm an der Wand. Die Ansicht und seine Schaltrechte legst du unter „Bildschirme“ fest.' : `Darf alles schalten, ${ROLLEN.alles.text}.`}{x.konto.art ? ` Meldet sich an mit ${x.konto.art}.` : ''}{schluessel && !x.ich ? ` Von ${x.name} ${schluessel.einer ? 'ist' : 'sind'} ${schluessel.namen}, und ${schluessel.einer ? 'er gilt' : 'sie gelten'} nur, solange ${x.name} alles darf.` : ''}{/if}
 			</p>
 		{/if}
 	{/if}

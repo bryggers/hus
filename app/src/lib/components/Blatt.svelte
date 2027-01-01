@@ -13,6 +13,7 @@
 	 * hineinpasst, fällt weg. Vorgelesen wird je Raum ein Satz (lib/hausbild.ts), auch das,
 	 * was nicht hineinpasst, und sonst nichts von der Zeichnung.
 	 */
+	import { griff, RUHE_MS } from '#lib/griff';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { fade } from 'svelte/transition';
@@ -42,6 +43,7 @@
 		mit_licht = true,
 		nur_bild = false,
 		ohne_ziel = false,
+		lichttaste,
 		ungewiss = false,
 		musik_aktuell = true,
 		an_der_wand = false,
@@ -55,6 +57,8 @@
 		nur_bild?: boolean;
 		/** Mit Namen, aber ein Tipp führt nirgendwohin. */
 		ohne_ziel?: boolean;
+		/** Auf dem Tablet schaltet ein Tipp nur die ausdrücklich gewählten Räume. */
+		lichttaste?: (raum: string) => { text: string; tippen: () => void } | undefined;
 		/** Was offen oder zu ist, wird gerade geprüft (components/Zugang.svelte). Licht und Räume bleiben, wie sie sind. */
 		ungewiss?: boolean;
 		musik_aktuell?: boolean;
@@ -64,6 +68,14 @@
 		zaehlt?: (g: Geraet) => boolean;
 	} = $props();
 	const eigene = $props.id();
+	const raumgriff = (el: HTMLElement, text: string | undefined) => {
+		if (!text) return;
+		const schutz = griff(el, { was: text, ruhe: RUHE_MS });
+		return {
+			update: (neu: string | undefined) => schutz?.update?.({ was: neu ?? '', ruhe: RUHE_MS }),
+			destroy: () => schutz?.destroy?.()
+		};
+	};
 
 	const raeume = $derived(new Map(haus.raeume.map((r) => [r.id, r])));
 	const raum_von = (x: Zimmer) => (x.raum ? (raeume.get(x.raum.id) ?? x.raum) : null);
@@ -375,7 +387,8 @@
 		{@const um = zu_sehen(um_zimmer(x), blatt)}
 		{@const gezeichnet = [...x.moebel.map((m): string => MASCHINEN[m.was] ?? m.was), ...maeher.map((m) => m.g.symbol)]}
 		{@const dach = x.art === 'dach-quer' || x.art === 'dach-laengs'}
-		<svelte:element this={ohne_ziel ? 'div' : 'a'} class="raum {x.art}" href={ohne_ziel ? undefined : pfad(`/raeume/${r.id}`)} role={ohne_ziel ? 'img' : undefined} aria-label={s.vorlesen} style="{lage(um, blatt.rahmen)};{ausschnitt(x, um) ? `clip-path:${ausschnitt(x, um)};` : ''}">
+		{@const taste = lichttaste?.(r.id)}
+		<svelte:element this={taste ? 'button' : ohne_ziel ? 'div' : 'a'} class="raum {x.art}" href={ohne_ziel ? undefined : pfad(`/raeume/${r.id}`)} role={ohne_ziel && !taste ? 'img' : undefined} use:raumgriff={taste?.text} onclick={taste?.tippen} aria-label={taste?.text ?? s.vorlesen} style="{lage(um, blatt.rahmen)};{ausschnitt(x, um) ? `clip-path:${ausschnitt(x, um)};` : ''}">
 			{#if x.text}
 				<span class="schild" class:daneben={x.daneben} aria-hidden="true" style="{lage(x.text, um)};{schriftfarben(x, x.text, r.name.length, x.wert ? 1 : 2)};--breit:{z((x.text[2] / blatt.rahmen[2]) * 100)}cqi;--lang:{z(r.name.length * 0.56 + (s.alarm ? 2.7 : 0.7))}">
 					<span class="reihe raumname">{@render alarm(s)}<b>{r.name}</b></span>
@@ -1042,6 +1055,18 @@
 		position: absolute;
 		text-decoration: none;
 		-webkit-tap-highlight-color: transparent;
+	}
+
+	button.raum {
+		background: transparent;
+		border: none;
+		padding: 0;
+		touch-action: manipulation;
+	}
+
+	button.raum:focus-visible {
+		outline: 3px solid white;
+		outline-offset: -3px;
 	}
 
 	/* Grau wie eine angetippte Zeile (app.css) deckte es das Zimmer zu, in das man gerade fährt. */

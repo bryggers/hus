@@ -1160,10 +1160,21 @@ Einladung mehr sagt. Nennt er keine Gruppen, obwohl eine für Kinder eingestellt
 als Kind an: Zu wenig zu dürfen fällt auf, zu viel nicht. War er nur gestört, bittet Hus um
 einen neuen Versuch.
 
-**Ein Bildschirm an der Wand** hat die Rolle „Anzeige“. Ein eigenes Konto bekommt er über die Gruppe beim Anbieter oder per [Einladung mit Passwort](installation.md#ein-bildschirm-an-der-wand).
+**Ein Bildschirm an der Wand** hat die Rolle „Anzeige“. Ein eigenes Konto bekommt er [per Einmalcode, mit Passwort oder über einen Anbieter](installation.md#ein-bildschirm-an-der-wand).
+`lib/server/bildschirmcode.ts` hält die acht Ziffern fünf Minuten im Speicher. Ein Erwachsener bestätigt den Code an der Adresse des Tablets.
+Der Browser mit dem passenden Cookie hat dann eine Minute Zeit, seine Sitzung abzuholen. Das Konto entsteht mit der Bestätigung.
+Nach Verlust der Sitzung entfernt ein Erwachsener das alte Code-Konto und verbindet das Gerät neu.
 Die Einladung für eine Anzeige lässt sich nur lokal einlösen. Der Server übernimmt die Rolle aus der Einladung. Eine Anzeige bleibt auch nach Passwortwechsel oder Entfernung und Wiederaufnahme eine Anzeige.
-Der Bildschirm kommt nur an die Wege in `hooks.server.ts` (`ANZEIGE`), nur lesend, und bekommt
+Die Lesewege stehen in `hooks.server.ts` (`ANZEIGE`). Der Bildschirm bekommt
 statt des ganzen Hauses, was `lib/server/fuer_die_wand.ts` durchlässt, auch in den Änderungen danach. Beides sind Listen von dem, was geht. Etwas Neues ist für ihn also zu, bis es jemand einträgt.
+
+Die Auswahl pro Konto liegt unter `anzeige:<id>` in der Tabelle `einstellung`. Fehlt sie, bleibt der bisherige Küchenmonitor erhalten.
+Neue Konten bekommen immer eine eigene Auswahl ohne Personen und Schaltrechte. Die Einrichtung zum Herunterladen enthält sie nicht.
+Nach dem Sichern schließt Hus die Ereignisströme dieses Kontos. Beim Wiederverbinden liest der Server die Auswahl neu.
+
+Nur `POST /wand/schalten` erlaubt der Anzeige Aufträge. `lib/server/anzeigen.ts` prüft bei jedem Tipp Ansicht, Etage,
+Nachtzeit, Gerät und erlaubten Befehl. Danach gelten die Reihenfolge und die Schutzregeln der normalen Schaltwege.
+Andere Wege zum Schalten bleiben für die Rolle gesperrt.
 
 **Wer unterwegs ist,** erfährt er nur von Personen, die der Haushalt dafür nennt (`lib/server/unterwegs.ts`), mit `/wand/daten`, ohne Namen und Entity. Die Bilder holt Hus unter `/wand/bild/<nr>` aus Home Assistant, sein Token und
 der Weg dorthin bleiben auf dem Server. Ort und Zeit rechnet `lib/unterwegs.ts` aus dem Verlauf: `last_changed` beginnt nach jedem Neustart von Home Assistant neu.
@@ -1173,7 +1184,7 @@ Unter **Einstellungen › Bildschirme** bearbeiten Erwachsene `auto`, `muell` un
 Die Vorschau unter `/einstellungen/bildschirme/bild/<id>` ist nur für Erwachsene. Die Wand bekommt eine Nummer und eine Kennung, die zur Person und zum Bild passen muss.
 Nach Änderungen verwirft die offene Wand alte Daten und fragt neu. Eine verspätete Antwort darf weder einen alten Preis noch Bild oder Ort einer entfernten Person zurückbringen.
 
-Vor ihm steht niemand, der etwas antippt. Deshalb hilft sich der ganze Weg nach `/wand` selbst:
+Auch ein unbeaufsichtigter Bildschirm muss nach einem Ausfall wieder zu `/wand` finden.
 
 - Hus fragt den Anbieter vorher, ob er antwortet. Sonst stünde dort die Fehlerseite des Browsers, und von der kommt niemand zurück.
 - Kann er Geräte ohne Eingabe anmelden (`OIDC_ANZEIGE_FLOW`), geht es zuerst dorthin.

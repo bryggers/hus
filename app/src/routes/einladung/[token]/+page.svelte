@@ -16,7 +16,7 @@
 		titel="Bildschirm an der Wand"
 		text={data.angemeldet
 			? `Du bist schon als ${data.angemeldet} angemeldet. Öffne den Link auf dem Bildschirm in einem Browser, in dem niemand angemeldet ist.`
-			: 'Lege für den Bildschirm ein eigenes Konto mit Passwort an. Er zeigt nur die Wandansicht und schaltet nichts.'}
+			: 'Lege für den Bildschirm ein eigenes Konto mit Passwort an. Anfangs zeigt er nur die Wandansicht.'}
 	>
 		{#if data.angemeldet}
 			<a class="neben" href={pfad('/')}>Zu Hus</a>

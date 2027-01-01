@@ -84,7 +84,8 @@ Dev-Server neu starten, sonst hat er keine Leitung mehr.
   bekommt eine Zeile in `tests/wer_darf_wohin.test.ts`: wer sie benutzen darf und was er dort über den Haushalt erfährt.
 - Gäste (`OIDC_GRUPPEN_GAST`) sehen ohne Gäste-Modus nur `/gast`. Was etwas vom Haus außerhalb einer Anfrage hinausschickt, fragt vorher `ausgesperrt()` (`lib/server/gaeste.ts`).
 - Ein Bildschirm an der Wand sieht nur, was in zwei Listen steht: Wege in `hooks.server.ts` (`ANZEIGE`), Daten in
-  `lib/server/fuer_die_wand.ts`. Er hängt offen im Haus: keine Namen, Kameras, Schlösser, Termine. Bild und Ort nur von Personen, die der Haushalt dafür einträgt (`unterwegs`). Dort tippt niemand: Jeder Fehler muss von selbst wieder weggehen.
+  `lib/server/fuer_die_wand.ts`. Er hängt offen im Haus: keine Namen, Kameras, Schlösser, Termine. Bild und Ort nur nach Auswahl unter „Unterwegs“.
+  Nur `POST /wand/schalten` erlaubt Tipps auf ausdrücklich freigegebene Lampen und Rollläden (`lib/server/anzeigen.ts`). Fehler müssen von selbst wieder weggehen.
 - Jede Adresse in der Oberfläche läuft über `pfad()`, sonst zeigt sie in Home Assistant
   ins Leere.
 - An `/api/v1/` kommen Felder dazu, vorhandene bleiben. `docs/api.md` und die

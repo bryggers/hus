@@ -19,6 +19,7 @@ import { ROLLEN, type Rolle } from '#lib/rollen';
 import { nur_hier } from '#lib/zugang';
 import { db } from './db';
 import { benutzer, type Benutzer } from './db/schema';
+import { anzeige_zuruecksetzen } from './einstellung';
 import { einzeilig } from './log';
 
 /** Dieselbe Advisory-Sperre wie in konten.ts („hus!“). */
@@ -224,9 +225,9 @@ export async function ha_benutzer_zulassen(ha: HaBenutzer, k = ingress_konfig())
 	if (da?.entferntAm) return null;
 	if (da) {
 		// Jeder Abruf einer Seite kommt hier vorbei: nur schreiben, wenn es etwas zu schreiben gibt.
-		if (da.anzeigename === ha.anzeigename && Date.now() - (da.zuletztGesehenAm?.getTime() ?? 0) < 3_600_000) return da;
+		if ((da.rolle === 'anzeige' || da.anzeigename === ha.anzeigename) && Date.now() - (da.zuletztGesehenAm?.getTime() ?? 0) < 3_600_000) return da;
 		// Lässt sich das nicht vermerken, etwa auf voller Platte, gehört die Person trotzdem dazu.
-		const [b] = await db.update(benutzer).set({ anzeigename: ha.anzeigename, zuletztGesehenAm: new Date() }).where(eq(benutzer.id, da.id)).returning().catch(() => [da]);
+		const [b] = await db.update(benutzer).set({ ...(da.rolle !== 'anzeige' && { anzeigename: ha.anzeigename }), zuletztGesehenAm: new Date() }).where(eq(benutzer.id, da.id)).returning().catch(() => [da]);
 		return b ?? null;
 	}
 	return db.transaction(async (tx) => {
@@ -246,6 +247,7 @@ export async function ha_benutzer_zulassen(ha: HaBenutzer, k = ingress_konfig())
 				...(darf ? { zuletztGesehenAm: new Date() } : { entferntAm: new Date() })
 			})
 			.returning();
+		if (b.rolle === 'anzeige') await anzeige_zuruecksetzen(tx, b.id);
 		console.log(`[ingress] ${ha.benutzername} ${darf ? 'hat jetzt ein Konto' : 'möchte herein und wartet unter Einstellungen › Personen'}.`);
 		return darf ? b : null;
 	});

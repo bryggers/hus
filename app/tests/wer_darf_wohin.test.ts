@@ -170,8 +170,12 @@ const TABELLE: Record<string, Zeile> = {
 	'Seite /einstellungen/leuchten': { alles: ['haus'] },
 	'Seite /einstellungen/ablaeufe': { alles: ['tueren', 'schloss', 'ablaeufe'] },
 	'Seite /einstellungen/tueren': ERWACHSENE,
-	'Seite /einstellungen/bildschirme': { alles: ['leute'] },
+	'Seite /einstellungen/bildschirme': { alles: ['haus', 'leute'] },
 	'Aktion /einstellungen/bildschirme?/sichern': ERWACHSENE,
+	'Aktion /einstellungen/bildschirme?/anzeige': ERWACHSENE,
+	'Seite /einstellungen/bildschirme/verbinden': ERWACHSENE,
+	'Aktion /einstellungen/bildschirme/verbinden?/verbinden': ERWACHSENE,
+	'POST /wand/schalten': { anzeige: [] },
 	'GET /einstellungen/bildschirme/bild/[id]': { alles: ['bild'], ort: '/einstellungen/bildschirme/bild/person.anna' },
 	'Seite /einstellungen/klingel': { alles: ['kameras'] },
 	'Aktion /einstellungen/klingel?/sichern': ERWACHSENE,
@@ -221,6 +225,8 @@ const TABELLE: Record<string, Zeile> = {
 
 	/* Hinein und hinaus */
 	'Seite /anmelden': JEDER,
+	'Seite /anmelden/bildschirm': { ...JEDER, nur_direkt: true },
+	'POST /anmelden/bildschirm/code': { ...JEDER, nur_direkt: true },
 	'Seite /anmelden/fehler': JEDER,
 	'Seite /abgemeldet': JEDER,
 	'Seite /einrichten': { ...JEDER, weiter: true },

@@ -233,7 +233,7 @@ export async function benutzer_uebernehmen(
 			set: {
 				// Mit einem Passwort ist der Name das, womit sich die Person anmeldet: Den ändert kein Anbieter.
 				benutzername: sql`case when ${benutzer.passwortHash} is null then ${ansprueche.benutzername} else ${benutzer.benutzername} end`,
-				anzeigename: ansprueche.anzeigename,
+				anzeigename: sql`case when ${benutzer.rolle} = 'anzeige' then ${benutzer.anzeigename} else ${ansprueche.anzeigename} end`,
 				email: ansprueche.email,
 				// Auch null wird geschrieben: Entfernt der Anbieter das Bild,
 				// verschwindet es hier mit der nächsten Anmeldung.
@@ -293,14 +293,15 @@ export const sitzungs_hash = (id: string) => createHash('sha256').update(id).dig
 export async function sitzung_anlegen(
 	benutzer_id: string,
 	refresh_token: string | null = null,
-	bestaetigt_am: Date | null = new Date()
+	bestaetigt_am: Date | null = new Date(),
+	schreiben: Pick<typeof db, 'insert'> = db
 ): Promise<{
 	id: string;
 	laeuft_ab_am: Date;
 }> {
 	const id = crypto.randomUUID() + crypto.randomUUID().replaceAll('-', '');
 	const laeuft_ab_am = new Date(Date.now() + SITZUNGSDAUER_MS);
-	await db
+	await schreiben
 		.insert(sitzung)
 		.values({ id: sitzungs_hash(id), benutzerId: benutzer_id, laeuftAbAm: laeuft_ab_am, refreshToken: refresh_token, bestaetigtAm: bestaetigt_am });
 	return { id, laeuft_ab_am };

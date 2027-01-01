@@ -138,7 +138,7 @@ export const variables = defineEnvVars({
 	},
 	OIDC_GRUPPEN_ANZEIGE: {
 		description:
-			'Kommaliste von Gruppen aus dem Anspruch `groups`. Wer dazugehört, ist keine Person, sondern ein Bildschirm an der Wand: Er bekommt beim ersten Anmelden die Rolle „Anzeige“, sieht nur /wand und schaltet nichts. Gilt auch, wenn der Anbieter in den Einstellungen steht.',
+			'Kommaliste von Gruppen aus dem Anspruch `groups`. Wer dazugehört, ist keine Person, sondern ein Bildschirm an der Wand: Er bekommt beim ersten Anmelden die Rolle „Anzeige“, sieht nur /wand und kann nur ausdrücklich freigegebene Lampen und Rollläden bedienen. Gilt auch, wenn der Anbieter in den Einstellungen steht.',
 		schema: liste
 	},
 	OIDC_GRUPPEN_PFLEGE: {

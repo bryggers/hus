@@ -49,7 +49,7 @@ Bei uns läuft die App seit Dezember 2026. Ein fertiges Produkt ist sie nicht, u
 
 - Um jede Lampe liegt im Grundriss ihr Schein, gedimmt schwächer. Wo sie hängt und wie hell sie ist, stellt man auf dem Plan ein.
 - In einem Raum kannst du [Licht nach Ecken](docs/einrichtung.md#licht) einrichten. Dimme alle Lampen am Sofa zusammen oder nur die Stehlampe.
-- Für ein [Tablet an der Wand](docs/installation.md#ein-bildschirm-an-der-wand) gibt es ein eigenes Konto. Es zeigt nur die Wandansicht und schaltet nichts.
+- Verbinde [Tablets und Monitore](docs/installation.md#ein-bildschirm-an-der-wand) per Code mit Hus. Wähle für jedes Gerät eine Ansicht und entscheide, welche Lampen und Rollläden sich dort bedienen lassen.
 - Fenster sind zu, gekippt oder offen, wenn der Griff das meldet.
 - Steht eine Terrassentür offen, fährt der Rollladen davor nicht herunter. [Welche Tür das ist](docs/einrichtung.md#türen-zuordnen), sagt man Hus einmal.
 - Schloss und Garagentor öffnen nur mit Face ID, Fingerabdruck oder einem anderen [Passkey](docs/installation.md#face-id-fingerabdruck-und-andere-passkeys). Schließen geht ohne, außer der Antrieb oder das Schloss meldet seinen Stand nicht zurück. Wer geöffnet hat, steht im Protokoll.

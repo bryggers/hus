@@ -9,6 +9,7 @@
  */
 import { and, count, eq, sql } from 'drizzle-orm';
 import { db } from './db';
+import { anzeige_zuruecksetzen } from './einstellung';
 import { benutzer, type Benutzer } from './db/schema';
 import { anmeldung_konfig, type OidcKonfig } from './anmeldung_konfig';
 import { AnmeldeFehler } from './anmeldefehler';
@@ -34,7 +35,11 @@ export class KontoFehler extends Error {
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Mit der Einladung kommt auch die Rolle. Ein Bildschirm bleibt immer ein Bildschirm. */
-const mit_rolle = async (tx: Tx, b: Benutzer, rolle: Benutzer['rolle']): Promise<Benutzer> => (b.rolle === 'anzeige' || b.rolle === rolle ? b : (await tx.update(benutzer).set({ rolle }).where(eq(benutzer.id, b.id)).returning())[0]);
+const mit_rolle = async (tx: Tx, b: Benutzer, rolle: Benutzer['rolle']): Promise<Benutzer> => {
+	if (b.rolle === 'anzeige' || b.rolle === rolle) return b;
+	if (rolle === 'anzeige') await anzeige_zuruecksetzen(tx, b.id);
+	return (await tx.update(benutzer).set({ rolle }).where(eq(benutzer.id, b.id)).returning())[0];
+};
 
 const sperren = (tx: Tx) => tx.execute(sql`select pg_advisory_xact_lock(${ERSTES_KONTO})`);
 const anzahl = async (v: Pick<typeof db, 'select'>) => (await v.select({ n: count() }).from(benutzer))[0].n;
@@ -207,7 +212,7 @@ export async function oidc_zulassen(a: Ansprueche, einladung_token: string | nul
 			if (!['alles', null].includes(nach_gruppen(a))) throw new AnmeldeFehler('erwachsene_zuerst', `${a.benutzername} ist beim Anbieter ein Kind oder ein Bildschirm.`);
 			return benutzer_uebernehmen(a, tx);
 		}
-		if (k && oidc_darf_anlegen(k, a)) return benutzer_uebernehmen(a, tx, anfangsrolle(a));
+		if (k && oidc_darf_anlegen(k, a)) return mit_rolle(tx, await benutzer_uebernehmen(a, tx, 'kind'), anfangsrolle(a));
 		if (k?.gruppen.length && !a.gruppen && a.unvollstaendig) throw gruppen_fehlen(a);
 		throw new AnmeldeFehler(
 			'verboten',

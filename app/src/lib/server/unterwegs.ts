@@ -52,11 +52,11 @@ const KEIN_BILD = 'Kein Bild.';
 type Personenbild = { daten: Uint8Array<ArrayBuffer>; typ: string };
 
 /** Das Bild der `nr`-ten eingetragenen Person. Home Assistant und seine Wege sieht der Browser nicht. */
-export async function unterwegs_bild(nr: string, version: string | null = null): Promise<Personenbild> {
+export async function unterwegs_bild(nr: string, version: string | null = null, erlaubt: string[] | null = null): Promise<Personenbild> {
 	const { plan, von } = unterwegs_eingetragen();
 	const p = /^\d$/.test(nr) ? plan?.personen[Number(nr)] : undefined;
 	const weg = p && bildweg(von(p.entity)?.attributes.entity_picture);
-	if (!p || !weg || (version !== null && version !== kennung(p.entity, weg))) throw new EingabeFehler(KEIN_BILD, 404);
+	if (!p || !weg || (erlaubt && !erlaubt.includes(p.entity)) || (version !== null && version !== kennung(p.entity, weg))) throw new EingabeFehler(KEIN_BILD, 404);
 	const bild = await bild_holen(weg);
 	if (plan !== unterwegs_eingetragen().plan || weg !== bildweg(von(p.entity)?.attributes.entity_picture)) throw new EingabeFehler(KEIN_BILD, 404);
 	return bild;

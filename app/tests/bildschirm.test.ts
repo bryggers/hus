@@ -1,7 +1,7 @@
 /**
- * Ein Bildschirm an der Wand (Rolle „Anzeige“): Er sieht nur seine Ansicht, bekommt vom Haus nur, was darauf steht, schaltet
- * nichts und meldet sich allein wieder an. Die Wege kommen aus den Dateien: Kommt einer dazu, ist er für ihn zu, bis ihn
- * jemand öffnet. Was er schalten darf, nämlich nichts, steht in der Tabelle in rechte.test.ts.
+ * Ein Bildschirm ohne eigene Auswahl behält den klassischen Monitor, bekommt vom Haus nur, was darauf steht,
+ * schaltet nichts und meldet sich allein wieder an. Die Wege kommen aus den Dateien: Kommt einer dazu, ist er für ihn zu, bis ihn
+ * jemand öffnet. Für einzeln freigegebene Geräte siehe anzeigen.test.ts.
  */
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

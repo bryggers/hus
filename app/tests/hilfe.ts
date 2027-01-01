@@ -80,7 +80,7 @@ let tipps = 0;
 export async function rufen(method: string, pfad: string, o: Optionen = {}) {
 	const url = new URL(pfad, o.basis ?? 'https://hus.test');
 	const headers = new Headers(o.kopf);
-	if (pfad === '/schalten' && o.zettel !== null && !headers.has(AUFTRAG_KOPF)) headers.set(AUFTRAG_KOPF, zettel_schreiben({ seite: 'offene-seite', nr: ++tipps, bis: serverzeit() + GILT_MS }));
+	if ((pfad === '/schalten' || pfad === '/wand/schalten') && o.zettel !== null && !headers.has(AUFTRAG_KOPF)) headers.set(AUFTRAG_KOPF, zettel_schreiben({ seite: 'offene-seite', nr: ++tipps, bis: serverzeit() + GILT_MS }));
 	if (o.herkunft !== null) headers.set('origin', o.herkunft ?? url.origin);
 	let body: BodyInit | undefined;
 	if (o.felder || o.aktion) {

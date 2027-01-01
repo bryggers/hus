@@ -533,6 +533,9 @@ function leistung_geaendert() {
  */
 export const gibt_einlass = (id: string) => !plan || plan.einlass(id);
 
+/** Geräte mit Mitgliedern werden nicht einzeln an ein Tablet freigegeben. */
+export const einzelgeraet = (id: string) => !!plan?.einzeln(id) && !gibt_einlass(id);
+
 /** `unklar`: Er ist da, aber wie er steht, weiß niemand. `ohne_stopp`: Unterwegs anhalten kann er nicht. `nur_lamellen`: An ihm fährt nichts, es drehen sich nur Lamellen. */
 export type Antrieb = { id: string; name: string; stand: 'zu' | 'offen' | 'stumm' | 'unklar'; ohne_stopp?: true; nur_lamellen?: true };
 /** Wie etwas heißt. Zeigt Hus nur die Gruppe darum, dann wie in Home Assistant. */
