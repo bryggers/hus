@@ -2,7 +2,7 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
-- 2027-01-01: **Eigene Ansichten für Tablets und Monitore.**
+- 2027-01-01: **0.28.0, eigene Ansichten für Tablets und Monitore.**
   - Unter „Einstellungen › Bildschirme“ kannst du jedes Gerät mit einem Code verbinden und seine Ansicht wählen. Bestehende Küchenmonitore behalten ihre Ansicht.
   - Neu sind Flur, Küche, Lichtplan, Nacht, Garage, Waschküche und Wohnzimmer. Die Ansichten passen sich dem Hoch- und Querformat an.
   - Du bestimmst je Bildschirm, wer unter „Unterwegs“ erscheint und wann Hus zur Nachtansicht wechselt.
