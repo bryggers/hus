@@ -16,8 +16,7 @@ export const person = (b: Pick<Benutzer, 'id' | 'anzeigename'>): Wer => ({ benut
 export const programm = (schluessel: { name: string }): Wer => ({ benutzer_id: null, name: schluessel.name });
 
 /** Erfahren Programme, wer etwas getan hat? Einstellungen › Technik. */
-export const namen_mitgeben = async () => (await einstellung_lesen('ha_namen')) !== 'aus';
-export const name_fuer_programme = async (wer: Wer | null): Promise<string | null> => (wer && (await namen_mitgeben()) ? wer.name : null);
+export const namen_mitgeben = async () => (await einstellung_lesen('ha_namen')) === 'an';
 
 /** `bis_dahin`: was dasteht, bis das Gerät es selbst meldet. „Garagentor geschlossen“ heißt es erst, wenn es zu ist. */
 export type Was = { art: ProtokollArt; geraet: { id: string; name: string } | null; text: string; bis_dahin?: string };
@@ -34,7 +33,7 @@ export async function protokoll_beginnen(wer: Wer, was: Was) {
 		.insert(protokoll)
 		.values({ benutzerId: wer.benutzer_id, ueber: wer.benutzer_id ? null : wer.name, geraet: was.geraet?.id ?? was.art, text: offen })
 		.returning({ id: protokoll.id, am: protokoll.am });
-	const sagen = async (text: string) => ereignis({ art: 'protokoll', daten: { id: z.id, art: was.art, geraet: was.geraet, text, wer: await name_fuer_programme(wer), am: z.am.toISOString() } });
+	const sagen = async (text: string) => ereignis({ art: 'protokoll', namen: await namen_mitgeben().catch(() => false), daten: { id: z.id, art: was.art, geraet: was.geraet, text, wer: wer.name, am: z.am.toISOString() } });
 	const schreiben = (text: string) => db.update(protokoll).set({ text }).where(eq(protokoll.id, z.id));
 	const fertig = async () => {
 		await schreiben(was.text);

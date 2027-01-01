@@ -15,7 +15,7 @@ import type { Agent } from 'undici';
 import type { Woran } from '#lib/haus';
 import { einzeilig, grund, ist_abfragefehler } from '../log';
 
-export type Zugang = { url: string; schluessel: string; socket?: Agent };
+export type Zugang = { url: string; schluessel: string; nurLesen?: boolean; socket?: Agent };
 
 /** Umleitungen folgt Hus nie. Über den Socket erkennt der Supervisor die App ohne Token. */
 export function ha_holen(z: Zugang, weg: string, signal: AbortSignal) {
@@ -274,6 +274,9 @@ export class Leitung {
 
 	/** Eine Frage, eine Antwort. */
 	frage<T>(m: Record<string, unknown>, ms = 20_000): Promise<T> {
+		if (this.zugang.nurLesen && m.type === 'call_service') {
+			return Promise.reject(new HaFehler('Hus darf in Home Assistant nur anzeigen.', 'unauthorized'));
+		}
 		return new Promise<T>((ok, nein) => {
 			const ws = this.#ws;
 			if (!ws || !this.#angemeldet || ws.readyState !== WebSocket.OPEN) return nein(new HaFehler('Home Assistant ist gerade nicht verbunden.', 'getrennt'));

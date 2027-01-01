@@ -279,7 +279,8 @@ export type Haus = {
 	/** Sonne laut Vorhersage in Home Assistant, kWh. */
 	vorhersage: Vorhersage | null;
 	/** Was Hus in diesem Haushalt nur zeigt und nicht schaltet. */
-	nur_zeigen: Gruppe[];
+	nur_zeigen: (Gruppe | 'alles')[];
+	nur_lesen?: boolean;
 	/** Wie das Haus aufgeteilt ist, aus der Einrichtung (lib/grundriss.ts). */
 	grundriss: Grundriss | null;
 	/** Was im Grundriss leuchtet: jede Lampe, oder jedes ihrer Leuchtmittel, wenn sie einzeln hängen. */

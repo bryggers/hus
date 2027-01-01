@@ -593,7 +593,7 @@ dort nur schließt. Ab dann steht in der gesicherten Datei `true`.
 | `rollladen_mitte` | der mittlere Knopf unter den Rollläden, in Prozent offen, ohne Angabe 50 |
 | `strom` | [andere Sensoren](#strom) als im Energie-Dashboard |
 | `nur_zeigen` | was Hus nicht schaltet: `oeffnen`, `heizung`, `schalter`, `fernseher`, `musik`, etwa `["oeffnen"]`. `schalter` gilt auch für Kameras, Beregnung und Saugroboter. In der App unter **Technik** |
-| `ha_namen` | `aus`: Die Integration erfährt nicht, wer etwas geöffnet hat. In der App unter **Technik** |
+| `ha_namen` | `an` gibt Namen für Programme ohne eigene Freigaben weiter. Standardmäßig aus. Die Integration hat eigene Freigaben pro Zugang unter **Technik**. |
 | `apps` | welche [Apps in der Fernbedienung](#apps) stehen |
 | `klingel` | woran Hus merkt, [dass es klingelt](#klingel) |
 | `muell`, `auto`, `unterwegs`, `wetter` | für einen [Bildschirm an der Wand](#nur-für-einen-bildschirm-an-der-wand) |

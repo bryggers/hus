@@ -5,11 +5,11 @@
  * sichert nur bei Erfolg, der Token kommt nie zurück in den Browser.
  */
 import { lookup } from 'node:dns/promises';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { Agent } from 'undici';
 import { HA_APP_SLUG, HA_SOCKET, HA_TOKEN, HA_URL } from '$app/env/private';
 import { adresse_glatt, adressen, ha_deuten, nur_hier, type Stand } from '#lib/zugang';
-import { schluessel_gilt } from '../api_schluessel';
+import { darf, schluessel_gilt } from '../api_schluessel';
 import { db } from '../db';
 import { zugang as tabelle } from '../db/schema';
 import { geaendert } from '../ereignisse';
@@ -32,13 +32,15 @@ export async function zugang_herkunft(): Promise<'app' | 'umgebung' | 'integrati
 	return !HA_URL || (!HA_TOKEN && !socket) ? null : HA_APP_SLUG ? 'app' : 'umgebung';
 }
 
+export const eigener_zugang = async (id: string) => (await zeile())?.ueberSchluessel === id;
+
 export const zugang_lesen = async () => zugang_aus(await zeile());
 
 function zugang_aus(z: typeof tabelle.$inferSelect | undefined): Zugang | null {
 	if (!z && socket && HA_URL) return { url: HA_URL, schluessel: '', socket };
 	const url = z ? z.url : HA_URL;
 	const schluessel = z ? z.schluessel : HA_TOKEN;
-	return url && schluessel ? { url, schluessel } : null;
+	return url && schluessel ? { url, schluessel, ...(z?.nurLesen && { nurLesen: true }) } : null;
 }
 
 /** Ein Kopfzeilenwert: ohne Umbrüche und Sonderzeichen. Sonst stünde er in der Fehlermeldung von `fetch` und damit im Log. */
@@ -173,7 +175,7 @@ export async function verbinden(eingabe: { url: string | null; schluessel: strin
 	const url = eingabe.schluessel ? await finden(moeglich, alt?.url) : alt!.url;
 	const r = await pruefen({ url, schluessel });
 	if (r.stand !== 'verbunden') throw absage(r);
-	await als_erwachsene(von, (tx) => sichern({ url, schluessel, angelegtVon: von }, tx));
+	await als_erwachsene(von, (tx) => sichern({ url, schluessel, angelegtVon: von, ...(!eingabe.schluessel && bisher && { nurLesen: bisher.nurLesen, ueberSchluessel: bisher.ueberSchluessel }) }, tx));
 	// Auch nach „Trennen“ bleibt eine Zeile. Wer neu verbindet, bleibt unter „Technik“.
 	return { ...r, erstmals: !bisher && !alt };
 }
@@ -181,8 +183,8 @@ export async function verbinden(eingabe: { url: string | null; schluessel: strin
 /** Eine leere Zeile, sonst gälten wieder HA_URL und HA_TOKEN. */
 export const trennen = (von: string | null) => sichern({ url: null, schluessel: null, angelegtVon: von });
 
-async function sichern(w: { url: string | null; schluessel: string | null; angelegtVon: string | null; ueberSchluessel?: string }, in_: Pick<typeof db, 'insert'> = db) {
-	const werte = { ueberSchluessel: null, ...w, geaendertAm: new Date() };
+async function sichern(w: { url: string | null; schluessel: string | null; angelegtVon: string | null; ueberSchluessel?: string | null; nurLesen?: boolean }, in_: Pick<typeof db, 'insert'> = db) {
+	const werte = { nurLesen: false, ueberSchluessel: null, ...w, geaendertAm: new Date() };
 	await in_.insert(tabelle).values({ dienst: DIENST, ...werte }).onConflictDoUpdate({ target: tabelle.dienst, set: werte });
 	geaendert('verbund');
 }
@@ -194,7 +196,7 @@ async function sichern(w: { url: string | null; schluessel: string | null; angel
  * einen, der nur gerade nicht antwortet, auch nicht: Sonst genügte ein Neustart
  * von Home Assistant, um Hus auf ein falsches Haus zeigen zu lassen.
  */
-export async function annehmen(e: { url: string | null; schluessel: string | null; ersetzen: boolean }, mit: string) {
+export async function annehmen(e: { url: string | null; schluessel: string | null; ersetzen: boolean; nurLesen?: boolean }, mit: string) {
 	const url = adresse_glatt(e.url ?? '');
 	if (!url || !e.schluessel) throw new EingabeFehler('„url“ und „schluessel“ werden gebraucht.');
 	const r = await pruefen({ url, schluessel: e.schluessel });
@@ -205,8 +207,16 @@ export async function annehmen(e: { url: string | null; schluessel: string | nul
 		if (!e.ersetzen || s.stand !== 'fehler' || !s.abgelehnt) throw new EingabeFehler(`Hus hat schon einen Zugang zu Home Assistant (${alt.url}). Trennen lässt er sich in Hus unter Einstellungen › Technik.`, 409);
 	}
 	// Drüben zu fragen dauert. Wurde der Schlüssel inzwischen widerrufen, gilt auch seine Anfrage nicht mehr.
-	if (!(await schluessel_gilt(mit))) throw new EingabeFehler('Dieser Schlüssel gilt nicht mehr.', 403);
-	await sichern({ url, schluessel: e.schluessel, angelegtVon: null, ueberSchluessel: mit });
+	if (!(await schluessel_gilt(mit, (s) => darf(s, '/api/v1/verbund', 'POST')))) throw new EingabeFehler('Dieser Schlüssel gilt nicht mehr.', 403);
+	await sichern({ url, schluessel: e.schluessel, angelegtVon: null, ueberSchluessel: mit, nurLesen: e.nurLesen === true });
+}
+
+/** Nur der einrichtende Schlüssel darf den Modus seines eigenen Systemkontos melden. */
+export async function modus_melden(mit: string, nurLesen: boolean) {
+	const [z] = await db.update(tabelle).set({ nurLesen, geaendertAm: new Date() })
+		.where(and(eq(tabelle.dienst, DIENST), eq(tabelle.ueberSchluessel, mit))).returning({ dienst: tabelle.dienst });
+	if (!z) throw new EingabeFehler('Diese Verbindung gehört zu einem anderen Zugang. Bitte prüfe die Verbindung unter Technik.', 409);
+	geaendert('verbund');
 }
 
 /**

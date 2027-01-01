@@ -17,7 +17,7 @@
 	import { datum } from '#lib/zeit';
 	import { zuletzt } from '#lib/zuletzt.svelte';
 
-	type Schluessel = { id: string; name: string; anfang: string; bereich: string; von: string | null; zuletztBenutztAm: string | null };
+	type Schluessel = { id: string; name: string; anfang: string; bereich: string; freigaben: object | null; von: string | null; zuletztBenutztAm: string | null };
 	let {
 		offen,
 		schluessel,
@@ -31,7 +31,7 @@
 
 	const SEITE = '/einstellungen/home-assistant';
 	let name = $state('');
-	let bereich = $state('haushalt');
+	let bereich = $state('integration');
 	let neu = $state<{ name: string; klartext: string } | null>(null);
 	let fehler = $state<string | null>(null);
 	let sendet = $state(false);
@@ -62,7 +62,7 @@
 	$effect(() => {
 		if (offen && !war_offen) {
 			name = schluessel.some((s) => s.name === 'Home Assistant') ? '' : 'Home Assistant';
-			bereich = 'haushalt';
+			bereich = name ? 'integration' : 'lesen';
 			fehler = null;
 			sicher = null;
 		}
@@ -146,6 +146,7 @@
 			<label class="blatt-zeile">
 				<span>Darf</span>
 				<select bind:value={bereich}>
+					<option value="integration">Home Assistant</option>
 					<option value="haushalt">schalten und lesen</option>
 					<option value="lesen">nur lesen</option>
 				</select>
@@ -154,7 +155,7 @@
 		{#if fehler ?? unklar}
 			<p class="blatt-fussnote blatt-fehler" role="alert">{fehler ?? unklar}</p>
 		{:else}
-			<p class="blatt-fussnote">Für die Integration in Home Assistant „schalten und lesen“ wählen, für Prometheus genügt „nur lesen“. Schloss und Tor öffnet kein Schlüssel. Was er sonst schaltet, steht mit seinem Namen im Protokoll.</p>
+			<p class="blatt-fussnote">„Home Assistant“ gibt zunächst nur die Übersicht frei. Weitere Rechte vergibst du unter Technik › Freigaben. Für Prometheus genügt „nur lesen“. Schloss und Tor öffnet kein Schlüssel. Was er sonst schaltet, steht mit seinem Namen im Protokoll.</p>
 		{/if}
 	</form>{/if}
 
@@ -165,7 +166,7 @@
 				<div class="blatt-zeile">
 					<span class="wer" {...EIN_SATZ}>
 						<span>{s.name}</span>
-						<span class="klein">{s.anfang}…&nbsp;· {s.bereich === 'lesen' ? 'nur lesen' : 'schalten und lesen'}&nbsp;· {benutzt(s.zuletztBenutztAm)}{s.von ? `\u00a0· von ${s.von}` : ''}</span>
+						<span class="klein">{s.anfang}…&nbsp;· {s.freigaben ? 'eigene Freigaben' : s.bereich === 'lesen' ? 'nur lesen' : 'schalten und lesen'}&nbsp;· {benutzt(s.zuletztBenutztAm)}{s.von ? `\u00a0· von ${s.von}` : ''}</span>
 					</span>
 					<button type="button" use:griff={{ was: String(sicher === s.id), ruhe: RUHE_MS }} class="rot" aria-live={geht === s.id ? 'off' : 'polite'} onclick={() => void widerrufen(s.id)}>{sicher === s.id ? 'Wirklich?' : 'Widerrufen'}</button>
 				</div>

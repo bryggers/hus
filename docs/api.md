@@ -19,6 +19,28 @@ Technik**; Hus speichert nur den SHA-256 und zeigt den Schlüssel einmal.
 | `haushalt` | schalten und lesen | alles unter `/api/v1/`, `GET /metrics` |
 | `lesen` | nur lesen | nur `GET`, auch `/metrics` |
 
+Bei einem **Home Assistant**-Schlüssel sind die `freigaben` aus `GET /api/v1/info`
+maßgeblich. Die Tabelle gilt für gewöhnliche Programmschlüssel (`freigaben: null`).
+Neue Integrationsschlüssel haben nur `lesen`. Die Bestätigung gilt für genau eine
+Anfrage. Unter **Einstellungen › Technik › Freigaben** kann ein Erwachsener die
+Auswahl ändern. Erweiterungen verlangen eine Bestätigung. Hus trennt die offenen
+Ereignisströme dieses Zugangs, damit Home Assistant die Rechte neu lädt.
+
+| Freigabe | Wirkung |
+|---|---|
+| `lesen` | Haus und Abläufe lesen, einschließlich Statusereignissen. Ohne Leserecht bleiben nur Info, der Ereigniskanal und eine freigegebene Rückverbindung. |
+| `ablaeufe` | Ungeschützte Abläufe starten und nachholen |
+| `rolllaeden` | Nur `pos` für `haus` oder `raum:…` |
+| `sicherheit` | Protokollereignisse außer Passkey-Änderungen |
+| `passkeys` | Nur Protokollereignisse der Art `face_id`. Keine Schlüssel oder Anmeldedaten. |
+| `namen` | Das Feld `wer` in Abläufen und freigegebenen Ereignissen |
+| `verbinden` | Rückverbindung unabhängig von Leserecht und Aktionen einrichten, ändern und trennen |
+
+Für Aktionen, Namen und Ereignisse braucht die Integration auch `lesen`.
+Ein Integrationsschlüssel gewährt keinen Zugriff auf `/metrics`. Beim Aktualisieren
+behalten bereits gekoppelte Haushaltsschlüssel die Freigabe für Abläufe und Rollläden.
+Für andere Skripte ist ein eigener Programmschlüssel vorgesehen.
+
 Ein Schlüssel öffnet nur `/api/` und `/metrics`, keine Seite. Umgekehrt gilt hier keine
 Sitzung aus dem Browser.
 
@@ -49,7 +71,7 @@ Sekunden. Nur die Zahl steht im Link `/home-assistant?code=123456`.
 Den Zugriff bestätigt ein Erwachsener in Hus.
 
 Mit `{"action":"redeem","app":"hus","device_code":"…"}` erhält die Integration
-einmalig `api_key` für den Bereich `haushalt`. Bis zur Freigabe antwortet die
+einmalig `api_key` mit den bestätigten Freigaben. Bis zur Freigabe antwortet die
 App mit 202. Bei fehlender Berechtigung oder vollem Schlüsselspeicher gilt 409,
 bei Ablehnung, Ablauf oder erneutem Abruf 410 und bei zu vielen Starts 429.
 Offene Anfragen verfallen nach fünf Minuten und bei einem Neustart.
@@ -65,7 +87,7 @@ Verwende HTTPS oder ein vertrautes privates Netz.
 
 `link` ist die Adresse für Browser oder `null` (nur über Home Assistant erreichbar).
 `ha_pfad` ist die Seite in Home Assistant, wenn Hus dort als App läuft
-(`/app/<slug>`), sonst `null`. `bereich` ist, was der benutzte Schlüssel darf.
+(`/app/<slug>`), sonst `null`. Bei der Integration beschreibt `bereich` nur grob, ob Schaltaktionen erlaubt sind.
 `funktionen` sagt, was eingerichtet ist, nicht ob es gerade antwortet; ohne `schalten`
 zeigt Hus nur an.
 
@@ -231,7 +253,10 @@ Punkt nicht klappt, und nennt immer alles, was gerade hängt. `fertig` kommt ein
 wenn alles stimmt und jeder Punkt dran war, auch nach dem Nachholen.
 
 Nach dem Verbinden einmal alles laden: Verpasstes wird nicht nachgereicht. Wird der
-Schlüssel widerrufen, endet die Verbindung.
+Schlüssel widerrufen, endet die Verbindung. Bei der Integration bleiben `wer` und die
+beiden Arten von Protokollereignissen ohne ausdrückliche Freigabe privat. Bei
+gewöhnlichen Programmschlüsseln gilt für Namen die Einstellung „Sagen, wer es war“.
+Diese Schlüssel bekommen keine Passkey-Ereignisse.
 
 ## Verbindung zu Home Assistant
 
@@ -240,13 +265,19 @@ Damit niemand einen Token kopieren muss, kann die Integration Hus den Zugang geb
 - **`GET /api/v1/verbund`** → `{ "home_assistant": { "stand": "verbunden", "url": "http://…", "fest": false } }`.
   `stand` ist `verbunden`, `aus` oder `fehler`. `fest`: Hus läuft als App in Home
   Assistant und ist von selbst verbunden. Kennt Home Assistant den Token nicht mehr, bleibt
-  es bei `fehler`, ohne dass Hus ihn dort noch einmal zeigt.
-- **`POST /api/v1/verbund`** mit `{ "app": "home_assistant", "url": "http://…", "schluessel": "<Token>", "ersetzen": false }`
+  es bei `fehler`, ohne dass Hus ihn dort noch einmal zeigt. Beim einrichtenden
+  Schlüssel kommen `eigener_zugang: true` und `nur_lesen` hinzu.
+- **`POST /api/v1/verbund`** mit `{ "app": "home_assistant", "url": "http://…", "schluessel": "<Token>", "ersetzen": false, "nur_lesen": true }`
   → `{ "app": "hus", "instanz_id", "version", "link", "ha_pfad" }`.
   Hus fragt unter `url` nach und speichert nur, wenn dort Home Assistant antwortet,
   sonst **422**. **409**, wenn schon ein Zugang da ist. `ersetzen: true` löst nur
   einen ab, dessen Token Home Assistant nicht mehr kennt, sonst bleibt es bei **409**.
   Ist Home Assistant umgezogen, also erst mit `DELETE` trennen und dann neu verbinden.
+- Bei `nur_lesen: true` nutzt die Integration die Lesegruppe in Home Assistant und
+  Hus blockiert Dienstaufrufe. Kalender und Wetter werden über die Lese-API abgefragt.
+  Der einrichtende Schlüssel kann den Modus mit `POST /api/v1/verbund` und
+  `{"app":"home_assistant","nur_lesen":true}` oder `false` ohne Tokenwechsel melden.
+  Die Integration ändert auch die Gruppe des Systemkontos.
 - **`DELETE /api/v1/verbund/home_assistant`** trennt, was derselbe Schlüssel verbunden
   hat → `{ "app": "home_assistant", "getrennt": true }`. **409**, wenn den Zugang jemand
   in Hus eingetragen hat oder ein anderer Schlüssel, den es noch gibt.

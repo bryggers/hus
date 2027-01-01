@@ -223,7 +223,7 @@
 	{/if}
 
 	{#if seit === null}
-		<button type="button" bind:this={los} use:spuerbar use:griff={data.id} class="los" disabled={!lauf} aria-disabled={startet} onclick={() => startet || void live.ablauf(data.id)}>{davor ? `${data.name}, noch einmal` : data.name}</button>
+		<button type="button" bind:this={los} use:spuerbar use:griff={data.id} class="los" disabled={!lauf || h.nur_lesen} aria-disabled={startet} onclick={() => startet || void live.ablauf(data.id)}>{davor ? `${data.name}, noch einmal` : data.name}</button>
 	{/if}
 </Seite>
 

@@ -76,7 +76,7 @@
 		gap: var(--raum-3);
 	}
 
-	.inhalt :global(:is(.haupt, .neben)) {
+	.inhalt :global(:is(a, button, input):is(.haupt, .neben)) {
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -98,7 +98,7 @@
 		color: var(--text-auf-akzent);
 	}
 
-	.inhalt :global(.neben) {
+	.inhalt :global(:is(a, button, input).neben) {
 		background: var(--akzent-leise);
 		color: var(--akzent);
 	}

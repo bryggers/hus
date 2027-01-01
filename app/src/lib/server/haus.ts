@@ -37,7 +37,7 @@ import { erkanntes, erkanntes_lesen, erkanntes_merken } from './erkannt';
 import type { Bestand } from './fremdes';
 import { grundriss_fehler } from './grundriss_pruefen';
 import { lamellen, neigen, nur_lamellen } from './ha/lamellen';
-import { HaFehler, Leitung, mit_frage } from './ha/leitung';
+import { ha_holen, HaFehler, Leitung, mit_frage } from './ha/leitung';
 import { meldezeit } from './ha/meldepause';
 import { ENTITY, ablesen, angenommen, antrieb_zustand, bauplan, deuten, einzelne, etagen_bauen, kann_stopp, kern, koennen, kontakt_steht, kurzname, merkmal, mit_allem, mit_mitgliedern, nimmt_an, schweigt, ungewisse, zuhoeren, type Bauplan, type Def, type HaZustand, type Kandidat, type Register } from './ha/modell';
 import { ohne_art } from './ha/ohne_art';
@@ -58,7 +58,7 @@ import { festhalten } from './momente';
 import { vermutete_oeffnungen } from './nachfragen';
 import { ergaenzen, fahrt, folgen, neu_verbunden, rasen, rasen_neu, vergessen } from './maeher';
 import type { Abfuhr, Wanddaten } from '#lib/wand';
-import { name_fuer_programme, type Wer } from './protokoll';
+import { namen_mitgeben, type Wer } from './protokoll';
 import { lichtplan_lesbar } from './raumlicht';
 import { in_reichweite, nennt_nichts, type Zusammenhang } from './reichweite';
 import { kennungen_merken, nachziehen, verlegen } from './umbenannt';
@@ -194,7 +194,7 @@ export const jetzt_s = () => Math.floor(Date.now() / 1000);
 
 const ablaeufe_kurz = (): AblaufKurz[] => ablaeufe.map((a) => ({ id: a.id, name: a.name, titel: a.titel, neben: a.neben, symbol: a.symbol, von: a.von, bis: a.bis, ...laeufe.kurz(a) }));
 
-export const haus = (): Haus => ({ leitung: leitungsstand, ...(woran ? { woran } : {}), etagen: plan?.etagen ?? [], raeume, geraete, leistung: leistung(), ablaeufe: ablaeufe_kurz(), mitte, vorhersage, nur_zeigen, grundriss, leuchten, leuchten_stand, regner, regner_stand, licht: lichtplan, himmel, rasen: rasen(), geklingelt, muell_draussen, anwesend: da, bau: bau_nr, auto, apps, zeitzone: zeitzone() });
+export const haus = (): Haus => ({ leitung: leitungsstand, ...(woran ? { woran } : {}), etagen: plan?.etagen ?? [], raeume, geraete, leistung: leistung(), ablaeufe: ablaeufe_kurz(), mitte, vorhersage, ...(leitung?.zugang.nurLesen ? { nur_lesen: true, nur_zeigen: ['alles' as const, ...Object.keys(GRUPPEN) as Gruppe[]] } : { nur_zeigen }), grundriss, leuchten, leuchten_stand, regner, regner_stand, licht: lichtplan, himmel, rasen: rasen(), geklingelt, muell_draussen, anwesend: da, bau: bau_nr, auto, apps, zeitzone: zeitzone() });
 export const ablauf_von = (id: string): Ablauf | undefined => ablaeufe.find((a) => a.id === id);
 export const alle_ablaeufe = (): readonly Ablauf[] => ablaeufe;
 /** Für Einstellungen › Leuchten: jede Lampe mit allem, was in ihr steckt, und was eingestellt ist. */
@@ -446,9 +446,9 @@ function laeufe_zeigen() {
 
 function erzaehlen(e: LaufEreignis) {
 	if (e.stand === 'haengt') console.warn(`Hus: „${e.ablauf.name}“ hängt: ${e.haengt.map((x) => x.text).join(', ')}.`);
-	void name_fuer_programme(e.wer)
-		.catch(() => null)
-		.then((wer) => ereignis({ art: 'ablauf', daten: { id: e.ablauf.id, name: e.ablauf.name, stand: e.stand, haengt: e.haengt, wer, gestartet_am: new Date(e.seit * 1000).toISOString() } }));
+	void namen_mitgeben()
+		.catch(() => false)
+		.then((namen) => ereignis({ art: 'ablauf', namen, daten: { id: e.ablauf.id, name: e.ablauf.name, stand: e.stand, haengt: e.haengt, wer: e.wer?.name ?? null, gestartet_am: new Date(e.seit * 1000).toISOString() } }));
 }
 
 /** Was bei diesem Ablauf hängt, als Aufträge zum Nachholen. */
@@ -1655,6 +1655,15 @@ export const abfuhren = (): Abfuhr[] =>
 		.flatMap((d) => (termine.get(d.id) ?? []).map(({ tag, was }) => ({ tag, was })))
 		.sort((a, b) => a.tag.localeCompare(b.tag));
 
+async function kalender_lesen(l: Leitung, id: string, start: string, tage: number) {
+	const end = new Date(tag_beginn(tag_plus(tag_schluessel(start), tage)) * 1000).toISOString();
+	const antwort = await ha_holen(l.zugang, `/api/calendars/${encodeURIComponent(id)}?${new URLSearchParams({ start, end })}`, AbortSignal.timeout(20_000));
+	if (!antwort.ok) throw new HaFehler(`Kalender nicht lesbar (HTTP ${antwort.status}).`);
+	type Zeit = { date?: string; dateTime?: string };
+	const termine = await antwort.json() as { start: Zeit; end: Zeit; summary: string }[];
+	return termine.map(({ start, end, summary }) => ({ start: start?.dateTime ?? start?.date, end: end?.dateTime ?? end?.date, summary }));
+}
+
 export async function kalender_holen() {
 	const ids = [...(plan?.geraete.values() ?? [])].filter((d) => d.art === 'kalender').map((d) => d.id);
 	const l = leitung;
@@ -1664,9 +1673,10 @@ export async function kalender_holen() {
 	// Jeden für sich: Kann Home Assistant einen davon nicht lesen, scheiterte sonst der ganze Aufruf.
 	await Promise.all(
 		ids.map((id) =>
-			l
-				.rufen<{ response: Record<string, { events: HaTermin[] }> }>('calendar', 'get_events', wann(id), [id], true)
-				.then((r) => termine.set(id, als_termine(r.response[id]?.events ?? [])))
+			(l.zugang.nurLesen ? kalender_lesen(l, id, heute, wann(id).duration.days)
+				: l.rufen<{ response: Record<string, { events: HaTermin[] }> }>('calendar', 'get_events', wann(id), [id], true)
+					.then((r) => r.response[id]?.events ?? []))
+				.then((events) => { if (leitung === l) termine.set(id, als_termine(events)); })
 				.catch((e) => console.warn(`Hus: ${id} nicht gelesen:`, grund(e)))
 		)
 	);
@@ -1735,13 +1745,27 @@ export const wetter_zur_wahl = () => {
 
 /** Tiefste und höchste Temperatur je Tag, für die Wand. */
 let wettertage: { tag: string; von: number; bis: number }[] = [];
+type Tag = { datetime?: string; temperature?: number | null; templow?: number | null };
+
+async function wetter_lesen(l: Leitung, id: string) {
+	const { promise, resolve } = Promise.withResolvers<Tag[]>();
+	const ab = await l.abonnieren<{ forecast: Tag[] | null }>({ type: 'weather/subscribe_forecast', entity_id: id, forecast_type: 'daily' }, (e) => resolve(e.forecast ?? []));
+	const uhr = setTimeout(() => resolve([]), 20_000);
+	try {
+		return await promise;
+	} finally {
+		clearTimeout(uhr);
+		ab();
+	}
+}
+
 export async function wetter_holen() {
 	const [l, id] = [wenn_da(), wetter_id];
 	if (!l || !id || !kennt_tage(zustaende.get(id))) return;
 	try {
-		type Tag = { datetime?: string; temperature?: number | null; templow?: number | null };
-		const r = await l.rufen<{ response: Record<string, { forecast?: Tag[] | null }> }>('weather', 'get_forecasts', { type: 'daily' }, [id], true);
-		if (id === wetter_id) wettertage = (r.response[id]?.forecast ?? []).flatMap(({ datetime, temperature: bis, templow: von }) => (datetime && typeof bis === 'number' && typeof von === 'number' ? [{ tag: tag_schluessel(datetime), von, bis }] : []));
+		const tage = l.zugang.nurLesen ? await wetter_lesen(l, id)
+			: (await l.rufen<{ response: Record<string, { forecast?: Tag[] | null }> }>('weather', 'get_forecasts', { type: 'daily' }, [id], true)).response[id]?.forecast ?? [];
+		if (leitung === l && id === wetter_id) wettertage = tage.flatMap(({ datetime, temperature: bis, templow: von }) => (datetime && typeof bis === 'number' && typeof von === 'number' ? [{ tag: tag_schluessel(datetime), von, bis }] : []));
 	} catch (e) {
 		// Dann steht dort weiter, was zuletzt galt: Die Tage tragen ihr Datum.
 		console.warn('Hus: Wetter nicht gelesen:', grund(e));

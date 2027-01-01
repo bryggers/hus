@@ -1,4 +1,5 @@
 import { redirect, type RequestEvent } from '@sveltejs/kit';
+import { NUR_LESEN } from '#lib/ha_freigaben';
 import { SCHALTEN } from '$app/env/private';
 import type { Actions, PageServerLoad } from './$types';
 import { von_art } from '#lib/haus';
@@ -33,7 +34,8 @@ export async function _daten({ locals, url }: Pick<RequestEvent, 'locals' | 'url
 		info,
 		fehler: was_im_weg_ist() ?? (p?.stand === 'fehler' ? p.fehler : null),
 		/** SCHALTEN=aus gilt für alles, dann helfen die Schalter hier nichts. */
-		schaltet: SCHALTEN,
+		schaltet: SCHALTEN && !z?.nurLesen,
+		nurLesen: z?.nurLesen === true,
 		darf: (Object.keys(GRUPPEN) as Gruppe[]).filter((g) => gibt_es[g]).map((g) => ({ id: g, name: gruppe_heisst(g), an: !h.nur_zeigen.includes(g) })),
 		namen,
 		wetter: wetter_zur_wahl(),
@@ -89,7 +91,7 @@ export const actions: Actions = {
 	}),
 	namen: als_aktion(async (e) => {
 		erwachsen(e);
-		await einstellung_setzen('ha_namen', (await e.request.formData()).get('an') === 'an' ? null : 'aus');
+		await einstellung_setzen('ha_namen', (await e.request.formData()).get('an') === 'an' ? 'an' : 'aus');
 		return { ok: true };
 	}),
 	wetter: als_aktion(async (e) => {
@@ -102,11 +104,11 @@ export const actions: Actions = {
 		const von = erwachsen(e);
 		const form = await e.request.formData();
 		const bereich = form.get('bereich');
-		if (!ist_schluessel_bereich(bereich)) throw new EingabeFehler('Bitte wählen, was der Schlüssel darf.');
+		if (bereich !== 'integration' && !ist_schluessel_bereich(bereich)) throw new EingabeFehler('Bitte wählen, was der Schlüssel darf.');
 		const name = text_feld(form, 'name', 80) ?? '';
 		if (!name) throw new EingabeFehler('Bitte einen Namen angeben.');
 		await bestaetigen(e, form, 'schluessel');
-		return { klartext: (await schluessel_anlegen({ name, bereich, von: von.id })).klartext, name };
+		return { klartext: (await schluessel_anlegen({ name, von: von.id, ...(bereich === 'integration' ? { bereich: 'lesen', freigaben: NUR_LESEN } : { bereich }) })).klartext, name };
 	}),
 	schluessel_weg: als_aktion(async (e) => {
 		erwachsen(e);

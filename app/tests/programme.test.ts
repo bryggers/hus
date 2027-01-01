@@ -10,8 +10,10 @@ import { schluessel_anlegen, schluessel_widerrufen, HOECHSTENS } from '#lib/serv
 import { sitzung_anlegen } from '#lib/server/auth';
 import { db } from '#lib/server/db';
 import { ablauf, apiSchluessel, geraet, protokoll, raum, zugang, type Benutzer } from '#lib/server/db/schema';
+import { ereignis } from '#lib/server/ereignisse';
+import { protokollieren } from '#lib/server/protokoll';
 import { einstellung_setzen } from '#lib/server/einstellung';
-import { haus, haus_beenden, neu_bauen, neu_einlesen, verbinden } from '#lib/server/haus';
+import { abfuhren, haus, haus_beenden, kalender_holen, neu_bauen, neu_einlesen, noetig, verbinden, wetter, wetter_holen } from '#lib/server/haus';
 import { person_entfernen, rolle_setzen } from '#lib/server/personen';
 import { gestellte_zeit } from './gestellte_zeit';
 import { bis, leeren, mithoeren, person, rufen } from './hilfe';
@@ -32,7 +34,7 @@ beforeAll(async () => {
 	for (const art of ['log', 'warn', 'error'] as const) vi.spyOn(console, art).mockImplementation(() => {});
 	konfig_setzen(konfig_bilden({}));
 	await leeren();
-	s = await spielhaus({ tempo: 0.02, zeit: 'abend' });
+	s = await spielhaus({ tempo: 0.02, zeit: 'abend', wetter: true });
 	await db.insert(zugang).values({ dienst: 'home_assistant', url: s.url, schluessel: TOKEN });
 	for (const [id, w] of Object.entries(einrichtung.raeume)) await db.insert(raum).values({ id, ...w });
 	for (const [id, w] of Object.entries(einrichtung.geraete)) await db.insert(geraet).values({ id, ...w } as typeof geraet.$inferInsert);
@@ -42,7 +44,8 @@ beforeAll(async () => {
 	// Den Müllkalender holt Hus erst danach. Käme der Aufruf in einen Test hinein, zählte der ihn mit.
 	await bis(() => s.aufrufe.some((a) => a.domain === 'calendar'));
 	anna = await person('Anna');
-	sitzung = (await sitzung_anlegen(anna.id)).id;
+	sitzung = (await sitzung_anlegen(anna.id, null, null)).id;
+	await einstellung_setzen('ha_namen', 'an');
 	voll = (await neuer_schluessel()).klartext;
 	lesen = (await neuer_schluessel('lesen')).klartext;
 });
@@ -160,6 +163,64 @@ it('meldet eine verstrichene Endzeit auch ohne neue Nachricht der Waschmaschine'
 		await neu_einlesen();
 		await bis(() => s.aufrufe.some((a) => a.domain === 'calendar'));
 	}
+});
+
+describe('Home Assistant', () => {
+	const zugriff = async (wahl = {}) => (await schluessel_anlegen({
+		name: 'Home Assistant', von: anna.id, bereich: 'haushalt',
+		freigaben: { lesen: true, ablaeufe: false, rolllaeden: false, verbinden: false, namen: false, sicherheit: false, passkeys: false, ...wahl }
+	})).klartext;
+
+	it('Rollläden geben weder Licht noch einzelne Geräte oder Abläufe frei', async () => {
+		const k = await zugriff({ rolllaeden: true });
+		expect((await sende('/schalten', { id: 'haus', was: 'licht_aus' }, k)).status).toBe(403);
+		expect((await sende('/schalten', { id: 'cover.rollladen_2', was: 'pos', wert: 50 }, k)).status).toBe(403);
+		expect((await sende('/schalten', { id: 'haus', was: 'pos', wert: 20, ziele: ['lock.test'] }, k)).status).toBe(403);
+		expect((await sende('/ablaeufe/gute-nacht/starten', {}, k)).status).toBe(403);
+		expect((await sende('/ablaeufe/gute-nacht/nachholen', {}, k)).status).toBe(403);
+		expect((await sende('/verbund', {}, k)).status).toBe(403);
+		expect(s.aufrufe).toEqual([]);
+		expect((await sende('/schalten', { id: 'raum:wohnzimmer', was: 'pos', wert: 40 }, k)).status).toBe(200);
+		await bis(() => haus().geraete['cover.rollladen_2'].pos === 40);
+	});
+	it('trennt Namen, Passkeys und Sicherheitsereignisse je Empfänger', async () => {
+		const schluessel = await Promise.all([zugriff(), zugriff({ sicherheit: true }), zugriff({ passkeys: true, namen: true })]);
+		const kanaele = await Promise.all(schluessel.map(async (k) => mithoeren((await hole('/ereignisse', k)).antwort)));
+		const wer = { benutzer_id: anna.id, name: 'Anna' };
+		await protokollieren(wer, { art: 'face_id', text: 'Passkey entfernt', geraet: null });
+		await protokollieren(wer, { art: 'abgeschlossen', text: 'Tür abgeschlossen', geraet: null });
+		ereignis({ art: 'ablauf', daten: { id: 'a', name: 'Abends', wer: 'Anna', haengt: [], stand: 'fertig', gestartet_am: new Date().toISOString() } });
+		await bis(() => kanaele.every((k) => k.von('ablauf').length === 1));
+		expect(kanaele.map((k) => k.von('ablauf')[0].wer)).toEqual([null, null, 'Anna']);
+		expect(kanaele.map((k) => k.von('protokoll').map(({ art, wer }) => [art, wer]))).toEqual([[], [['abgeschlossen', null]], [['face_id', 'Anna']]]);
+		await Promise.all(kanaele.map((k) => k.schliessen()));
+	});
+	it('eine Einschränkung beendet nur diesen Strom und gilt sofort', async () => {
+		const { id, klartext } = await schluessel_anlegen({ name: 'Home Assistant', von: anna.id, bereich: 'lesen',
+			freigaben: { lesen: true, ablaeufe: false, rolllaeden: false, verbinden: false, namen: true, sicherheit: false, passkeys: false } });
+		const e = mithoeren((await hole('/ereignisse', klartext)).antwort);
+		const fremd = mithoeren((await hole('/ereignisse', voll)).antwort);
+		const speichern = (mehr = {}) => rufen('POST', '/home-assistant', { cookies: { hus_sitzung: sitzung }, aktion: 'default', felder: { id, wahl: 'speichern', lesen: 'an', ...mehr } });
+		expect((await speichern()).status).toBe(200);
+		await bis(() => e.stand.zu);
+		expect(fremd.stand.zu).toBe(false);
+		expect((await hole('/info', klartext)).daten.freigaben.namen).toBe(false);
+		expect((await speichern({ namen: 'an' })).status).not.toBe(200);
+		expect((await hole('/info', klartext)).daten.freigaben.namen).toBe(false);
+		await fremd.schliessen();
+	});
+	it('ohne Leserecht bleiben Haus, Abläufe und Messwerte privat', async () => {
+		const k = await zugriff({ lesen: false, verbinden: true });
+		expect((await hole('/info', k)).daten.freigaben).toMatchObject({ lesen: false, verbinden: true });
+		expect((await hole('/haus', k)).status).toBe(403);
+		expect((await hole('/ablaeufe', k)).status).toBe(403);
+		expect((await rufen('GET', '/metrics', mit(k))).status).toBe(403);
+	});
+	it('Abläufe dürfen nur mit eigener Freigabe nachgeholt werden', async () => {
+		const k = await zugriff({ ablaeufe: true });
+		expect((await sende('/schalten', { id: 'haus', was: 'pos', wert: 20 }, k)).status).toBe(403);
+		expect((await sende('/ablaeufe/gute-nacht/nachholen', {}, k)).status).toBe(409);
+	});
 });
 
 describe('Schalten', () => {
@@ -300,6 +361,7 @@ describe('Abläufe', () => {
 		await db.insert(ablauf).values({ id: 'kino', name: 'Kino', titel: 'Kino', symbol: 'film', entity: 'scene.kino', rang: 9, pruefungen: [] });
 		await neu_bauen();
 		expect(await sende('/ablaeufe/kino/starten')).toMatchObject({ status: 403, daten: { fehler: 'Das geht nur in Hus selbst, mit Passkey.' } });
+		expect((await sende('/ablaeufe/kino/nachholen')).status).toBe(403);
 		expect(s.aufrufe).toEqual([]);
 		await db.delete(ablauf).where(eq(ablauf.id, 'kino'));
 		await neu_bauen();
@@ -310,7 +372,7 @@ describe('Abläufe', () => {
 		await sende('/schalten', { id: 'input_boolean.gaeste', was: 'aus' });
 		await bis(() => e.von('protokoll').length > 0);
 		expect(e.von('protokoll')[0]).toMatchObject({ art: 'ausgeschaltet', wer: null, geraet: { id: 'input_boolean.gaeste', name: 'Gäste-Modus' } });
-		await einstellung_setzen('ha_namen', null);
+		await einstellung_setzen('ha_namen', 'an');
 		await sende('/schalten', { id: 'input_boolean.gaeste', was: 'an' });
 		await bis(() => e.von('protokoll').length > 1);
 		expect(e.von('protokoll')[1]).toMatchObject({ art: 'eingeschaltet', wer: 'Home Assistant' });
@@ -431,6 +493,32 @@ describe('Verbund', () => {
 		expect((await hole('/verbund')).daten.home_assistant).toEqual({ stand: 'aus', url: null, fest: false });
 		expect((await sende('/verbund', ha())).status).toBe(200);
 		await bis(() => haus().leitung === 'ja');
+	});
+	it('Nur anzeigen sperrt auch direkte Schaltversuche und bleibt nach dem Neuverbinden erhalten', async () => {
+		await sende('/verbund/home_assistant', undefined, voll, 'DELETE');
+		expect((await sende('/verbund', ha({ nur_lesen: true }))).status).toBe(200);
+		await verbinden();
+		await bis(() => haus().leitung === 'ja');
+		// Nur Aufrufe der neuen Verbindung zählen, keine Antworten vom vorherigen Konto.
+		s.aufrufe.length = 0;
+		s.gefragt.length = 0;
+		s.termine['calendar.muell'] = [{ start: '2027-01-13', summary: 'Papier' }];
+		await Promise.all([kalender_holen(), wetter_holen()]);
+		expect(abfuhren()).toContainEqual({ tag: '2027-01-13', was: 'Papier' });
+		expect(wetter()?.tage[0]).toMatchObject({ von: 3.6, bis: 8.2 });
+		expect((await hole('/info')).daten.funktionen.schalten).toBe(false);
+		expect((await sende('/schalten', { id: 'haus', was: 'licht_aus' })).status).toBe(403);
+		expect((await sende('/ablaeufe/gute-nacht/starten')).status).toBe(403);
+		await expect(noetig().rufen('script', 'turn_on', {}, ['script.gute_nacht'])).rejects.toMatchObject({ code: 'unauthorized' });
+		await expect(noetig().rufen('pleje', 'complete_task')).rejects.toMatchObject({ code: 'unauthorized' });
+		expect(s.gefragt).toContain('weather/subscribe_forecast');
+		expect(s.gefragt).not.toContain('call_service');
+		expect(s.aufrufe).toEqual([]);
+		const modus = { app: 'home_assistant', nur_lesen: false };
+		expect((await sende('/verbund', modus, (await neuer_schluessel()).klartext)).status).toBe(409);
+		expect((await sende('/verbund', modus)).status).toBe(200);
+		await bis(() => haus().leitung === 'ja');
+		expect((await hole('/info')).daten.funktionen.schalten).toBe(true);
 	});
 	it('kennt nur Home Assistant', async () => {
 		expect((await sende('/verbund', { app: 'pleje' })).status).toBe(400);

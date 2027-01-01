@@ -10,7 +10,7 @@ import { einstellung } from './db/schema';
  * Hus die aus dem Energie-Dashboard von Home Assistant.
  * `rollladen_mitte`: der mittlere Knopf unter den Rollläden, Prozent offen.
  * `nur_zeigen`: JSON-Liste, was Hus nicht schaltet (lib/rollen.ts › GRUPPEN).
- * `ha_namen`: `aus` = Programme erfahren nicht, wer etwas getan hat.
+ * `ha_namen`: `an` = Programme ohne eigene Freigaben erfahren, wer etwas getan hat.
  * `grundriss`: JSON, wo die Zimmer liegen (lib/grundriss.ts › Grundriss).
  * `regner`: JSON, wo im Garten Regner stehen und wie weit sie reichen (lib/regner.ts › Regner[]).
  * `leuchten`: JSON, wo die Lampen hängen und wie hell sie sind (lib/leuchten.ts › Leuchtenplan).

@@ -184,14 +184,17 @@
 				<li><a class="zeile knopf" href={pfad('/home-assistant')}>Integration einrichten</a></li>
 				{@render weiter('Adresse und Token', v.url ? ohne_https(v.url) : 'noch nichts eingetragen', undefined, () => (offen = 'verbindung'))}
 			{/if}
-			<li><Schalter text="Sagen, wer es war" neben="Namen gehen mit nach Home Assistant" checked={v.namen} onchange={(w) => tun(`${HA}?/namen`, { an: an(w) })} /></li>
+			{#each v.schluessel.filter((s) => s.freigaben) as s (s.id)}
+				<li><a class="zeile knopf" href={pfad('/home-assistant?zugang=' + s.id)}>Freigaben · {s.name} ({s.anfang}…)</a></li>
+			{/each}
 			{#if v.wetter.alle.length}<Wahlzeile text="Wetter" wert={v.wetter.gewaehlt} von_selbst={v.wetter.von_selbst} gruppen={[{ l: v.wetter.alle }]} onwaehlen={(entity) => tun(`${HA}?/wetter`, { entity })} />{/if}
 		</ul>
 		<p class="fuss">
 			{#if weg?.fuss}{weg.fuss}
 			{:else if v.info?.admin && !app}Hus ist dort als „{v.info.benutzer}“ mit Administratorrechten angemeldet, die braucht es nicht.
 			{:else if app}Hus läuft als App in Home Assistant und verbindet sich von selbst.
-			{:else if v.herkunft === 'integration'}Den Zugang hat die Integration in Home Assistant eingerichtet.
+			{:else if v.nurLesen}Hus darf nur anzeigen. Den Zugriff änderst du in Home Assistant bei der Integration „Hus“.
+			{:else if v.herkunft === 'integration'}Die Integration in Home Assistant erlaubt Hus, Geräte anzuzeigen und zu steuern.
 			{:else if v.herkunft === 'umgebung'}Adresse und Token stehen auf dem Server. Was du hier einträgst, geht vor.
 			{:else}Neues in Home Assistant liest Hus von selbst, meist nach ein paar Sekunden.{/if}
 		</p>
@@ -205,7 +208,7 @@
 					<li><Schalter text={g.name} neben={gruppe_text(g.id as Gruppe, ungewiss, data.passkey_wort)} checked={g.an && v.schaltet} disabled={!v.schaltet} onchange={(w) => tun(`${HA}?/darf`, { gruppe: g.id, an: an(w) })} /></li>
 				{/each}
 			</ul>
-			<p class="fuss">{v.schaltet ? 'Aus heißt: Hus zeigt es an, schaltet es aber für niemanden. Licht, Rollläden und Szenen gehen immer.' : 'Auf diesem Server ist Schalten ganz ausgestellt (SCHALTEN=aus).'}</p>
+			<p class="fuss">{v.schaltet ? 'Aus heißt: Hus zeigt es an, schaltet es aber für niemanden. Licht, Rollläden und Szenen gehen immer.' : v.nurLesen ? 'Die Verbindung zu Home Assistant erlaubt nur das Anzeigen.' : 'Auf diesem Server ist Schalten ganz ausgestellt (SCHALTEN=aus).'}</p>
 		</section>
 	{/if}
 
@@ -230,7 +233,10 @@
 	<section class="gruppe" id="programme">
 		<h2>Schlüssel für Programme</h2>
 		<ul class="liste">
-			{#each v.schluessel as s (s.id)}{@render weiter(s.name, `${s.bereich === 'lesen' ? 'nur lesen' : 'schalten und lesen'}, ${benutzt(s.zuletztBenutztAm)}`, undefined, () => (offen = 'schluessel'))}{/each}
+			{#if v.schluessel.some((s) => !s.freigaben)}
+				<li><Schalter text="Sagen, wer es war" neben="Nur für Programme ohne eigene Freigaben" checked={v.namen} onchange={(w) => tun(`${HA}?/namen`, { an: an(w) })} /></li>
+			{/if}
+			{#each v.schluessel as s (s.id)}{@render weiter(s.name, `${s.freigaben ? 'eigene Freigaben' : s.bereich === 'lesen' ? 'nur lesen' : 'schalten und lesen'}, ${benutzt(s.zuletztBenutztAm)}`, undefined, () => (offen = 'schluessel'))}{/each}
 			<li><button type="button" class="zeile knopf" onclick={() => (offen = 'schluessel')}>Schlüssel anlegen …</button></li>
 		</ul>
 		<p class="fuss">Für die Integration in Home Assistant und eigene Skripte. Schloss und Tor öffnet damit niemand.</p>

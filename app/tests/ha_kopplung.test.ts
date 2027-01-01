@@ -4,6 +4,8 @@ import { kopplung, serveradresse } from '#lib/server/ha_kopplung';
 import { integration } from '#lib/server/ha_integration';
 import { db } from '#lib/server/db';
 import { apiSchluessel, benutzer } from '#lib/server/db/schema';
+import { sitzung_anlegen } from '#lib/server/auth';
+import { person, rufen } from './hilfe';
 import { schluessel_aufloesen } from '#lib/server/api_schluessel';
 
 const app = 'hus';
@@ -25,7 +27,7 @@ const anmelden = async (k = integration) => {
 };
 afterEach(() => vi.useRealTimers());
 
-it('erst nach der Bestätigung erhält genau ein Abruf einen gültigen Haushaltsschlüssel', async () => {
+it('erst nach der Bestätigung erhält genau ein Abruf einen gültigen Leseschlüssel', async () => {
 	const [b] = await db.insert(benutzer).values({ benutzername: 'anna', anzeigename: 'Anna' }).returning();
 	const a = await anmelden();
 	expect((await integration.anfrage(abholen(a.code))).status).toBe(202);
@@ -37,7 +39,10 @@ it('erst nach der Bestätigung erhält genau ein Abruf einen gültigen Haushalts
 	const r = antworten.find((r) => r.ok)!;
 	expect(r.headers.get('cache-control')).toBe('no-store');
 	const { api_key } = await r.json();
-	expect((await schluessel_aufloesen(api_key))?.bereich).toBe('haushalt');
+	expect(await schluessel_aufloesen(api_key)).toMatchObject({
+		bereich: 'lesen',
+		freigaben: { lesen: true, ablaeufe: false, rolllaeden: false, verbinden: false, namen: false, sicherheit: false, passkeys: false }
+	});
 	expect(await db.$count(apiSchluessel)).toBe(1);
 });
 
@@ -106,4 +111,21 @@ it.each(['127.0.0.1', '127.0.0.2', 'localhost', 'haus.localhost', '[::1]', '0.0.
 
 it('schlägt nur die Basisadresse mit Port vor, ohne Pfad und Zahl', () => {
 	expect(serveradresse(new URL('https://haus.example.net:3100/home-assistant?code=123456'))).toBe('https://haus.example.net:3100');
+});
+
+it('übernimmt beim Abholen nur die Freigaben der bestätigten Zahl', async () => {
+	const a = await anmelden();
+	const b = await anmelden();
+	const felder = { wahl: 'ja', id: a.id, zahl: a.zahl, lesen: 'an', rolllaeden: 'an', passkeys: 'an', verbinden: 'an' };
+	const kind = await person('Kind', { rolle: 'kind' });
+	const erwachsen = await person('Freigabe');
+	const erlauben = async (id: string) => rufen('POST', '/home-assistant', { felder, aktion: 'default', cookies: { hus_sitzung: (await sitzung_anlegen(id)).id } });
+	expect((await erlauben(kind.id)).status).not.toBe(200);
+	expect((await integration.anfrage(abholen(a.code))).status).toBe(202);
+	expect((await erlauben(erwachsen.id)).status).toBe(200);
+	const { api_key } = await (await integration.anfrage(abholen(a.code))).json();
+	expect((await schluessel_aufloesen(api_key))?.freigaben).toEqual({
+		lesen: true, ablaeufe: false, rolllaeden: true, passkeys: true, verbinden: true, namen: false, sicherheit: false
+	});
+	expect((await integration.anfrage(abholen(b.code))).status).toBe(202);
 });

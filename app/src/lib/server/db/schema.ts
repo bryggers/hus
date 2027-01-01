@@ -1,3 +1,4 @@
+import type { Freigaben } from '#lib/ha_freigaben';
 /**
  * Datenmodell von Hus.
  *
@@ -221,6 +222,8 @@ export const apiSchluessel = pgTable('api_schluessel', {
 	/** Zum Wiedererkennen in der Liste: „hus_Ab3d“. */
 	anfang: text('anfang').notNull(),
 	bereich: text('bereich').notNull().default('haushalt'),
+	/** Nur bei einem Zugang für die Integration. Andere Programme behalten ihren Bereich. */
+	freigaben: jsonb('ha_freigaben').$type<Freigaben>(),
 	/** Wer ihn angelegt hat, kennt ihn. Er endet mit der Person. `null`: die App für Home Assistant beim Start. */
 	angelegtVon: uuid('angelegt_von').references(() => benutzer.id, { onDelete: 'cascade' }),
 	angelegtAm: zeit('angelegt_am').notNull().defaultNow(),
@@ -240,6 +243,7 @@ export const zugang = pgTable('zugang', {
 	schluessel: text('schluessel'),
 	/** Der API-Schlüssel, mit dem die Integration ihn eingerichtet hat (`POST /api/v1/verbund`). Leer: von Hand. Nur derselbe trennt ihn wieder. */
 	ueberSchluessel: uuid('ueber_schluessel'),
+	nurLesen: boolean('nur_lesen').notNull().default(false),
 	angelegtVon: uuid('angelegt_von').references(() => benutzer.id, { onDelete: 'set null' }),
 	geaendertAm: zeit('geaendert_am').notNull().defaultNow()
 });

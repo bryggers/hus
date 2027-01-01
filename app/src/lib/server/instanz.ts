@@ -24,6 +24,6 @@ export async function instanz_info() {
 		haushalt_name: HAUSHALT_NAME ?? null,
 		link: direkte_origin_lesen(),
 		ha_pfad: ha_seitenpfad(),
-		funktionen: { home_assistant: ha !== null, schalten: SCHALTEN, metriken: Boolean(METRIK_URL), oidc: anmeldung_konfig().oidc !== null }
+		funktionen: { home_assistant: ha !== null, schalten: SCHALTEN && !ha?.nurLesen, metriken: Boolean(METRIK_URL), oidc: anmeldung_konfig().oidc !== null }
 	};
 }

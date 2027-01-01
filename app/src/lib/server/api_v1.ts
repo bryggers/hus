@@ -58,9 +58,9 @@ async function nur_in_hus({ entity, freigabe }: Ablauf): Promise<boolean | null>
 }
 
 /** Ein Ablauf, wie ihn Programme sehen. */
-export async function ablauf_json(a: Ablauf) {
-	const [namen, nur_hier] = await Promise.all([namen_mitgeben(), nur_in_hus(a)]);
+export async function ablauf_json(a: Ablauf, e: RequestEvent) {
+	const [namen, nur_hier] = await Promise.all([e.locals.schluessel!.freigaben?.namen ?? namen_mitgeben(), nur_in_hus(a)]);
 	return { ...laeufe.json(a, haus(), jetzt_s(), (w) => (namen ? (w?.name ?? null) : null)), nur_in_hus: nur_hier };
 }
 
-export const ablaeufe_json = () => Promise.all(alle_ablaeufe().map(ablauf_json));
+export const ablaeufe_json = (e: RequestEvent) => Promise.all(alle_ablaeufe().map((a) => ablauf_json(a, e)));

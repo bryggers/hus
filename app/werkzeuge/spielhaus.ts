@@ -593,6 +593,8 @@ export function spielhaus(o: { port?: number; zeit?: Tageszeit; tempo?: number; 
 	const raumfuehler: Spielhaus['raumfuehler'] = {};
 	/** Der Tag in Berlin, `n` Tage weiter. In UTC gerechnet wäre es kurz nach Mitternacht noch gestern. */
 	const tag_plus = (n: number) => new Date(Date.parse(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date())) + n * 86_400_000).toISOString().slice(0, 10);
+	const termine_von = (z: string): Spielhaus['termine'][string] => termine[z] ?? [{ start: tag_plus(2), summary: 'Gelber Sack' }, { start: tag_plus(9), summary: 'Restmüll' }, { start: tag_plus(12), summary: 'Altpapier' }, { start: tag_plus(16), summary: 'Biotonne' }];
+	const tageswerte = () => Array.from({ length: 6 }, (_, n) => ({ datetime: `${tag_plus(n)}T00:00:00+00:00`, condition: 'cloudy', templow: 3.6 + n / 2, temperature: 8.2 + n / 2 }));
 	type Nachricht = { id: number; type: string } & Record<string, unknown>;
 	function antworten(ws: WebSocket, m: Nachricht): unknown {
 		gefragt.push(m.type);
@@ -625,6 +627,9 @@ export function spielhaus(o: { port?: number; zeit?: Tageszeit; tempo?: number; 
 			}
 			case 'get_states':
 				return [...zustaende].map(([entity_id, z]) => ({ entity_id, state: z.state, attributes: z.attributes, last_changed: new Date(z.seit * 1000).toISOString(), last_reported: z.last_reported }));
+			case 'weather/subscribe_forecast':
+				setImmediate(() => ws.send(JSON.stringify({ id: m.id, type: 'event', event: { type: 'daily', forecast: tageswerte() } })));
+				return null;
 			case 'subscribe_entities': {
 				const ids = new Set(m.entity_ids as string[]);
 				// Eine unmögliche Kennung, und Home Assistant lehnt das Ganze ab.
@@ -728,8 +733,8 @@ export function spielhaus(o: { port?: number; zeit?: Tageszeit; tempo?: number; 
 					if (!pleje) throw Object.assign(new Error(`Action pleje.${service} not found`), { code: 'not_found' });
 					return { context: {}, response: pleje.antworten(service, daten) };
 				}
-				if (domain === 'calendar') return { context: {}, response: Object.fromEntries(ziel.map((z) => [z, { events: termine[z] ?? [{ start: tag_plus(2), summary: 'Gelber Sack' }, { start: tag_plus(9), summary: 'Restmüll' }, { start: tag_plus(12), summary: 'Altpapier' }, { start: tag_plus(16), summary: 'Biotonne' }] }])) };
-				if (domain === 'weather') return { context: {}, response: Object.fromEntries(ziel.map((z) => [z, { forecast: Array.from({ length: 6 }, (_, n) => ({ datetime: `${tag_plus(n)}T00:00:00+00:00`, condition: 'cloudy', templow: 3.6 + n / 2, temperature: 8.2 + n / 2 })) }])) };
+				if (domain === 'calendar') return { context: {}, response: Object.fromEntries(ziel.map((z) => [z, { events: termine_von(z) }])) };
+				if (domain === 'weather') return { context: {}, response: Object.fromEntries(ziel.map((z) => [z, { forecast: tageswerte() }])) };
 				befehl = { context_event_type: 'call_service', context_domain: domain, context_service: service, context_user_id: 'u1' };
 				try {
 					if (stoerung.code !== 'service_validation_error') wirken(domain, service, daten, ziel);
@@ -774,6 +779,12 @@ export function spielhaus(o: { port?: number; zeit?: Tageszeit; tempo?: number; 
 		if (adresse.pathname === '/api/websocket') return void a.writeHead(400).end();
 		// Daran erkennt Hus Home Assistant, bevor es ihm den Token zeigt.
 		if (adresse.pathname === '/manifest.json') return void a.writeHead(200, { 'content-type': 'application/manifest+json' }).end(JSON.stringify({ name: 'Home Assistant' }));
+		if (ok && adresse.pathname.startsWith('/api/calendars/')) {
+			if (!adresse.searchParams.has('start') || !adresse.searchParams.has('end')) return void a.writeHead(400).end();
+			const zeit = (t?: string) => t && (t.includes('T') ? { dateTime: t } : { date: t });
+			const liste = termine_von(adresse.pathname.slice('/api/calendars/'.length));
+			return void a.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(liste.map(({ start, end, summary }) => ({ start: zeit(start), end: zeit(end), summary }))));
+		}
 		const kamera = /^\/api\/camera_proxy\/(.+)$/.exec(adresse.pathname)?.[1];
 		if (ok && kamera) {
 			const da = zustaende.has(kamera) && kamera.startsWith('camera.');

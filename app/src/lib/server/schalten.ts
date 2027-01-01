@@ -355,6 +355,7 @@ async function wie_es_ausging(p: Eintrag, was: Aufschrieb, { antriebe: l }: Hina
 /* ---------- Die Wege hinein ---------- */
 
 export function erlaubt() {
+	if (haus().nur_lesen) throw new EingabeFehler('Hus darf nur anzeigen. Ändere den Zugriff in Home Assistant bei der Integration „Hus“.', 403);
 	if (!SCHALTEN) throw new EingabeFehler('Hus zeigt hier nur an (SCHALTEN=aus).', 403);
 }
 const lauter_worte = (l: unknown): l is string[] => Array.isArray(l) && l.length <= 500 && l.every((x) => typeof x === 'string');
@@ -508,6 +509,7 @@ export async function ablauf_nachholen(id: string, wer: Wer): Promise<string[]> 
 	erlaubt();
 	const a = ablauf_von(id);
 	if (!a) throw new EingabeFehler('Diesen Ablauf gibt es nicht.', 404);
+	if (await fragt_nach_face_id(a)) throw new EingabeFehler(NUR_IN_HUS, 403);
 	const l = nachzuholen(a);
 	if (!l.length) throw new EingabeFehler('Bei diesem Ablauf hängt gerade nichts.', 409);
 	// Einzeln: Meldet sich eins nicht, sollen es die anderen trotzdem versuchen.

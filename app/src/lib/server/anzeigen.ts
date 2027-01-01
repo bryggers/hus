@@ -45,7 +45,7 @@ export async function gilt_noch(b: Benutzer, vorher: Anzeige | null) {
 
 function bedienbar(g: Geraet) {
 	return (
-		SCHALTEN &&
+		SCHALTEN && !haus().nur_lesen &&
 		!!g.raum &&
 		!g.freigabe &&
 		einzelgeraet(g.id) &&

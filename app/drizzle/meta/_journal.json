@@ -71,6 +71,13 @@
       "when": 1798658703851,
       "tag": "0009_skript_knoepfe",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798823491298,
+      "tag": "0010_ha_freigaben",
+      "breakpoints": true
     }
   ]
 }

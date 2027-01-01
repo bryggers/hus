@@ -5,13 +5,15 @@
  * weiß. Alles im Speicher dieses einen Prozesses; nach einem Neustart
  * verbinden sich die Gegenseiten neu und laden einmal alles.
  */
+import type { Freigaben } from '#lib/ha_freigaben';
+
 export type ProtokollArt = 'aufgeschlossen' | 'abgeschlossen' | 'geoeffnet' | 'geschlossen' | 'angehalten' | 'eingeschaltet' | 'ausgeschaltet' | 'ablauf' | 'face_id';
 export type Haengt = { text: string; geraete: string[]; stumm: boolean };
 
 export type Ereignis =
 	| { art: 'haus' | 'ablaeufe' | 'verbund'; daten: Record<string, never> }
-	| { art: 'protokoll'; daten: { id: number; art: ProtokollArt; geraet: { id: string; name: string } | null; text: string; wer: string | null; am: string } }
-	| { art: 'ablauf'; daten: { id: string; name: string; stand: 'gestartet' | 'haengt' | 'fertig'; haengt: Haengt[]; wer: string | null; gestartet_am: string } };
+	| { art: 'protokoll'; namen?: boolean; daten: { id: number; art: ProtokollArt; geraet: { id: string; name: string } | null; text: string; wer: string | null; am: string } }
+	| { art: 'ablauf'; namen?: boolean; daten: { id: string; name: string; stand: 'gestartet' | 'haengt' | 'fertig'; haengt: Haengt[]; wer: string | null; gestartet_am: string } };
 
 const hoerer = new Set<(e: Ereignis) => void>();
 /** Offene Ströme und der Schlüssel, mit dem sie geöffnet wurden. */
@@ -53,7 +55,7 @@ export function alle_programme_trennen() {
 const HERZSCHLAG_MS = 25_000;
 
 /** Server-Sent Events. Der Strom endet mit dem Schlüssel, mit dem er geöffnet wurde. */
-export function programmstrom(signal: AbortSignal, schluessel: string, gilt: () => Promise<boolean>): Response {
+export function programmstrom(signal: AbortSignal, schluessel: string, f: Freigaben | null, gilt: () => Promise<boolean>): Response {
 	let aufraeumen = () => {};
 	const strom = new ReadableStream<string>({
 		start(steuerung) {
@@ -65,7 +67,12 @@ export function programmstrom(signal: AbortSignal, schluessel: string, gilt: () 
 				}
 			};
 			schreiben('retry: 3000\n: verbunden\n\n');
-			const abmelden = zuhoeren((e) => schreiben(`event: ${e.art}\ndata: ${JSON.stringify(e.daten)}\n\n`));
+			const abmelden = zuhoeren((e) => {
+				if (f && !f.lesen && !(e.art === 'verbund' && f.verbinden)) return;
+				if (e.art === 'protokoll' && !(e.daten.art === 'face_id' ? f?.passkeys : (f?.sicherheit ?? true))) return;
+				const daten = (e.art === 'ablauf' || e.art === 'protokoll') && !(f?.namen ?? e.namen) ? { ...e.daten, wer: null } : e.daten;
+				schreiben(`event: ${e.art}\ndata: ${JSON.stringify(daten)}\n\n`);
+			});
 			const herz = setInterval(() => schreiben(': herzschlag\n\n'), HERZSCHLAG_MS);
 			herz.unref?.();
 			const schliessen = () => {

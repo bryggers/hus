@@ -680,8 +680,15 @@ export class Live {
 		this.#juengster.set(schluessel, Math.max(nr, this.#juengster.get(schluessel) ?? 0));
 	}
 
+	#nur_lesen() {
+		if (!this.#echt.nur_lesen) return false;
+		hinweis_zeigen({ text: 'Hus darf nur anzeigen. Den Zugriff änderst du in Home Assistant bei der Integration „Hus“.' }, 5000);
+		return true;
+	}
+
 	/** Schaltet und zeigt es sofort. `true`, wenn Home Assistant es angenommen hat. */
 	async tun(a: Auftrag, tipp = this.tipp()): Promise<boolean> {
+		if (this.#nur_lesen()) return false;
 		const stopp = a.was === 'stopp';
 		const ms = a.was === 'taste' || a.was === 'text' ? TASTE_GILT_MS : GILT_MS;
 		// Lamellen stellt man auch, während der Behang noch fährt. Was mit dem ist, und ob „Stopp“ ankam, will man trotzdem wissen. Haben alle nur Lamellen, ist es dasselbe.
@@ -759,6 +766,7 @@ export class Live {
 	}
 
 	async ablauf(id: string): Promise<boolean> {
+		if (this.#nur_lesen()) return false;
 		const tipp = this.tipp();
 		if (this.#zu_spaet(id, tipp, GILT_MS)) return false;
 		this.#vorne(`ablauf:${id}`, tipp.nr);

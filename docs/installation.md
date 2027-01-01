@@ -135,20 +135,37 @@ fließt im Energie-Dashboard seit 2025.12. Zwei Wege:
 - **Mit der Integration.** Wähle **Integration einrichten** oder öffne
   [Hus im Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bryggers&repository=hus-homeassistant&category=integration).
   Installiere die Integration und gib in Home Assistant die Adresse von Hus ein.
-  Lass den Schlüssel leer. Öffne den Link und vergleiche die Zahlen. Stimmen sie
-  überein, tippe als Erwachsener in Hus auf **Erlauben** und bestätige deine
-  Identität. Die Zahl gilt fünf Minuten. Bestätige in Home Assistant und lass
-  die Integration Benutzer und Token für Hus anlegen. Unter **Technik › Schlüssel
-  für Programme** kannst du den Zugang widerrufen oder für ältere Versionen
-  einen Schlüssel mit **schalten und lesen** anlegen.
+  Lass den Schlüssel leer. Öffne den Link und vergleiche die sechsstellige Zahl.
+  Sie gilt fünf Minuten. Stimmen die Zahlen überein, wähle die Freigaben und
+  tippe als Erwachsener in Hus auf **Erlauben**. Bestätige deine Identität.
+  Falls Hus noch keinen Zugang zu Home Assistant hat, aktiviere auch
+  **Rückverbindung erlauben**. Dann wählst du in Home Assistant **Nur anzeigen**
+  oder **Anzeigen und steuern**. Für beides legt die Integration ein eigenes
+  Systemkonto an. Mit **Später verbinden** kannst du das überspringen.
+
 - **Von Hand.** In Home Assistant einen eigenen Benutzer ohne Administratorrechte
   anlegen, für ihn unter **Sicherheit** ein langlebiges Zugriffstoken erstellen und in
   Hus eintragen. Die Schritte stehen auch dort. Danach diesen Benutzer im Browser wieder abmelden:
   Solange noch jemand mit ihm angemeldet ist, schreibt „Was war“ nur „Hus oder Home Assistant“.
 
-Mit diesem Token kann Hus alles, was ein gewöhnlicher Benutzer in Home Assistant darf, auch
-aufschließen. Feinere Rechte kennt Home Assistant nicht, nach Face ID fragt erst Hus. Der Token steht
-auch in jeder [Sicherung](#was-in-einer-sicherung-steckt).
+In Hus unter **Einstellungen › Technik › Freigaben** bestimmst du für jeden Zugang,
+was Home Assistant von Hus erfährt. Zunächst ist nur **Hauszustand lesen** aktiv.
+Damit siehst du Geräte, Räume, Maschinen und Abläufe. Du kannst Abläufe starten
+und nachholen oder Rollläden bewegen, sobald du die jeweilige Aktion erlaubst.
+Ein geschützter Ablauf bleibt gesperrt. Namen, Ereignisse aus dem Sicherheitsprotokoll
+und Passkey-Änderungen haben je einen eigenen Schalter. Alle drei sind anfangs aus.
+Änderungen wirken auch auf offene Verbindungen. Einen Zugang widerrufst du unter
+**Technik › Schlüssel für Programme**.
+
+Die Rückverbindung legt fest, was Hus in Home Assistant darf. **Nur anzeigen**
+liest die Zustände aller Geräte. Hus sendet keine Dienstaufrufe. **Anzeigen und
+steuern** gibt dem Konto die Rechte eines gewöhnlichen Benutzers, auch für
+Schlösser und Tore. Hus selbst fragt dafür nach dem Passkey. Den Modus wechselst
+du unter **Geräte & Dienste › Hus › Konfigurieren › Zugriff von Hus**. Die
+Freigabe für die Rückverbindung muss dafür in Hus aktiv sein. Wenn du sie
+ausschaltest, bleibt ein vorhandener Zugang bestehen. Über **Technik › Adresse und
+Token** trennst du ihn. Ein manuell eingetragener Token hat die Rechte seines
+Kontos. Der Token steht auch in jeder [Sicherung](#was-in-einer-sicherung-steckt).
 
 Sobald du Hus zum ersten Mal mit Adresse und Token verbindest, siehst du dein Haus auf „Jetzt“. Unter **Erste Schritte**
 führt dich „Räume ohne Etage“ zu den Zimmern, die noch keine Etage haben. Tippe auf ein Zimmer
@@ -785,7 +802,7 @@ Face ID neu ein.
 
 4. Konten aus der Seitenleiste haben kein Passwort. Eins bekommt jede Person
    [am Server](#ausgesperrt), mit ihrem Benutzernamen aus Home Assistant.
-5. In Hus unter **Einstellungen › Technik** einen Schlüssel anlegen, der schalten und lesen darf. In Home
+5. In Hus unter **Einstellungen › Technik** einen Schlüssel für **Home Assistant** anlegen und unter **Freigaben** die Rückverbindung erlauben. In Home
    Assistant unter **Einstellungen › Geräte & Dienste › Hus** im Menü ⋮ **Neu konfigurieren** wählen
    und die neue Adresse und den Schlüssel eintragen. Entitäten und Automationen bleiben.
 6. Unter **Konfigurieren** verbindet dieselbe Integration Hus wieder mit Home Assistant. Als App

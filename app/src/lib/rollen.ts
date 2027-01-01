@@ -33,8 +33,8 @@ export const ist_gruppe = (w: unknown): w is Gruppe => typeof w === 'string' && 
 const GRUPPE_VON: Partial<Record<Art, Gruppe>> = { klima: 'heizung', schalter: 'schalter', sauger: 'schalter', ventil: 'schalter', tv: 'fernseher', homepod: 'musik' };
 
 /** Darf diese Person etwas an dieser Art von Gerät tun? Ob auch öffnen, sagt `darf_oeffnen`. */
-export const darf_schalten = (rolle: Rolle, art: Art, nur_zeigen: readonly Gruppe[]) =>
-	(rolle === 'alles' || (rolle === 'kind' && KIND.includes(art))) && !nur_zeigen.includes(GRUPPE_VON[art] as Gruppe);
+export const darf_schalten = (rolle: Rolle, art: Art, nur_zeigen: readonly (Gruppe | 'alles')[]) =>
+	(rolle === 'alles' || (rolle === 'kind' && KIND.includes(art))) && !nur_zeigen.includes('alles') && !nur_zeigen.includes(GRUPPE_VON[art] as Gruppe);
 
 /** Kamerabilder sehen nur Erwachsene. */
 export const darf_kameras = (rolle: Rolle) => rolle === 'alles';
@@ -42,4 +42,4 @@ export const darf_kameras = (rolle: Rolle) => rolle === 'alles';
 /** Was an einem Gerät war und wodurch, sehen nur Erwachsene: Man läse daran ab, wann wer wo war. */
 export const darf_was_war = (rolle: Rolle) => rolle === 'alles';
 
-export const darf_oeffnen = (rolle: Rolle, nur_zeigen: readonly Gruppe[]) => rolle === 'alles' && !nur_zeigen.includes('oeffnen');
+export const darf_oeffnen = (rolle: Rolle, nur_zeigen: readonly (Gruppe | 'alles')[]) => rolle === 'alles' && !nur_zeigen.includes('alles') && !nur_zeigen.includes('oeffnen');

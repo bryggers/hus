@@ -6,7 +6,7 @@ import { SITZUNGS_COOKIE, WAND, benutzer_nach_namen, benutzer_uebernehmen, fuer_
 import { anmeldung_laden } from '#lib/server/anmeldung';
 import { anmeldung_konfig, konfig_der_umgebung } from '#lib/server/anmeldung_konfig';
 import { abgleich_wenn_faellig, alle_wenn_faellig } from '#lib/server/abgleich';
-import { schluessel_aufloesen } from '#lib/server/api_schluessel';
+import { darf, schluessel_aufloesen } from '#lib/server/api_schluessel';
 import { datenbank_schliessen } from '#lib/server/db';
 import { alle_programme_trennen } from '#lib/server/ereignisse';
 import { ausgesperrt } from '#lib/server/gaeste';
@@ -181,7 +181,7 @@ const bearbeiten: Handle = async ({ event, resolve }) => {
 	if (weg.startsWith('/api/') || weg === '/metrics') {
 		const s = bearer && (await schluessel_aufloesen(bearer));
 		if (!s) return json({ fehler: bearer ? 'Dieser Schlüssel gilt nicht (mehr).' : 'Hier geht es nur mit einem Schlüssel. Den gibt es in Hus unter Einstellungen › Technik.' }, { status: 401, headers: { 'www-authenticate': 'Bearer' } });
-		if (s.bereich === 'lesen' && !liest) return json({ fehler: 'Dieser Schlüssel darf nur lesen.' }, { status: 403 });
+		if (!darf(s, weg, event.request.method)) return json({ fehler: s.freigaben ? 'Dieser Zugriff ist in Hus nicht freigegeben. Prüfe Einstellungen › Technik › Freigaben.' : 'Dieser Schlüssel darf nur lesen.' }, { status: 403 });
 		event.locals.schluessel = s;
 		return resolve(event);
 	}
