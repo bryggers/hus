@@ -176,6 +176,8 @@ const bearbeiten: Handle = async ({ event, resolve }) => {
 	 * Prüfung der Herkunft. Eine Sitzung hilft hier nichts: Ein Kind bekäme sonst
 	 * über die Schnittstelle, was ihm die Oberfläche nicht zeigt.
 	 */
+	// Nur die Anfrage ist öffentlich. Erlauben darf sie ein Erwachsener unter /home-assistant.
+	if (weg === '/api/v1/home-assistant') return fertigen(await resolve(event));
 	if (weg.startsWith('/api/') || weg === '/metrics') {
 		const s = bearer && (await schluessel_aufloesen(bearer));
 		if (!s) return json({ fehler: bearer ? 'Dieser Schlüssel gilt nicht (mehr).' : 'Hier geht es nur mit einem Schlüssel. Den gibt es in Hus unter Einstellungen › Technik.' }, { status: 401, headers: { 'www-authenticate': 'Bearer' } });

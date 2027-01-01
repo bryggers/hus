@@ -85,6 +85,9 @@
 	{#snippet links(weg)}<button type="button" class="kopfknopf" onclick={weg}>Abbrechen</button>{/snippet}
 	{#snippet rechts()}<button type="submit" form={formular} class="kopfknopf fett" aria-disabled={sendet}>{sendet ? 'Prüft …' : 'Verbinden'}</button>{/snippet}
 
+	<a class="blatt-zeile" href={pfad('/home-assistant')} data-sveltekit-reload>Integration einrichten</a>
+	<p class="blatt-text">Die Integration legt Benutzer und Token für Hus in Home Assistant an.</p>
+	<h3 class="blatt-kopf">Mit eigenem Token</h3>
 	<form id={formular} onsubmit={verbinden} oninput={() => (fehler = null)} novalidate>
 		<div class="blatt-karte">
 			<label class="blatt-zeile">
@@ -111,9 +114,6 @@
 		{:else}
 			<p class="blatt-fussnote">„Verbinden“ prüft beides und sichert erst, wenn es passt.</p>
 		{/if}
-
-		<h3 class="blatt-kopf">Mit der Integration</h3>
-		<p class="blatt-text">Hast du in Home Assistant die Integration „Hus“, legt sie Benutzer und Token selbst an. Sie braucht dafür einen Schlüssel von Hus, den gibt es auf derselben Seite unter „Schlüssel für Programme“.</p>
 
 		<h3 class="blatt-kopf">Von Hand</h3>
 		<div class="blatt-karte">

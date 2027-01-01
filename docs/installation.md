@@ -117,7 +117,7 @@ dort die Integration nach einem neuen.
 ## Home Assistant verbinden
 
 Wähle auf „Jetzt“ den Eintrag **Erste Schritte › Mit Home Assistant verbinden**. Später findest
-du die Verbindung unter **Einstellungen › Technik › Adresse und Token**.
+du die Verbindung unter **Einstellungen › Technik › Home Assistant**.
 
 Als Adresse von Home Assistant genügt die IP-Adresse, etwa
 `192.168.1.10`, auch wenn es auf demselben Rechner läuft: Mit `localhost` meint ein
@@ -132,10 +132,15 @@ Hus braucht Home Assistant ab 2022.9, als App in Home Assistant oder mit der Int
 Etagen gibt es dort seit 2024.4, Termine und Wettervorhersage seit 2023.12, was gerade an Strom
 fließt im Energie-Dashboard seit 2025.12. Zwei Wege:
 
-- **Mit der Integration.** Dort einen Schlüssel anlegen, in Home Assistant die
-  Integration [Hus](https://github.com/bryggers/hus-homeassistant) hinzufügen und
-  Adresse und Schlüssel eintragen. Den Benutzer und den Token für Hus legt sie selbst
-  an.
+- **Mit der Integration.** Wähle **Integration einrichten** oder öffne
+  [Hus im Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bryggers&repository=hus-homeassistant&category=integration).
+  Installiere die Integration und gib in Home Assistant die Adresse von Hus ein.
+  Lass den Schlüssel leer. Öffne den Link und vergleiche die Zahlen. Stimmen sie
+  überein, tippe als Erwachsener in Hus auf **Erlauben** und bestätige deine
+  Identität. Die Zahl gilt fünf Minuten. Bestätige in Home Assistant und lass
+  die Integration Benutzer und Token für Hus anlegen. Unter **Technik › Schlüssel
+  für Programme** kannst du den Zugang widerrufen oder für ältere Versionen
+  einen Schlüssel mit **schalten und lesen** anlegen.
 - **Von Hand.** In Home Assistant einen eigenen Benutzer ohne Administratorrechte
   anlegen, für ihn unter **Sicherheit** ein langlebiges Zugriffstoken erstellen und in
   Hus eintragen. Die Schritte stehen auch dort. Danach diesen Benutzer im Browser wieder abmelden:

@@ -92,6 +92,8 @@ describe('Am Haus', () => {
 					const a = await rufen(art, adresse(w), { cookies: kekse.wand, ...(art === 'GET' ? {} : { body: { id: 'light.sofa', was: 'an' } }) });
 					// Ein Bild gibt es nur von Eingetragenen, hier von niemandem (unterwegs.test.ts).
 					if (a.status === 200 || (w === '/wand/bild/[nr]' && a.status === 404)) erlaubt.push(`${art} ${w}`);
+					// Der offene Anfang der Kopplung kennt keine Schaltbefehle. Eine Freigabe erfordert die Seite für Erwachsene.
+					else if (w === '/api/v1/home-assistant') expect(a.status, w).toBe(400);
 					else if (NUR_MIT_SCHLUESSEL.test(w)) expect(a.status, w).toBe(401);
 					else if (art === 'GET' && a.status === 303) expect(a.kopf.get('location'), w).toBe('/wand');
 					else expect(a.status, `${art} ${w}`).toBe(403);

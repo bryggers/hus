@@ -40,6 +40,21 @@ anfasst, und bleibt es, bis das in Hus jemand ausschaltet. Einem Schalter hört 
 | 502 | Home Assistant hat es nicht angenommen |
 | 503 | Hus ist gerade nicht mit Home Assistant verbunden |
 
+## Home Assistant verbinden
+
+`POST /api/v1/home-assistant` nimmt JSON ohne Anmeldung an.
+Mit `{"action":"start","app":"hus"}` erhält die Integration eine sechsstellige
+Zahl (`user_code`), einen geheimen `device_code` und die Frist `expires_in` in
+Sekunden. Nur die Zahl steht im Link `/home-assistant?code=123456`.
+Den Zugriff bestätigt ein Erwachsener in Hus.
+
+Mit `{"action":"redeem","app":"hus","device_code":"…"}` erhält die Integration
+einmalig `api_key` für den Bereich `haushalt`. Bis zur Freigabe antwortet die
+App mit 202. Bei fehlender Berechtigung oder vollem Schlüsselspeicher gilt 409,
+bei Ablehnung, Ablauf oder erneutem Abruf 410 und bei zu vielen Starts 429.
+Offene Anfragen verfallen nach fünf Minuten und bei einem Neustart.
+Verwende HTTPS oder ein vertrautes privates Netz.
+
 ## `GET /api/v1/info`
 
 ```json

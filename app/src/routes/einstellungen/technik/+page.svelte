@@ -180,7 +180,10 @@
 					{:else if weg}<button type="button" class="pille" aria-disabled={versucht} onclick={() => void erneut()}>{versucht ? 'Einen Moment …' : 'Erneut versuchen'}</button>{/if}
 				</div>
 			</li>
-			{#if !app}{@render weiter('Adresse und Token', v.url ? ohne_https(v.url) : 'noch nichts eingetragen', undefined, () => (offen = 'verbindung'))}{/if}
+			{#if !app}
+				<li><a class="zeile knopf" href={pfad('/home-assistant')}>Integration einrichten</a></li>
+				{@render weiter('Adresse und Token', v.url ? ohne_https(v.url) : 'noch nichts eingetragen', undefined, () => (offen = 'verbindung'))}
+			{/if}
 			<li><Schalter text="Sagen, wer es war" neben="Namen gehen mit nach Home Assistant" checked={v.namen} onchange={(w) => tun(`${HA}?/namen`, { an: an(w) })} /></li>
 			{#if v.wetter.alle.length}<Wahlzeile text="Wetter" wert={v.wetter.gewaehlt} von_selbst={v.wetter.von_selbst} gruppen={[{ l: v.wetter.alle }]} onwaehlen={(entity) => tun(`${HA}?/wetter`, { entity })} />{/if}
 		</ul>

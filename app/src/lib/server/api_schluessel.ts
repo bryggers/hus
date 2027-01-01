@@ -22,12 +22,12 @@ export const HOECHSTENS = 20;
 
 const hash = (klartext: string) => createHash('sha256').update(klartext).digest('hex');
 
-export async function schluessel_anlegen(o: { name: string; bereich: SchluesselBereich; von: string }) {
+export async function schluessel_anlegen(o: { name: string; bereich: SchluesselBereich; von: string }, tx: Pick<typeof db, '$count' | 'insert'> = db) {
 	const name = o.name.replace(/\s+/g, ' ').trim();
 	if (!name || name.length > 60) throw new EingabeFehler('Bitte einen Namen mit höchstens 60 Zeichen angeben.');
-	if ((await db.$count(apiSchluessel)) >= HOECHSTENS) throw new EingabeFehler(`Mehr als ${HOECHSTENS} Schlüssel gehen nicht. Bitte erst einen widerrufen.`);
+	if ((await tx.$count(apiSchluessel)) >= HOECHSTENS) throw new EingabeFehler(`Mehr als ${HOECHSTENS} Schlüssel gehen nicht. Bitte erst einen widerrufen.`);
 	const klartext = `hus_${randomBytes(24).toString('base64url')}`;
-	const [z] = await db
+	const [z] = await tx
 		.insert(apiSchluessel)
 		.values({ name, hash: hash(klartext), anfang: klartext.slice(0, 8), bereich: o.bereich, angelegtVon: o.von })
 		.returning({ id: apiSchluessel.id });

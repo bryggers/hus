@@ -207,6 +207,9 @@ const TABELLE: Record<string, Zeile> = {
 
 	/* Technik */
 	'Seite /einstellungen/technik': { alles: ['programme', 'adresse'] },
+	'Seite /home-assistant': ERWACHSENE,
+	'Aktion /home-assistant?/default': ERWACHSENE,
+	'POST /api/v1/home-assistant': JEDER,
 	'Seite /einstellungen/home-assistant': { ...FAMILIE, weiter: true },
 	'Seite /einstellungen/anmeldung': { ...FAMILIE, weiter: true },
 	'Aktion /einstellungen/home-assistant?/verbinden': ERWACHSENE,

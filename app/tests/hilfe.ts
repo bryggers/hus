@@ -106,6 +106,7 @@ export async function rufen(method: string, pfad: string, o: Optionen = {}) {
 		route: { id: weg_ids.find((w) => w.regel.test(entziffert(url.pathname)))?.id ?? null },
 		isDataRequest: !!o.daten,
 		cookies: { get: (n: string) => jar.get(n), set: (n: string, w: string) => (o.cookie_gesetzt?.(n, w), jar.set(n, w)), delete: (n: string) => jar.delete(n) },
+		setHeaders: () => {},
 		getClientAddress: () => o.von ?? '127.0.0.1'
 	};
 	const treffer = <T extends { regel: RegExp; namen: string[] }>(l: T[], p: string) => {
