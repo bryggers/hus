@@ -2,6 +2,8 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2027-01-02: **0.28.4 · Musik in offenen Räumen.** Die Wellen des HomePods und das Licht des Fernsehers enden im Grundriss nur noch an Wänden. Ein doppelter Tipp trifft auch im ersten Blatt keinen Knopf. Die Einträge darunter beschreiben alles einzeln.
+
 - 2027-01-02: **Doppelt getippt.** Wer beim Öffnen eines Blatts doppelt tippt, trifft auch im ersten Blatt nach dem Laden keinen Knopf darin.
 
 - 2027-01-02: **Musik in offenen Räumen.** Die Wellen des HomePods laufen im Grundriss in den nächsten Raum weiter, wenn keine Wand dazwischen steht. Das Licht des Fernsehers auch.
