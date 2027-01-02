@@ -420,7 +420,8 @@ stehen sie darunter. Rechts lässt sich die Wiedergabe pausieren oder fortsetzen
 steht hier, mit allen seinen Tasten.
 
 - **Im Grundriss** gehen vom [Platz des HomePods](einrichtung.md#homepods) feine violette Wellen aus.
-  Sie werden nach außen schwächer und enden an der ersten Wand. Wie beim Fernseher bleiben sie im Zimmer.
+  Sie werden nach außen schwächer und enden an der ersten Wand. Ist der Raum zum nächsten hin offen, laufen sie
+  dort weiter, ebenso das Licht des Fernsehers. Durch Türen gehen beide nicht.
   Ein Tipp auf den HomePod öffnet die Musik im Raum. Der Radius lässt sich im Geräteblatt einstellen.
 - **Im Raum** kann man auch den Titel wechseln und die Lautstärke um fünf Prozentpunkte ändern. Hus zeigt die
   Tasten, die das Gerät gerade unterstützt. Ein ruhender HomePod lässt sich hier nicht starten.

@@ -107,6 +107,23 @@ export function gegenueber(a: Kante, b: Kante): { abstand: number; von: number; 
 	const [von, bis] = [Math.max(a.von, b.von), Math.min(a.bis, b.bis)];
 	return abstand > -0.01 && abstand <= DICKSTE && bis - von > 0.02 ? { abstand: Math.max(0, abstand), von, bis } : null;
 }
+/** Näher beieinander steht zwischen zwei Räumen keine Wand. */
+export const OFFEN = 0.02;
+/** Alle Wände mehrerer Räume. Wo zwei ohne Wand ineinander übergehen, bleibt eine Lücke. */
+export function waende(raeume: Punkt[][]): Omit<Kante, 'innen'>[] {
+	const je = raeume.map(kanten);
+	return je.flatMap((eigene, i) => eigene.flatMap((k) => {
+		const offen = je.flatMap((l, j) => i === j ? [] : l.flatMap((n) => {
+			const g = gegenueber(k, n);
+			return g && g.abstand < OFFEN ? [{ ...g, drueben: n.lage }] : [];
+		}));
+		let rest: [number, number][] = [[k.von, k.bis]];
+		for (const g of offen) rest = rest.flatMap(([v, b]): [number, number][] => [[v, Math.min(b, g.von)], [Math.max(v, g.bis), b]]).filter(([v, b]) => b > v);
+		// Liegen sie nicht genau aneinander, schließt das den Spalt daneben.
+		const seiten = offen.filter((g) => g.abstand > 0).flatMap((g) => [g.von, g.bis].map((lage) => ({ quer: !k.quer, lage, von: Math.min(k.lage, g.drueben), bis: Math.max(k.lage, g.drueben) })));
+		return [...rest.map(([von, bis]) => ({ quer: k.quer, lage: k.lage, von, bis })), ...seiten];
+	}));
+}
 /** Was von einer Wand nach draußen zeigt. */
 export function nach_aussen(k: Kante, andere: Kante[]): Kante[] {
 	let frei: [number, number][] = [[k.von, k.bis]];

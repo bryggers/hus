@@ -638,8 +638,9 @@ Die Quelle, die den Stand meldet, liefert auch Lautstärke und Tasten (`supporte
 `planen()` wählt das Ziel und den Dienst. Der Plan folgt erst der Rückmeldung. Für die Rolle „Anzeige“
 gibt `fuer_die_wand.ts` nur die Zuordnung zum Plan und den Zustand weiter.
 
-Für die Wellen schneidet `schallfeld()` in `lib/musik.ts` die sichtbare Fläche aus dem gemeinsamen
-Umriss des Zimmers aus. Strahlen zu beiden Seiten jeder Ecke treffen auf die jeweils erste Wand.
+Für die Wellen schneidet `schallfeld()` in `lib/musik.ts` die Fläche aus, die man vom HomePod aus sieht.
+`waende()` in `lib/flaechen.ts` liefert dafür die Wände der Etage. Wo zwei Räume ohne Wand ineinander übergehen,
+bleibt eine Lücke. Strahlen zu beiden Seiten jedes Wandendes treffen auf die jeweils erste Wand.
 `Schall.svelte` zeichnet darin die Wellen mit dem eingestellten Radius. Dieselbe Zeichnung steht im
 Grundriss, im Raumausschnitt, an der Wand und als stumme Vorschau im Geräteblatt.
 

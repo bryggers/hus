@@ -215,10 +215,12 @@
 
 	/* ---------- Fernseher und andere Bildschirme ---------- */
 	/** Je Zimmer, in dem ein Fernseher an ist: wohin sein Licht fällt, und ob sich im Bild etwas bewegt. */
+	/** Wo Licht hinkann: An einer Wand endet es, in einen offenen Raum daneben fällt es hinein. */
+	const boden = $derived(stehend.flatMap((x) => (x.art === 'zimmer' ? x.feld : [])));
 	const fernsehlicht = $derived(
 		stehend.flatMap((x) => {
 			const [an, m] = [x.art === 'zimmer' ? fernseher(x) : [], x.moebel.find((y) => y.was === 'fernseher')];
-			return an.length && m ? [{ ...lichtkegel(m.feld, m.wand, x.feld), bewegt: an.some((g) => g.laeuft) }] : [];
+			return an.length && m ? [{ ...lichtkegel(m.feld, m.wand, boden), bewegt: an.some((g) => g.laeuft) }] : [];
 		})
 	);
 	/** Dazu die, von denen nur der Schein zu sehen ist: Das Gerät zeichnet der Plan nicht. An der Wand fehlen sie, dort ist es meist der, auf dem man das gerade liest. */
@@ -228,7 +230,7 @@
 			...(an_der_wand ? [] : blatt.bildschirme).flatMap((p) => {
 				const [g, [vx, vy]] = [haus.geraete[p.id], RICHTUNG[p.nach]];
 				const x = g?.an && !g.weg ? stehend.find((y) => y.art === 'zimmer' && y.feld.some((f) => drin(mehr(f, 0.005), [p.ort[0] + vx * 0.1, p.ort[1] + vy * 0.1]))) : undefined;
-				return x ? [{ ...nur_schein(p, x.feld), bewegt: g.art === 'tv' && !!g.laeuft, leiser: true }] : [];
+				return x ? [{ ...nur_schein(p, boden), bewegt: g.art === 'tv' && !!g.laeuft, leiser: true }] : [];
 			})
 			// Stehen für denselben Schirm zwei Geräte da, etwa Steckdose und Fernseher, leuchtet er einmal.
 		].filter((s, i, l) => l.findIndex((t) => t.d === s.d) === i)
@@ -454,8 +456,8 @@
 		{/each}
 		{#each [...grund, ...stehend] as x, i (i)}{@render zeichnung(x, i)}{/each}
 	</svg>
-	{#each musik as { x, id, ort, radius } (id)}
-		<Schall sicht={blatt.rahmen} umriss={x.umriss} {ort} {radius} />
+	{#each musik as { id, ort, radius } (id)}
+		<Schall sicht={blatt.rahmen} {blatt} {ort} {radius} />
 	{/each}
 	{#if !nur_bild}
 		{#each [...grund, ...stehend] as x (x.raum?.id ?? x)}{@render schild(x)}{/each}

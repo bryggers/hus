@@ -1,4 +1,4 @@
-import { drin, freier_platz, kanten, z, type Punkt } from './flaechen';
+import { drin, freier_platz, z, type Punkt, type waende } from './flaechen';
 import type { Zimmer } from './grundriss';
 import { im_raum, type Geraet, type Haus } from './haus';
 
@@ -42,26 +42,24 @@ export function musikorte(h: Haus, x: Zimmer) {
 }
 
 /**
- * Vom HomePod aus sichtbarer Boden. Nur an einer Ecke kann die erste getroffene Wand wechseln.
- * Knapp links und rechts daran vorbeischauen ergibt beide Enden des Schattens. Das Zimmer hat
- * einen gemeinsamen Umriss, auch wenn es aus mehreren aneinanderliegenden Rechtecken besteht.
+ * Vom HomePod aus sichtbarer Boden, auch im Raum nebenan, wenn keine Wand dazwischen steht (`waende` in lib/flaechen.ts).
+ * Nur am Ende einer Wand kann die erste getroffene wechseln. Knapp links und rechts daran vorbeischauen ergibt beide
+ * Enden des Schattens.
  */
-export function schallfeld(umriss: Punkt[], [x, y]: Punkt): Punkt[] {
-	if (umriss.length === 4) return umriss;
-	const waende = kanten(umriss);
-	const winkel = umriss.flatMap(([a, b]) => {
-		const w = Math.atan2(b - y, a - x);
+export function schallfeld(mauern: ReturnType<typeof waende>, [x, y]: Punkt): Punkt[] {
+	const winkel = mauern.flatMap(({ quer, lage, von, bis }) => [von, bis].flatMap((n) => {
+		const w = quer ? Math.atan2(lage - y, n - x) : Math.atan2(n - y, lage - x);
 		return [w - 1e-7, w + 1e-7];
-	});
-	return winkel.sort((a, b) => a - b).map((w) => {
+	}));
+	return winkel.sort((a, b) => a - b).flatMap((w): Punkt[] => {
 		const dx = Math.cos(w), dy = Math.sin(w);
-		let bis = Infinity;
-		for (const { quer, lage, von, bis: ende } of waende) {
+		let weit = Infinity;
+		for (const { quer, lage, von, bis } of mauern) {
 			const t = quer ? (lage - y) / dy : (lage - x) / dx;
-			if (t <= 0 || t >= bis) continue;
+			if (t <= 0 || t >= weit) continue;
 			const auf = quer ? x + t * dx : y + t * dy;
-			if (auf >= von && auf <= ende) bis = t;
+			if (auf >= von && auf <= bis) weit = t;
 		}
-		return [z(x + dx * bis), z(y + dy * bis)];
+		return Number.isFinite(weit) ? [[z(x + dx * weit), z(y + dy * weit)]] : [];
 	});
 }

@@ -1,11 +1,13 @@
 <script lang="ts">
 	/** Wie das Licht des Fernsehers, vom runden HomePod aus in alle Richtungen. Überall derselbe Maßstab wie im Plan. */
-	import type { Punkt, Rechteck } from '#lib/flaechen';
+	import { waende, type Punkt, type Rechteck } from '#lib/flaechen';
+	import type { Blatt } from '#lib/grundriss';
 	import { schallfeld } from '#lib/musik';
 
-	let { sicht, umriss, ort, radius }: { sicht: Rechteck; umriss: Punkt[]; ort: Punkt; radius: number } = $props();
+	let { sicht, blatt, ort, radius }: { sicht: Rechteck; blatt: Blatt; ort: Punkt; radius: number } = $props();
 	const id = $props.id();
-	const feld = $derived(schallfeld(umriss, ort).map((p) => p.join(',')).join(' '));
+	const mauern = $derived(waende(blatt.zimmer.flatMap((x) => x.art === 'zimmer' ? [x.umriss] : [])));
+	const feld = $derived(schallfeld(mauern, ort).map((p) => p.join(',')).join(' '));
 </script>
 
 <svg class="schall" viewBox={sicht.join(' ')} aria-hidden="true" focusable="false">

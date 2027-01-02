@@ -4,7 +4,7 @@ import { planen } from '#lib/server/plan';
 import { aenderung_fuer_die_wand, fuer_die_wand } from '#lib/server/fuer_die_wand';
 import { raum_stand, raum_zeile } from '#lib/hausbild';
 import { vorab } from '#lib/vorab';
-import { drin, umriss } from '#lib/flaechen';
+import { drin, umriss, waende } from '#lib/flaechen';
 import { musikorte, passt, schallfeld } from '#lib/musik';
 import { blatt_mit } from '#lib/raumplan';
 import { h, r } from './hilfe';
@@ -135,7 +135,7 @@ describe('Die Tasten am HomePod', () => {
 describe('Schall im Grundriss', () => {
 	it('endet an der ersten Wand und reicht in einem L nicht um die Ecke', () => {
 		const l = umriss([[0, 0, 6, 2], [0, 2, 2, 4]])!;
-		const feld = schallfeld(l, [4, 1]);
+		const feld = schallfeld(waende([l]), [4, 1]);
 		// Die Gerade durch die Innenecke (2, 2) trifft die linke Wand bei (0, 3).
 		expect(feld).toContainEqual([2, 2]);
 		expect(feld).toContainEqual([0, 3]);
@@ -143,13 +143,29 @@ describe('Schall im Grundriss', () => {
 	});
 	it('sieht zwischen den Teilen desselben Raums keine Wand', () => {
 		const u = umriss([[0, 0, 2, 2], [2, 0, 3, 2]])!;
-		expect(schallfeld(u, [1, 1])).toContainEqual([5, 2]);
+		expect(schallfeld(waende([u]), [1, 1])).toContainEqual([5, 2]);
 	});
 	it('bleibt auch im schmalen Durchgang eines U auf dem sichtbaren Boden', () => {
 		const u = umriss([[0, 0, 2, 4], [2, 3, 1, 1], [3, 0, 2, 4]])!;
-		const feld = schallfeld(u, [1, 3]);
+		const feld = schallfeld(waende([u]), [1, 3]);
 		expect(feld.flat().every(Number.isFinite)).toBe(true);
 		expect(feld).toContainEqual([5, 3]);
 		expect(feld).not.toContainEqual([5, 0]);
+	});
+	it('reicht ohne Wand dazwischen in den nächsten Raum, mit Wand nicht', () => {
+		const flur = umriss([[1, 0, 2, 3]])!;
+		const wohnen = (y: number) => umriss([[0, y, 6, 3]])!;
+		const offen = schallfeld(waende([flur, wohnen(3)]), [2, 2]);
+		expect(Math.max(...offen.map(([, y]) => y))).toBe(6);
+		// Neben der Öffnung steht die Wand noch: Die Gerade durch ihre Ecke (3, 3) begrenzt das Feld.
+		expect(offen).toContainEqual([3, 3]);
+		expect(offen).toContainEqual([6, 6]);
+		expect(offen).not.toContainEqual([6, 3]);
+		expect(Math.max(...schallfeld(waende([flur, wohnen(3.1)]), [2, 2]).map(([, y]) => y))).toBe(3);
+	});
+	it('findet durch einen Zentimeter Spalt zwischen offenen Räumen nicht hinaus', () => {
+		const feld = schallfeld(waende([umriss([[1, 0, 2, 3]])!, umriss([[0, 3.01, 6, 3]])!]), [2, 2.99]);
+		expect(Math.max(...feld.map(([, y]) => y))).toBe(6.01);
+		expect(feld.every(([x]) => x >= 0 && x <= 6)).toBe(true);
 	});
 });

@@ -38,7 +38,7 @@
 	<h3 class="blatt-kopf">Platz im Grundriss</h3>
 	<div class="zimmer">
 		<Planausschnitt {blatt} {haus} {sicht}>
-			<Schall {sicht} umriss={x.umriss} {ort} {radius} />
+			<Schall {sicht} {blatt} {ort} {radius} />
 		</Planausschnitt>
 		<button class="setzen" type="button" aria-label="Platz des HomePods. Mit den Pfeiltasten verschieben." onclick={tippen} onkeydown={schieben}></button>
 	</div>

@@ -4,7 +4,7 @@
  * Türen, Fenster und Möbel selbst; nennt sie nichts, teilt es auch die Etagen auf
  * (lib/vorschlag.ts). Rein und getestet; gezeichnet wird in components/Blatt.svelte.
  */
-import { drin, freier_platz, gegenueber, GEGENUEBER, huelle, kanten, kasten, mehr, platz_fuer, RICHTUNG, schneidet, schnitt, schraeg, umriss, verschoben, z, type Himmel, type Punkt, type Rechteck, type Richtung } from './flaechen';
+import { drin, freier_platz, gegenueber, GEGENUEBER, huelle, kanten, kasten, mehr, OFFEN, platz_fuer, RICHTUNG, schneidet, schnitt, schraeg, umriss, verschoben, z, type Himmel, type Punkt, type Rechteck, type Richtung } from './flaechen';
 import { etagen_folge } from './etagen';
 import { ist_tor, type Etage, type Haus, type Raum } from './haus';
 import { art_von, AUSSTATTUNG, type Stueckname, type Zimmerart } from './moebel';
@@ -378,7 +378,7 @@ function blatt_bauen(h: Quelle, { id, name, schluessel }: Pick<Blatt, 'id' | 'na
 			kanten(a.umriss).flatMap((k) =>
 				kanten(b.umriss).flatMap((n) => {
 					const g = gegenueber(k, n);
-					return g && g.abstand < 0.02 ? [k.quer ? `M${z(g.von)} ${k.lage}H${z(g.bis)}` : `M${k.lage} ${z(g.von)}V${z(g.bis)}`] : [];
+					return g && g.abstand < OFFEN ? [k.quer ? `M${z(g.von)} ${k.lage}H${z(g.bis)}` : `M${k.lage} ${z(g.von)}V${z(g.bis)}`] : [];
 				})
 			)
 		)

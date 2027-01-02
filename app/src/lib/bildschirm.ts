@@ -12,12 +12,12 @@ const AUF = 0.63;
 /** So weit vor der Wand ist die Scheibe (lib/moebel.ts). */
 const SCHEIBE = 0.1;
 const STRAHLEN = 40;
-/** Ein Millionstel Millimeter. Um so viel rechnet `kegel` jeden Teil des Zimmers größer: Stoßen zwei genau vor der Scheibe aneinander, ist dort keine Wand. */
+/** Ein Millionstel Millimeter. Um so viel rechnet `kegel` jeden Teil der Zimmer größer: Stoßen zwei genau vor der Scheibe aneinander, ist dort keine Wand. */
 const NAHT = 1e-9;
 
 export type Kegel = { d: string; mitte: Punkt; reicht: number };
 
-/** `mitte` und `breite` der Scheibe, dann, wohin sie schaut, wie weit das reicht, und `boden`: das Zimmer, in das sie leuchtet. */
+/** `mitte` und `breite` der Scheibe, dann, wohin sie schaut, wie weit das reicht, und `boden`: die Zimmer der Etage. Ohne Wand dazwischen leuchtet sie auch ins nächste. */
 function kegel(mitte: Punkt, breite: number, [vx, vy]: Punkt, reicht: number, boden: readonly Rechteck[]): Kegel {
 	const zimmer = boden.map(([x, y, b, t]): Rechteck => [x - NAHT, y - NAHT, b + 2 * NAHT, t + 2 * NAHT]);
 	const strahl = (n: number): [von: Punkt, bis: Punkt] => {
@@ -33,7 +33,7 @@ function kegel(mitte: Punkt, breite: number, [vx, vy]: Punkt, reicht: number, bo
 	return { d: `M${[l[0][0], ...l.map(([, bis]) => bis), l[STRAHLEN][0]].map((p) => p.map(z).join(' ')).join('L')}z`, mitte, reicht: z(reicht) };
 }
 
-/** Ein Fernseher, der als Möbel dasteht. `feld` und `wand` wie dort, `boden` ist das Zimmer, in dem er steht. */
+/** Ein Fernseher, der als Möbel dasteht. `feld` und `wand` wie dort, `boden` sind die Zimmer der Etage. */
 export function lichtkegel([x, y, b, t]: Rechteck, wand: Richtung, boden: readonly Rechteck[]): Kegel {
 	const w = (DREHUNG[wand] * Math.PI) / 180;
 	/** Wohin die Scheibe schaut. */

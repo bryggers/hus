@@ -85,10 +85,10 @@
 </script>
 
 {#snippet schall()}
-	{#if sicht && zimmer}
+	{#if blatt && sicht}
 		{#each musik as { id, ort, radius } (id)}
 			{@const p = im_bild(ort)}
-			<Schall {sicht} umriss={zimmer.umriss} {ort} {radius} />
+			<Schall {sicht} {blatt} {ort} {radius} />
 			<a class="lautsprecher" href="#musik" aria-label="Zur Musik" style:left="{p.x}%" style:top="{p.y}%" onclick={(e) => e.stopPropagation()}></a>
 		{/each}
 	{/if}
