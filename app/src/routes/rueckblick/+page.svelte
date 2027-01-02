@@ -232,9 +232,14 @@
 		color: var(--akzent);
 	}
 
+	.abspielen:disabled {
+		background: var(--ruhend);
+	}
+
 	.abspielen:disabled,
 	.rund[aria-disabled='true'] {
-		opacity: 0.35;
+		color: var(--text-zweit);
+		cursor: default;
 	}
 
 	.leiste {

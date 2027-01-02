@@ -533,7 +533,7 @@ button {
 
 /* Unter dem Finger werden Zeilen grau (siehe dort), alle übrigen Knöpfe blasser,
    überall gleich stark. Was hier ausgenommen ist, wird selbst grau. */
-button:active:not(:disabled, .zeile, .kern, .blatt-zeile, .blatt-knopfzeile, .segmente > *, .gruppe-knoepfe > *, [role='menuitem'], [role='checkbox'], .szene, .name, .tasten > *, .pad > *, .wecken),
+button:active:not(:disabled, [aria-disabled='true'], .zeile, .kern, .blatt-zeile, .blatt-knopfzeile, .segmente > *, .gruppe-knoepfe > *, [role='menuitem'], [role='checkbox'], .szene, .name, .tasten > *, .pad > *, .wecken),
 a:is(.zurueck, .voll, .ton, .haupt, .neben, .knopf-voll, .mehr, .verweis):active,
 p a:active {
 	opacity: 0.6;
@@ -843,7 +843,7 @@ button.zeile:active,
 }
 
 .zeile.knopf:is(:disabled, [aria-disabled='true']) {
-	color: var(--ruhend-inhalt);
+	color: var(--text-zweit);
 }
 
 /* --- Große Schrift --------------------------------------------------------- */
@@ -1692,7 +1692,7 @@ html.einstellungen-offen body {
 
 /* `aria-disabled`, solange etwas läuft: Mit `disabled` verlöre der Knopf den Fokus, und VoiceOver begänne wieder oben. */
 .pille:is(:disabled, [aria-disabled='true']) {
-	color: var(--ruhend-inhalt);
+	color: var(--text-zweit);
 	cursor: default;
 }
 

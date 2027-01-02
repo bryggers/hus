@@ -94,8 +94,8 @@
 	}
 
 	.inhalt :global(.haupt) {
-		background: var(--akzent);
-		color: var(--text-auf-akzent);
+		background: var(--akzent-voll);
+		color: var(--text-auf-voll);
 	}
 
 	.inhalt :global(:is(a, button, input).neben) {
@@ -103,8 +103,9 @@
 		color: var(--akzent);
 	}
 
-	.inhalt :global(:is(.haupt, .neben):disabled) {
-		opacity: 0.5;
+	.inhalt :global(:is(a, button, input):is(.haupt, .neben):is(:disabled, [aria-disabled='true'])) {
+		background: var(--ruhend);
+		color: var(--text-zweit);
 		cursor: default;
 	}
 

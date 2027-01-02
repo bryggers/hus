@@ -656,8 +656,8 @@
 	}
 
 	.blatt :global(.kopfknopf.fett) {
-		background: var(--akzent);
-		color: var(--text-auf-akzent);
+		background: var(--akzent-voll);
+		color: var(--text-auf-voll);
 		font-weight: 600;
 	}
 
@@ -665,7 +665,7 @@
 	.blatt :global(.kopfknopf:is(:disabled, [aria-disabled='true'])),
 	.blatt .rechts.ruht :global(.kopfknopf[type='submit']) {
 		background: var(--ruhend);
-		color: var(--ruhend-inhalt);
+		color: var(--text-zweit);
 		cursor: default;
 	}
 

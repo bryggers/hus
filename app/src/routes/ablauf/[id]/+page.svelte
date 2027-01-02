@@ -312,8 +312,9 @@
 		cursor: pointer;
 	}
 
-	.los:active,
 	.los:is(:disabled, [aria-disabled='true']) {
-		opacity: 0.6;
+		background: var(--ruhend);
+		color: var(--text-zweit);
+		cursor: default;
 	}
 </style>

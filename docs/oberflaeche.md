@@ -31,6 +31,8 @@ In den Einstellungen springt ⌘F oder Strg+F in die sichtbare Suche, am iPad un
 
 Fehlermeldungen nutzen dasselbe Rot wie Störungen, „verbunden“ und erledigte Schritte dasselbe Grün. Ob eine Tür offen steht, zeigt weiter das eigene Orange des Hauses.
 
+Der Hauptknopf trägt weiße Schrift auf kräftigem Schiefer. Bei erhöhtem Kontrast im Dunkeln ist die Schrift dunkel auf hellem Grund. Solange Hus auf eine Antwort wartet, ist der Knopf grau. Das gilt auch beim Start eines Ablaufs und während der Rückblick lädt.
+
 ## Ansichten
 
 | Ansicht | Inhalt |

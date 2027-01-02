@@ -354,12 +354,22 @@
 		opacity: 0.9;
 	}
 
-	.ablauf:active {
+	.ablauf:active:not([aria-disabled='true']) {
 		opacity: 0.75;
 	}
 
 	.ablauf[aria-disabled='true'] {
-		opacity: 0.6;
+		background: var(--ruhend);
+		color: var(--text-zweit);
+		cursor: default;
+	}
+
+	.ablauf[aria-disabled='true'] > :global(svg) {
+		color: inherit;
+	}
+
+	.ablauf[aria-disabled='true'] span span {
+		opacity: 1;
 	}
 
 	@media (prefers-contrast: more) {

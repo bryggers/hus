@@ -19,7 +19,8 @@
 				--text: #1c1c1e;
 				--zweit: #66666a;
 				--warnung: #a14d00;
-				--akzent: #3d5573;
+				--akzent-voll: #3d5573;
+				--text-auf-voll: #ffffff;
 			}
 			@media (prefers-color-scheme: dark) {
 				:root {
@@ -27,7 +28,7 @@
 					--text: #f2f2f7;
 					--zweit: #98989f;
 					--warnung: #ffb340;
-					--akzent: #4b6485;
+					--akzent-voll: #4b6485;
 				}
 			}
 			html,
@@ -74,8 +75,8 @@
 				margin-top: 12px;
 				padding: 0 24px;
 				border-radius: 999px;
-				background: var(--akzent);
-				color: #ffffff;
+				background: var(--akzent-voll);
+				color: var(--text-auf-voll);
 				font-weight: 600;
 				line-height: 52px;
 				text-decoration: none;
