@@ -141,7 +141,7 @@
 		color: var(--offen);
 	}
 	.sy.gut {
-		color: var(--signal-gut);
+		color: var(--schwere-behoben);
 	}
 	.sy.akzent {
 		color: var(--akzent);

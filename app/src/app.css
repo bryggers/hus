@@ -67,13 +67,6 @@
 	--einspeisung: #2b8a4b;
 	--speicher: #7a7a80; /* ohne eigene Farbe: Er steht hinter den dreien zurück */
 
-	/* --- Signale ----------------------------------------------------- */
-	/* Nie allein tragend. color.md > Inclusive color: "Avoid relying
-	   solely on color to differentiate between objects, indicate
-	   interactivity, or communicate essential information." */
-	--signal-gut: #17541f; /* 8.1:1 */
-	--signal-leer: #9b1c1c; /* 7.5:1 */
-
 	/* --- Abstaende ---------------------------------------------------- */
 	/* Vierer-Raster. Der Seitenrand 16px entspricht dem iOS-Standard. */
 	--raum-1: 4px;
@@ -200,9 +193,6 @@
 
 		--ruhend: #2c2c2e;
 		--ruhend-inhalt: #8e8e93;
-
-		--signal-gut: #6fd97e;
-		--signal-leer: #ff6b6b;
 
 		--schatten-schwebend: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.5);
 	}
@@ -475,11 +465,12 @@ a[href^='/'] img {
 	}
 }
 
-/* --- Warnung und Fehler --------------------------------------------- */
-/* Nie allein tragend: Ein Symbol oder Wort steht immer dabei. */
+/* Zustände haben neben der Farbe immer ein Zeichen oder einen Text. */
 :root {
 	--schwere-kritisch: #c4161c; /* 6.0:1 auf weiss */
 	--schwere-warnung: #a14d00; /* 5.6:1 */
+	--schwere-info: #0a5cad; /* 6.6:1 */
+	--schwere-behoben: #17541f; /* 8.1:1 */
 	--schwere-kritisch-leise: #fde8e8;
 	--schwere-warnung-leise: #fdf0e1;
 }
@@ -487,6 +478,8 @@ a[href^='/'] img {
 	:root {
 		--schwere-kritisch: #ff6961;
 		--schwere-warnung: #ffb340;
+		--schwere-info: #70b4ff;
+		--schwere-behoben: #6fd97e;
 		--schwere-kritisch-leise: #3a1517;
 		--schwere-warnung-leise: #3a2810;
 	}

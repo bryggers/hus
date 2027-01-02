@@ -61,5 +61,5 @@
 	}
 
 	strong { color: var(--text); }
-	p[role="alert"] { color: var(--signal-leer); }
+	p[role="alert"] { color: var(--schwere-kritisch); }
 </style>

@@ -29,6 +29,8 @@ Backofen, ein Stromausfall.
 
 In den Einstellungen springt ⌘F oder Strg+F in die sichtbare Suche, am iPad und Mac auch links neben der geöffneten Seite. Bei Tab und beim Tastenkürzel bekommt die ganze Kapsel einen Rahmen. Ist ein Blatt offen, sucht das Kürzel nur darin.
 
+Fehlermeldungen nutzen dasselbe Rot wie Störungen, „verbunden“ und erledigte Schritte dasselbe Grün. Ob eine Tür offen steht, zeigt weiter das eigene Orange des Hauses.
+
 ## Ansichten
 
 | Ansicht | Inhalt |

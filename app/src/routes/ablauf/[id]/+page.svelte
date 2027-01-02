@@ -267,7 +267,7 @@
 	}
 
 	.gut > :global(svg) {
-		color: var(--signal-gut);
+		color: var(--schwere-behoben);
 	}
 
 	.haengt > :global(svg) {

@@ -799,7 +799,7 @@
 	}
 
 	.blatt :global(.blatt-rot) {
-		color: var(--signal-leer);
+		color: var(--schwere-kritisch);
 	}
 
 	.blatt :global(.blatt-fussnote) {
@@ -811,7 +811,7 @@
 
 	/* Was der Server am Blatt auszusetzen hat, steht an derselben Stelle – in Rot. */
 	.blatt :global(.blatt-fussnote.blatt-fehler) {
-		color: var(--signal-leer);
+		color: var(--schwere-kritisch);
 	}
 
 	/* Dunkel liegt die Seite auf Schwarz, und `--flaeche-tief` ist dort
