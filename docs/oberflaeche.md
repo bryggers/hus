@@ -715,6 +715,10 @@ Was man dabei leicht wieder kaputtmacht:
 - **Haptik** gibt iOS seit 26.5 nur, wenn der Finger selbst ein Label trifft, zu dem ein `<input switch>` gehört. Aus Code
   ausgelöst bleibt es stumm. Der Schalter muss im Label liegen, sonst tut der Knopf mit VoiceOver nichts. Und das Label muss
   den Tipp überleben: Baut ihn jemand im selben Augenblick neu, ist nichts zu spüren.
+- **Der Doppeltipp auf das, was ein Blatt öffnet,** zählt 350 ms ab dem ersten Aufsetzen (`lib/dialog.ts`). Ein Tastendruck
+  dazwischen hebt ihn auf: Nach Escape gilt der erste Tipp auf die Rückfrage.
+- **Namen für Felder** in Blättern setzt `feldnamen` in `Formblatt.svelte` von selbst an das Feld. Einen Namen, den ein Feld
+  selbst mitbringt, lässt es stehen.
 - **Blätter haben `overflow: clip`,** nicht `hidden`: Sonst rollt Safari den Dialog zum Knopf mit dem Fokus, während das Blatt
   noch draußen ist, und alles kommt zu hoch herein.
 - **`invalidate` ohne Netz** ersetzt die ganze Seite durch die Fehlerseite, samt dem, was in einem Blatt getippt war. Deshalb
