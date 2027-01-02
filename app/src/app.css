@@ -568,7 +568,9 @@ html.zeiger :focus-visible:not(input, textarea, select) {
 	outline: none;
 }
 
-:focus-visible {
+:focus-visible,
+html:not(.zeiger) .suchfeld:has(input:focus),
+html:not(.zeiger) .blatt-feld[enterkeyhint='search']:focus {
 	outline: 3px solid var(--akzent);
 	outline-offset: 2px;
 }
@@ -1600,7 +1602,7 @@ html.einstellungen-offen body {
 	margin-bottom: var(--raum-4);
 	padding: 0 0 0 var(--raum-4);
 	border-radius: var(--radius-rund);
-	background: color-mix(in srgb, var(--text) 8%, transparent);
+	background: var(--ruhend);
 	color: var(--text-zweit);
 }
 
@@ -1621,7 +1623,8 @@ html.einstellungen-offen body {
 	appearance: none;
 }
 
-.suchfeld input::placeholder {
+.suchfeld input::placeholder,
+.blatt-feld[enterkeyhint='search']::placeholder {
 	color: var(--text-zweit);
 	opacity: 1;
 }
@@ -1639,7 +1642,7 @@ html.einstellungen-offen body {
 	padding: 0;
 	border: none;
 	background: none;
-	color: var(--text-dritt);
+	color: var(--text-zweit);
 	cursor: pointer;
 }
 

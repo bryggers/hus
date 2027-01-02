@@ -26,6 +26,7 @@
 	import { verlasse, wieder_da, wo_war, zurueck_zur_liste } from '#lib/wo_war';
 	import { ort as ort_von } from '#lib/ebenen';
 	import { aufgesetzt, doppelklick, gehalten } from '#lib/doppelklick';
+	import { suchziel } from '#lib/eingabe';
 	import { nicht_oeffnen } from '#lib/fallen';
 	import { fahrt } from '#lib/fahrt';
 	import { ist_stopp } from '#lib/griff';
@@ -286,11 +287,22 @@
 
 	/*
 	 * Am Mac und am iPad mit Tastatur: 1 bis 4 und ⌘1 bis ⌘4 wechseln die
-	 * Bereiche (⌘ wie in Styr), ⌘F springt in die Suche der Seite, wo es eine
+	 * Bereiche (⌘ wie in Styr), ⌘F springt in die Suche im Blatt oder auf der Seite, wo es eine
 	 * gibt. ctrl ⌘ S blendet die Seitenleiste ein und aus.
 	 */
 	function taste(e: KeyboardEvent) {
 		if (e.altKey || e.shiftKey || e.defaultPrevented || ohne_leiste) return;
+		if (e.metaKey !== e.ctrlKey && e.key.toLowerCase() === 'f') {
+			// Am iPad und Mac steht die Suche der Einstellungen links neben dem Hauptinhalt.
+			const links = document.querySelector<HTMLInputElement>('aside input[type="search"]');
+			const feld = suchziel() ?? (!document.querySelector('dialog[open]') && links?.getClientRects().length ? links : null);
+			if (!feld) return;
+			e.preventDefault();
+			document.documentElement.classList.remove('zeiger');
+			feld.focus();
+			feld.select();
+			return;
+		}
 		if (document.querySelector('dialog[open]')) return;
 		if (e.metaKey && e.ctrlKey) {
 			if (e.key.toLowerCase() === 's' && breit()) {
@@ -304,13 +316,6 @@
 			if (i >= 0) {
 				e.preventDefault();
 				void goto(pfad(TABS[i].href));
-			} else if (e.key.toLowerCase() === 'f') {
-				// In den Einstellungen steht es am iPad links, am iPhone auf der Seite: Es zählt das sichtbare.
-				const feld = [...document.querySelectorAll<HTMLInputElement>('input[type="search"]')].find((x) => x.getClientRects().length);
-				if (!feld) return;
-				e.preventDefault();
-				feld.focus();
-				feld.select();
 			}
 			return;
 		}

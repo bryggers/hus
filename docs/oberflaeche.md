@@ -27,6 +27,8 @@ den Start.
 Alles andere ist ruhig. Akzent ist Schiefer `#3D5573`, dunkel `#A9BDD6`. Rot steht nur da, wo es eilt: ein [Melder](#melder), ein Schloss, das klemmt, ein vergessener
 Backofen, ein Stromausfall.
 
+In den Einstellungen springt ⌘F oder Strg+F in die sichtbare Suche, am iPad und Mac auch links neben der geöffneten Seite. Bei Tab und beim Tastenkürzel bekommt die ganze Kapsel einen Rahmen. Ist ein Blatt offen, sucht das Kürzel nur darin.
+
 ## Ansichten
 
 | Ansicht | Inhalt |
