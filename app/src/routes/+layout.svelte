@@ -600,8 +600,10 @@
 			outline-offset: -2px;
 		}
 
-		.tabs a:active .symbol {
-			transform: scale(0.9);
+		@media (prefers-reduced-motion: no-preference) {
+			.tabs a:active .symbol {
+				transform: scale(0.9);
+			}
 		}
 
 		/* Ohne Wort größer, etwa wie Styr (rund 26 px). */

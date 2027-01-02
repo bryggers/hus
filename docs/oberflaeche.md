@@ -677,6 +677,8 @@ das nicht: Sie hören nur auf Wischen zur Seite.
 
 ## Wie es sich anfühlt
 
+Bei „Bewegung reduzieren“ bleiben die Zeichen in der Leiste beim Drücken gleich groß.
+
 Blätter, Zeilen und Seitenwechsel sollen sich verhalten wie in iOS. Dafür gibt es eigene Bausteine, die Begründung steht im
 Kopf jeder Datei:
 
