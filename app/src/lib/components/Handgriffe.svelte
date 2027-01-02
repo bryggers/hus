@@ -49,7 +49,7 @@
 		flex-wrap: wrap;
 		gap: var(--raum-2);
 		margin-top: 0 !important;
-		padding-left: 40px;
+		padding-left: calc(var(--text-nach-zeichen) - var(--raum-4));
 	}
 
 	/* Gleich breit. Zu dritt wird der Rand schmaler, und erst wo auch das nicht reicht, bricht die Reihe um. */

@@ -707,6 +707,10 @@ main > :is(h1, .zusammenfassung, .stand, .unter, .jahr, .treffer, .filter) + .gr
 	overflow: hidden;
 }
 
+.liste > li:has(> .zeile > .sy, > .zeile > .kern > .sy) {
+	--trenner-links: var(--text-nach-zeichen);
+}
+
 .liste > li + li > .zeile::before,
 .liste > li + li > form > .zeile::before,
 .liste > li + li > .huelle > .inhalt > .zeile::before {
@@ -883,7 +887,8 @@ button.zeile:active,
 	--ab-ax5: clamp(0px, 1em - 52px, 1px);
 	/* Zeichen vor einer Zeile (Zeile.svelte, Schalter.svelte) wachsen mit, bis
 	   sie dem Text den Platz nähmen. */
-	--kaestchen: round(clamp(30px, 1.76rem, 52px), 1px);
+	--kaestchen: round(clamp(29px, 1.7rem, 52px), 1px);
+	--text-nach-zeichen: calc(14px + var(--kaestchen) + var(--raum-3));
 }
 
 /* Leisten wachsen kaum mit, der Inhalt darunter schon (typography.md: „they don’t
@@ -979,11 +984,6 @@ h2.kopf {
 	/* Noch schmaler liest sich eine Spalte nicht mehr, dann rückt der Wert auch darunter. */
 	.zeile > :is(.inhalt, .haupt) {
 		min-width: min(7.5em, 100%);
-	}
-
-	/* Die Trennlinie beginnt beim Text, auch wenn das Zeichen davor gewachsen ist. */
-	.liste > li:has(.zeile > .sy) {
-		--trenner-links: calc(var(--raum-4) + var(--kaestchen) + var(--raum-3));
 	}
 
 	.liste > li:has(.zeile > .bild) {
@@ -1090,44 +1090,22 @@ h2.kopf {
 			flex-basis: 100%;
 		}
 
-		.liste > li:has(.zeile > :is(.sy, .bild)) {
+		.liste > li:has(> .zeile > :is(.sy, .bild), > .zeile > .kern > .sy) {
 			--trenner-links: var(--raum-4);
 		}
 	}
 }
 
-/* Die Zeichen stehen in Pixeln da, 26 in 30. Über Standardgröße wachsen Kasten,
-   Zeichen und Einzug der Trennlinie zusammen. Maß und Einzug stehen am Element
-   selbst, deshalb mit Nachdruck. */
+/* Über Standardgröße wachsen die Zeichen mit dem Kästchen. */
 @container style(--ab-xl: 1px) {
-	.zeile span.sy {
-		width: var(--kaestchen);
-	}
-
 	.zeile span.sy > svg {
-		width: calc(var(--kaestchen) * 0.87) !important;
-		height: calc(var(--kaestchen) * 0.87) !important;
-	}
-
-	.zeile span.sy.licht {
-		height: var(--kaestchen);
+		width: calc(var(--kaestchen) * 26 / 29) !important;
+		height: calc(var(--kaestchen) * 26 / 29) !important;
 	}
 
 	.zeile span.sy.licht > svg {
-		width: calc(var(--kaestchen) * 0.6) !important;
-		height: calc(var(--kaestchen) * 0.6) !important;
-	}
-
-	.liste > li:has(.zeile > .sy, .zeile > .kern > .sy) {
-		--trenner-links: calc(14px + var(--kaestchen) + var(--raum-3)) !important;
-	}
-}
-
-@container style(--ab-ax3: 1px) {
-	@media (max-width: 767px) {
-		.liste > li:has(.zeile > .sy):not(:has(.kern)) {
-			--trenner-links: 14px !important;
-		}
+		width: calc(var(--kaestchen) * 18 / 29) !important;
+		height: calc(var(--kaestchen) * 18 / 29) !important;
 	}
 }
 

@@ -92,11 +92,11 @@
 <style>
 	/* Eingerückt wie der Text der Zeile darüber: Sie gehören zu ihr. */
 	.grenze {
-		--trenner-links: 56px;
+		--trenner-links: var(--text-nach-zeichen);
 	}
 
 	.grenze .zeile {
-		padding-left: 56px;
+		padding-left: var(--text-nach-zeichen);
 	}
 
 	.ziel {

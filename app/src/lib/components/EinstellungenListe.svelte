@@ -134,7 +134,7 @@
 			<ul class="liste">
 				{#each treffer.raeume as r (r.id)}{@render raumzeile(r.id, r.name)}{/each}
 				{#each treffer.ziele as z (z.href + z.text)}
-					<li style:--trenner-links="54px">
+					<li>
 						<a class="zeile ziel" href={pfad(z.href)}>
 							<span class="sy"><Symbol name={z.symbol} groesse="24px" /></span>
 							<span class="inhalt"><span class="haupt">{z.text}</span><span class="neben">{z.wo}</span></span>
@@ -237,7 +237,8 @@
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 26px;
+		width: var(--kaestchen);
+		margin-left: -2px;
 		color: var(--text-zweit);
 	}
 

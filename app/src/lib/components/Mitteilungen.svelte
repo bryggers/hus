@@ -158,7 +158,7 @@
 		<h2>Melden, wenn fertig</h2>
 		<ul class="liste">
 			{#each maschinen as m (m.id)}
-				<li style:--trenner-links="58px"><Schalter symbol={m.symbol} text={m.name} checked={m.an} onchange={(an) => waehlen(m.id, an)} /></li>
+				<li><Schalter symbol={m.symbol} text={m.name} checked={m.an} onchange={(an) => waehlen(m.id, an)} /></li>
 			{/each}
 			{#if erwachsen}<li><a class="zeile knopf" href={pfad('/einstellungen/maschinen')}>Maschinen einrichten</a></li>{/if}
 		</ul>
@@ -236,7 +236,7 @@
 		<h2>Melden, wenn etwas nicht stimmt</h2>
 		<ul class="liste">
 			{#each stoerung as m (m.id)}
-				<li style:--trenner-links="58px"><Schalter symbol={m.symbol} text={m.name} checked={m.an} onchange={(an) => waehlen(m.id, an)} /></li>
+				<li><Schalter symbol={m.symbol} text={m.name} checked={m.an} onchange={(an) => waehlen(m.id, an)} /></li>
 			{/each}
 		</ul>
 		<p class="fuss">{[wobei, ruhe && stoerung.some((m) => m.not_aus) && `Einen Not-Aus in der Nacht sagt Hus um ${stunden.bis} Uhr, wenn er dann noch besteht.`, letzter === 'stoerung' && FUER_WEN].filter(Boolean).join(' ')}</p>
@@ -248,7 +248,7 @@
 		<h2>Melden, wenn eine Heizung läuft</h2>
 		<ul class="liste">
 			{#each heizung as h (h.id)}
-				<li style:--trenner-links="58px"><Schalter symbol={h.symbol} text={h.name} checked={h.an} onchange={(an) => waehlen(h.id, an)} /></li>
+				<li><Schalter symbol={h.symbol} text={h.name} checked={h.an} onchange={(an) => waehlen(h.id, an)} /></li>
 			{/each}
 		</ul>
 		<p class="fuss">{['Kommt, wenn sie angeht und wenn sie wieder aus ist, auch nachts.', letzter === 'heizung' && FUER_WEN].filter(Boolean).join(' ')}</p>
@@ -260,7 +260,7 @@
 		<h2>Melden, wenn niemand da ist</h2>
 		<ul class="liste">
 			{#each abwesend as a (a.id)}
-				<li style:--trenner-links="58px"><Schalter symbol={a.symbol} text={a.name} checked={a.an} onchange={(an) => waehlen(a.id, an)} /></li>
+				<li><Schalter symbol={a.symbol} text={a.name} checked={a.an} onchange={(an) => waehlen(a.id, an)} /></li>
 			{/each}
 		</ul>
 		<p class="fuss">Kommt sofort{ruhe && mit_ruhe ? ', auch nachts' : ''}. {FUER_WEN}</p>

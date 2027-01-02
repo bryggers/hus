@@ -172,7 +172,7 @@
 	<section class="gruppe" id="verbindung">
 		<h2>Home Assistant</h2>
 		<ul class="liste">
-			<li style:--trenner-links="56px">
+			<li>
 				<div class="zeile umbruch stand" class:lang={!!grund}>
 					<span class="sy {stand.ton}"><Symbol name={stand.symbol} gefuellt groesse="26px" /></span>
 					<span class="inhalt" {...EIN_SATZ}><span class="haupt">{stand.titel}</span><span class="neben">{stand.neben}</span></span>
@@ -287,7 +287,7 @@
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 30px;
+		width: var(--kaestchen);
 		color: var(--text-zweit);
 	}
 

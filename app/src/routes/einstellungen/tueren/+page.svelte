@@ -227,12 +227,11 @@
 {/snippet}
 
 <style>
-	li {
-		--trenner-links: 54px;
-	}
-
 	.sy {
-		display: inline-flex;
+		display: grid;
+		place-items: center;
+		width: var(--kaestchen);
+		margin-left: -2px;
 		flex: none;
 		color: var(--text-zweit);
 	}

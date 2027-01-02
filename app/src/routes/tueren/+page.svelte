@@ -93,7 +93,7 @@
 			<h2 class="kopf">Kameras</h2>
 			<ul class="liste">
 				{#each kameraschalter as g (g.id)}
-					<li style:--trenner-links="56px">
+					<li>
 						<Schalter
 							text={g.name}
 							symbol={g.an ? 'kamera' : 'kamera-aus'}

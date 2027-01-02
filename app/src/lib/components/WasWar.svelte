@@ -32,7 +32,7 @@
 {#if l.length === 1}
 	<Zeile symbol="uhr" titel="Was war?" href={geraet_pfad(l[0].id)} vorladen={false} />
 {:else if l.length}
-	<li style:--trenner-links="56px">
+	<li>
 		<button type="button" class="zeile" class:offen aria-expanded={offen} onclick={() => (offen_in = offen ? null : wo)}>
 			<span class="sy"><Symbol name="uhr" groesse="26px" /></span>
 			<span class="haupt">Was war?</span>
@@ -57,7 +57,7 @@
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 30px;
+		width: var(--kaestchen);
 		color: var(--text-zweit);
 	}
 

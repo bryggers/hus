@@ -71,7 +71,7 @@
 	{:else if wert}<span class="wert" class:betont>{wert}</span>{/if}
 {/snippet}
 
-<li style:--trenner-links={symbol || vorn ? '56px' : null} transition:slide={gleiten}>
+<li transition:slide={gleiten}>
 	<div class="zeile" class:mit-ziel={href}>
 		{#if href}
 			<a class="kern" href={pfad(href)} data-sveltekit-preload-data={vorladen ? undefined : 'false'}>{@render kern()}</a>
@@ -127,12 +127,12 @@
 		}
 	}
 
-	/* Das Zeichen ist 26 px breit und beginnt damit bei 16 px wie die Überschrift und der Text ohne Zeichen. */
+	/* Die linke Kante des Kästchens liegt wie bei Schaltern 14 px vom Rand entfernt. */
 	.sy {
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 30px;
+		width: var(--kaestchen);
 		margin-left: -2px;
 		color: var(--text-zweit);
 	}
@@ -153,8 +153,8 @@
 		opacity: 0.35;
 	}
 	.sy.licht {
-		width: 28px;
-		height: 28px;
+		width: calc(var(--kaestchen) - 2px);
+		height: calc(var(--kaestchen) - 2px);
 		margin-left: 0;
 		border-radius: var(--radius-klein);
 		background: var(--licht-3);
@@ -226,7 +226,7 @@
 		}
 
 		.kern:has(> .sy) {
-			--einzug: calc(var(--kaestchen) + var(--raum-3));
+			--einzug: calc(var(--text-nach-zeichen) - var(--raum-4));
 		}
 
 		.haupt {

@@ -82,7 +82,7 @@
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 30px;
+		width: var(--kaestchen);
 		color: var(--text-zweit);
 	}
 

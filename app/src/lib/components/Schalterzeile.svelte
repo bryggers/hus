@@ -28,5 +28,5 @@
 		{#snippet rechts()}<Schalter allein text={g.name} checked={g.an} disabled={gesperrt} onchange={schalten} />{/snippet}
 	</Zeile>
 {:else}
-	<li style:--trenner-links="56px"><Schalter text={g.name} {symbol} {neben} checked={g.an} disabled={gesperrt} onchange={schalten} /></li>
+	<li><Schalter text={g.name} {symbol} {neben} checked={g.an} disabled={gesperrt} onchange={schalten} /></li>
 {/if}

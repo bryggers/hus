@@ -45,7 +45,7 @@
 	<section class="gruppe">
 		<ul class="liste">
 			{#each data.liste as a, i (a.id)}
-				<li style:--trenner-links="56px">
+				<li>
 					<div class="zeile ablauf">
 						<button type="button" class="kern" onclick={() => oeffnen(a)}>
 							<span class="sy"><Symbol name={a.symbol} groesse="26px" /></span>
@@ -89,7 +89,7 @@
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 30px;
+		width: var(--kaestchen);
 		color: var(--text-zweit);
 	}
 

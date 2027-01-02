@@ -35,6 +35,8 @@ Der Hauptknopf trägt weiße Schrift auf kräftigem Schiefer. Bei erhöhtem Kont
 
 Die Knöpfe in den Zeilen sind leicht schieferblau. Bei normaler Schrift sind sie 34 Punkte hoch, die Trefffläche reicht oben und unten je sechs Punkte weiter. „Stopp“ bleibt auch während des Wartens bedienbar.
 
+Die Zeichen links in einer Zeile stehen in einem 29 Punkte breiten Kästchen. Bei größerer Schrift wächst es bis auf 52 Punkte. Trennlinien und Knöpfe unter dem Text rücken mit.
+
 ## Ansichten
 
 | Ansicht | Inhalt |

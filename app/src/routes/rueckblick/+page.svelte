@@ -188,7 +188,7 @@
 						<h2 class="kopf">Was war</h2>
 						<ul class="liste">
 							{#each war as e, i (i)}
-								<li style="--trenner-links:56px"><button type="button" class="zeile ereignis" class:da={zuletzt === e} onclick={() => springen(e.t)}><span class="sy" class:offen={e.ton === 'offen'}><Symbol name={e.symbol} groesse="24px" /></span><span class="text">{e.text}</span><span class="wann">{zeit(e.t)}{e.bis ? ` bis ${zeit(e.bis)}` : ''}</span></button></li>
+								<li><button type="button" class="zeile ereignis" class:da={zuletzt === e} onclick={() => springen(e.t)}><span class="sy" class:offen={e.ton === 'offen'}><Symbol name={e.symbol} groesse="24px" /></span><span class="text">{e.text}</span><span class="wann">{zeit(e.t)}{e.bis ? ` bis ${zeit(e.bis)}` : ''}</span></button></li>
 							{/each}
 						</ul>
 						<p class="fuss">Gelb in der Leiste ist Licht, Orange heißt, draußen stand etwas offen.</p>
@@ -336,7 +336,7 @@
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 30px;
+		width: var(--kaestchen);
 		color: var(--text-zweit);
 	}
 

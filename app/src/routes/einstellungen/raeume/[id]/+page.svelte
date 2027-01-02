@@ -136,7 +136,7 @@
 			<Gruppenkopf leise titel="Fehlen in Hus" zahl={heimatlos.length} worte={['Gerät', 'Geräte']} />
 			<ul class="liste">
 				{#each heimatlos as g (g.id)}
-					<li style:--trenner-links="54px"><label class="zeile"><span class="sy"><Symbol name={symbol_von(g)} groesse="24px" /></span><span class="haupt">{g.name}</span>
+					<li><label class="zeile"><span class="sy"><Symbol name={symbol_von(g)} groesse="24px" /></span><span class="haupt">{g.name}</span>
 						<select value="" aria-label="{g.name}: Raum" onchange={(e) => void zuordnen(e.currentTarget, g.id)}><option value="">Raum …</option>{#each bereiche as b (b.id)}<option value={b.id}>{b.name}</option>{/each}<option value={NICHT_ZEIGEN}>nicht zeigen</option></select>
 					</label></li>
 				{/each}
@@ -202,7 +202,11 @@
 	}
 
 	.sy {
-		display: inline-flex;
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: var(--kaestchen);
+		margin-left: -2px;
 		color: var(--text-zweit);
 	}
 
