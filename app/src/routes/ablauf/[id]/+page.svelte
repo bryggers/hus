@@ -145,8 +145,8 @@
 		<Zeile symbol={x.g.symbol || 'warnung'} ton={zugang(x.g) && !live.geprueft ? 'ungewiss' : 'warnung'} titel={x.g.lang}>
 			{#snippet neben()}{#if zugang(x.g)}<Zugang>{steht}</Zugang>{:else}{steht}{/if}{/snippet}
 			{#snippet rechts()}
-				{#if faehrt && darf_schalten('alles', x.g.art, h.nur_zeigen)}<button type="button" use:spuerbar use:griff={{ was: `${x.g.id} stopp`, ruhe: 0 }} class="pille" class:wartet={live.haelt.has(x.g.id)} aria-label="Stopp: {x.g.lang}" onclick={() => void live.tun({ id: x.g.id, was: 'stopp' })}>Stopp</button>
-				{:else if !vorab && !live.unterwegs.has(x.g.id) && nachholbar(x.p, x.g) && darf_schalten('alles', x.g.art, h.nur_zeigen)}<button type="button" use:spuerbar use:griff={{ was: `${x.g.id} ${nachholen(x.p)}`, ruhe: RUHE_MS }} class="pille" aria-label="{x.g.lang}: erneut versuchen" onclick={() => nochmal(x)}>Erneut versuchen</button>{/if}
+				{#if faehrt && darf_schalten('alles', x.g.art, h.nur_zeigen)}<button type="button" use:spuerbar use:griff={{ was: `${x.g.id} stopp`, ruhe: 0 }} class="kapselknopf" class:wartet={live.haelt.has(x.g.id)} aria-label="Stopp: {x.g.lang}" onclick={() => void live.tun({ id: x.g.id, was: 'stopp' })}>Stopp</button>
+				{:else if !vorab && !live.unterwegs.has(x.g.id) && nachholbar(x.p, x.g) && darf_schalten('alles', x.g.art, h.nur_zeigen)}<button type="button" use:spuerbar use:griff={{ was: `${x.g.id} ${nachholen(x.p)}`, ruhe: RUHE_MS }} class="kapselknopf" aria-label="{x.g.lang}: erneut versuchen" onclick={() => nochmal(x)}>Erneut versuchen</button>{/if}
 			{/snippet}
 		</Zeile>
 	{/each}
@@ -193,7 +193,7 @@
 								{#each auf as g (g.id)}
 									<Zeile symbol={oeffnung_symbol(g)} ton={live.geprueft ? 'offen' : 'ungewiss'} titel={g.lang}>
 										{#snippet neben()}<Zugang>{g.stand} {seit_text(g, live.jetzt)}</Zugang>{/snippet}
-										{#snippet rechts()}<button type="button" class="pille" aria-label="{g.lang} so lassen" onclick={() => (gelassen = [...gelassen, so(g)])}>Lassen</button>{/snippet}
+										{#snippet rechts()}<button type="button" class="kapselknopf" aria-label="{g.lang} so lassen" onclick={() => (gelassen = [...gelassen, so(g)])}>Lassen</button>{/snippet}
 									</Zeile>
 								{/each}
 							</ul>

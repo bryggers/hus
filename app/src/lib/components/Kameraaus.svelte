@@ -18,7 +18,7 @@
 <div class="aus">
 	<Symbol name="kamera-aus" groesse="34px" />
 	<span>{text}</span>
-	{#if darf}<button type="button" class="pille" aria-disabled={geht_an} onclick={() => geht_an || void live.tun({ id: schalter.id, was: 'an' })}>Einschalten</button>{/if}
+	{#if darf}<button type="button" class="kapselknopf" aria-disabled={geht_an} onclick={() => geht_an || void live.tun({ id: schalter.id, was: 'an' })}>Einschalten</button>{/if}
 </div>
 
 <style>
@@ -34,8 +34,7 @@
 		color: var(--text-zweit);
 	}
 
-	.pille {
+	.kapselknopf {
 		margin-top: var(--raum-1);
-		background: var(--flaeche);
 	}
 </style>

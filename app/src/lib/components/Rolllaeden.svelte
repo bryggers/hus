@@ -223,10 +223,10 @@
 		{/each}
 	</div>
 	<div class="stellung" role="group" aria-label={ziel ? ziel.name : verschieden ? 'Gesamter Sonnenschutz' : `Alle ${ueberschrift(l, true)}`}>
-		<button type="button" use:spuerbar class="pille" onclick={() => stellen(100)}>Auf</button>
+		<button type="button" use:spuerbar class="kapselknopf" onclick={() => stellen(100)}>Auf</button>
 		<!-- Ein Knopf, der wechselt, und nicht zwei an derselben Stelle: Kommt der Rollladen an, während der Finger auf „Stopp“ liegt, soll er nicht wieder losfahren. -->
-		{#if knopf}<button type="button" use:spuerbar use:griff={knopf.was === 'stopp' ? 'stopp' : { was: 'mitte', ruhe: RUHE_MS }} class="pille" class:wartet={faehrt && live.haelt.has(wen)} aria-disabled={knopf.was === 'stopp' && knopf.ruht} onclick={knopf.was === 'mitte' ? () => stellen(live.haus.mitte) : knopf.ruht ? undefined : stopp}>{knopf.was === 'stopp' ? 'Stopp' : `${live.haus.mitte}\u00a0%`}</button>{/if}
-		<button type="button" use:spuerbar class="pille" onclick={() => stellen(0)}>Zu</button>
+		{#if knopf}<button type="button" use:spuerbar use:griff={knopf.was === 'stopp' ? 'stopp' : { was: 'mitte', ruhe: RUHE_MS }} class="kapselknopf" class:wartet={faehrt && live.haelt.has(wen)} aria-disabled={knopf.was === 'stopp' && knopf.ruht} onclick={knopf.was === 'mitte' ? () => stellen(live.haus.mitte) : knopf.ruht ? undefined : stopp}>{knopf.was === 'stopp' ? 'Stopp' : `${live.haus.mitte}\u00a0%`}</button>{/if}
+		<button type="button" use:spuerbar class="kapselknopf" onclick={() => stellen(0)}>Zu</button>
 	</div>
 	{#if mit_lamellen}<Lamellen l={drehbar} wahl={ziel} bind:zug={band} frei={(e) => e.pointerType === 'mouse' || !finger.rollt()} stellen={(wert) => void live.tun({ id: wen, was: 'neigung', wert })} />{/if}
 </div>
@@ -436,7 +436,7 @@
 		margin-top: var(--raum-3);
 	}
 
-	.stellung .pille {
+	.stellung .kapselknopf {
 		font-size: min(var(--unterzeile), 26px); /* Größer passen „Auf“, „30 %“ und „Zu“ nicht nebeneinander. */
 		flex: 1;
 		min-width: 0;

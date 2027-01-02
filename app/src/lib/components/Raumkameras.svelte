@@ -31,7 +31,7 @@
 				{@const s = g.weg ? undefined : schalter_von(g)}
 				<Zeile symbol="kamera-aus" titel={s?.lang ?? g.name} neben={g.weg ? 'meldet sich nicht' : s?.an ? 'geht an …' : s ? `aus ${seit_text(s, live.jetzt)}`.trim() : 'aus'}>
 					{#snippet rechts()}
-						{#if s && !s.weg && darf}<button type="button" class="pille" aria-disabled={s.an} aria-label="Einschalten: {s.lang}" onclick={() => s.an || void live.tun({ id: s.id, was: 'an' })}>Einschalten</button>{/if}
+						{#if s && !s.weg && darf}<button type="button" class="kapselknopf" aria-disabled={s.an} aria-label="Einschalten: {s.lang}" onclick={() => s.an || void live.tun({ id: s.id, was: 'an' })}>Einschalten</button>{/if}
 					{/snippet}
 				</Zeile>
 			{/each}

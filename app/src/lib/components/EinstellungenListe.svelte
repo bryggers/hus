@@ -166,7 +166,7 @@
 			</li>
 			{#if face_id_fehlt && kann && data.passkey_geht}
 				<li>
-					<div class="zeile umbruch"><span class="inhalt" {...EIN_SATZ}><span class="haupt">{passkey_wort}</span><span class="neben">für Schloss und Tor</span></span><button type="button" class="pille" aria-disabled={laeuft} aria-label="{passkey_wort} einrichten" onclick={() => void einrichten()}>{laeuft ? 'Einen Moment …' : 'Einrichten'}</button></div>
+					<div class="zeile umbruch"><span class="inhalt" {...EIN_SATZ}><span class="haupt">{passkey_wort}</span><span class="neben">für Schloss und Tor</span></span><button type="button" class="kapselknopf" aria-disabled={laeuft} aria-label="{passkey_wort} einrichten" onclick={() => void einrichten()}>{laeuft ? 'Einen Moment …' : 'Einrichten'}</button></div>
 				</li>
 			{/if}
 		</ul>

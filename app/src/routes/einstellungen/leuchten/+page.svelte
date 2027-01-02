@@ -577,12 +577,12 @@
 						<div class="wer">
 							<span class="bild"><Symbol name={lampe.symbol} groesse="24px" /></span>
 							<span class="worte"><b>{lampe.name}</b><span>{baum?.eltern ? baum.t.name : zimmer?.raum?.name}{quelle && hier && quelle.stellen.length > 1 ? `, Leuchte ${stelle + 1} von ${quelle.stellen.length}` : ''}</span></span>
-							<button type="button" class="pille" onclick={fertig}>Fertig</button>
+							<button type="button" class="kapselknopf" onclick={fertig}>Fertig</button>
 						</div>
 						{#if hier}
 							<div class="nur-vorlesen" role="group" aria-label="Verschieben">{#each Object.values(RICHTUNGEN) as [wohin, x, y] (wohin)}<button type="button" tabindex="-1" onclick={() => schieben(x, y, 0.1)}>Zehn Zentimeter nach {wohin}</button>{/each}</div>
 						{:else}
-							<div class="regler form"><span>Hat noch keinen Platz</span><button type="button" class="pille" onclick={() => void platz_geben(lampe, teil.id)}>Setzen</button></div>
+							<div class="regler form"><span>Hat noch keinen Platz</span><button type="button" class="kapselknopf" onclick={() => void platz_geben(lampe, teil.id)}>Setzen</button></div>
 						{/if}
 						{@render regler('Leuchtkraft', `${zahl.format(teil.lumen)}\u00a0lm`, Math.log(teil.lumen), LM, 0.01, (n, nach) => void (kraft && aendern({ lumen: gestellt(n, kraft) }, nach)), woher, kraft?.von_hand ? () => aendern({ lumen: null }) : undefined, kraft?.belegt ? `Zurück auf ${zahl.format(kraft.lumen)}\u00a0lm` : undefined)}
 						{@render regler('Reichweite', meter(teil.weite), teil.weite, GRENZEN.weite, 0.1, (n, nach) => void aendern({ weite: Math.round(n * 10) / 10 }, nach), weite_von_hand ? 'von Hand' : 'aus Bauart und Leuchtkraft', weite_von_hand ? () => aendern({ weite: null }) : undefined)}
@@ -613,7 +613,7 @@
 							<Gruppenkopf leise titel="Noch ohne Platz" zahl={ohne.length} worte={['Leuchte', 'Leuchten']} />
 							<ul class="liste">
 								{#each ohne as { d, id, name, raum } (id)}
-									<li><div class="zeile lampe"><span class="bild"><Symbol name={d.symbol} groesse="22px" /></span><span class="inhalt" {...EIN_SATZ}><span class="haupt">{name}</span><span class="neben">{raum.name}</span></span><button type="button" class="pille" aria-label="{name}, {raum.name}: Platz geben" data-leuchte={id} onclick={() => void platz_geben(d, id)}>Setzen</button></div></li>
+									<li><div class="zeile lampe"><span class="bild"><Symbol name={d.symbol} groesse="22px" /></span><span class="inhalt" {...EIN_SATZ}><span class="haupt">{name}</span><span class="neben">{raum.name}</span></span><button type="button" class="kapselknopf" aria-label="{name}, {raum.name}: Platz geben" data-leuchte={id} onclick={() => void platz_geben(d, id)}>Setzen</button></div></li>
 								{/each}
 							</ul>
 							<p class="fuss">Bis dahin leuchten sie aus der Mitte des Raums.</p>

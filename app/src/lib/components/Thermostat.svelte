@@ -73,7 +73,7 @@
 <Zeile symbol={g.symbol} titel={g.name} {neben}>
 	{#snippet rechts()}
 		{#if knopf}
-			<button type="button" use:spuerbar use:griff={{ was: knopf, ruhe: RUHE_MS }} use:beiseite={knopf} class="pille" aria-label="{knopf === 'an' ? 'Einschalten' : 'Ausschalten'}: {g.name}" onclick={() => void live.tun({ id: g.id, was: knopf })}>{knopf === 'an' ? 'Einschalten' : 'Ausschalten'}</button>
+			<button type="button" use:spuerbar use:griff={{ was: knopf, ruhe: RUHE_MS }} use:beiseite={knopf} class="kapselknopf" aria-label="{knopf === 'an' ? 'Einschalten' : 'Ausschalten'}: {g.name}" onclick={() => void live.tun({ id: g.id, was: knopf })}>{knopf === 'an' ? 'Einschalten' : 'Ausschalten'}</button>
 		{:else if !g.weg && soll !== null}{@render stellen(`Ziel für ${g.name}`, soll, min, max, schieben)}{/if}
 	{/snippet}
 </Zeile>

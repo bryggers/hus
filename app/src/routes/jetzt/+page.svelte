@@ -204,7 +204,7 @@
 								<Zeile symbol={m.symbol} gefuellt={m.art === 'licht'} ton={zugang && !live.geprueft ? 'ungewiss' : m.art} titel={m.titel} href={wohin(m)} winkel={!erlaubt(m)} vorladen={!!m.href} {gleiten}>
 									{#snippet neben()}{#if zugang}<Zugang>{m.neben}</Zugang>{:else}{m.neben}{/if}{/snippet}
 									{#snippet rechts()}
-										{#if erlaubt(m)}<button type="button" use:spuerbar use:griff={{ was: m.tun!.was, ruhe: m.tun!.was === 'stopp' ? 0 : RUHE_MS }} use:beiseite={m.tun!.was} class="pille" class:wartet={m.tun!.was === 'stopp' && live.haelt.has(m.tun!.id)} aria-disabled={ruht(m)} aria-label={h.geraete[m.geraet ?? m.tun!.id] ? `${m.tun!.text}: ${h.geraete[m.geraet ?? m.tun!.id].lang}` : undefined} onclick={() => tun(m)}>{m.tun!.text}</button>{/if}
+										{#if erlaubt(m)}<button type="button" use:spuerbar use:griff={{ was: m.tun!.was, ruhe: m.tun!.was === 'stopp' ? 0 : RUHE_MS }} use:beiseite={m.tun!.was} class="kapselknopf" class:wartet={m.tun!.was === 'stopp' && live.haelt.has(m.tun!.id)} aria-disabled={ruht(m)} aria-label={h.geraete[m.geraet ?? m.tun!.id] ? `${m.tun!.text}: ${h.geraete[m.geraet ?? m.tun!.id].lang}` : undefined} onclick={() => tun(m)}>{m.tun!.text}</button>{/if}
 									{/snippet}
 								</Zeile>
 							{/each}

@@ -211,6 +211,7 @@
 		--flaeche: #1c1c1e;
 		--ruhend: #1c1c1e;
 		--akzent: #a9bdd6;
+		--akzent-leise: #2c405b;
 		--text-zweit: #98989f;
 	}
 
@@ -282,10 +283,6 @@
 		height: 100%;
 		margin: 0;
 		color: var(--text-zweit);
-	}
-
-	.leer :global(.pille) {
-		background: #2c2c2e;
 	}
 
 	video {

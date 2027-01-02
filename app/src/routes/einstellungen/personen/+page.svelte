@@ -115,7 +115,7 @@
 			<h2>Möchte herein</h2>
 			<ul class="liste">
 				{#each data.wartend as p (p.id)}
-					<li><div class="zeile mensch"><Plakette anzeigename={p.anzeigename} groesse={40} /><span class="inhalt" {...EIN_SATZ}><span class="haupt">{p.anzeigename}</span><span class="neben">aus Home Assistant</span></span><button type="button" class="pille" aria-label="Zulassen: {p.anzeigename}" onclick={() => void tun('person_zurueck', { id: p.id }, () => ansagen(`${p.anzeigename} darf herein.`))}>Zulassen</button></div></li>
+					<li><div class="zeile mensch"><Plakette anzeigename={p.anzeigename} groesse={40} /><span class="inhalt" {...EIN_SATZ}><span class="haupt">{p.anzeigename}</span><span class="neben">aus Home Assistant</span></span><button type="button" class="kapselknopf" aria-label="Zulassen: {p.anzeigename}" onclick={() => void tun('person_zurueck', { id: p.id }, () => ansagen(`${p.anzeigename} darf herein.`))}>Zulassen</button></div></li>
 				{/each}
 			</ul>
 		</section>
@@ -176,7 +176,7 @@
 					<li><button type="button" class="zeile" onclick={() => oeffnen(m.id)}><span class="inhalt"><span class="haupt">{m.name}</span><span class="neben">aus Home Assistant, in Hus nicht zu sehen</span></span>{@render winkel()}</button></li>
 				{/each}
 				{#each data.entfernt as p (p.id)}
-					<li><div class="zeile"><span class="inhalt" {...EIN_SATZ}><span class="haupt">{p.anzeigename}</span><span class="neben">{p.rolle === 'anzeige' ? 'Bildschirm an der Wand, entfernt' : 'entfernt'}</span></span><button type="button" class="pille" aria-label="Zurückholen: {p.anzeigename}" onclick={() => void tun('person_zurueck', { id: p.id }, () => ansagen(`${p.anzeigename} ist wieder dabei.`))}>Zurückholen</button></div></li>
+					<li><div class="zeile"><span class="inhalt" {...EIN_SATZ}><span class="haupt">{p.anzeigename}</span><span class="neben">{p.rolle === 'anzeige' ? 'Bildschirm an der Wand, entfernt' : 'entfernt'}</span></span><button type="button" class="kapselknopf" aria-label="Zurückholen: {p.anzeigename}" onclick={() => void tun('person_zurueck', { id: p.id }, () => ansagen(`${p.anzeigename} ist wieder dabei.`))}>Zurückholen</button></div></li>
 				{/each}
 			</ul>
 		</section>

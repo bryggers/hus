@@ -220,8 +220,8 @@
 	<li><div class="zeile umbruch">
 		{@render links(g)}
 		<span class="antwort">
-			<button type="button" class="pille" aria-label="{g.name} führt nach draußen" onclick={() => void geraet_sichern(g.id, { innen: 'aus' })}>Draußen</button>
-			<button type="button" class="pille" aria-label="{g.name} ist eine Innentür" onclick={() => void geraet_sichern(g.id, { innen: 'an' })}>Innen</button>
+			<button type="button" class="kapselknopf" aria-label="{g.name} führt nach draußen" onclick={() => void geraet_sichern(g.id, { innen: 'aus' })}>Draußen</button>
+			<button type="button" class="kapselknopf" aria-label="{g.name} ist eine Innentür" onclick={() => void geraet_sichern(g.id, { innen: 'an' })}>Innen</button>
 		</span>
 	</div></li>
 {/snippet}

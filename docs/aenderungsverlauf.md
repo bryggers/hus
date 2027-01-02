@@ -10,6 +10,8 @@ Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
 - 2027-01-02: **Anmelden und Sichern.** Die Knöpfe bleiben auch im Dunkeln kräftig. Beim Warten werden sie grau, ebenso beim Start eines Ablaufs und beim Laden des Rückblicks.
 
+- 2027-01-02: **Schalten in der Zeile.** Die Knöpfe für Geräte, Rollläden, Lamellen und Apps heben sich mit einem leichten Schieferton vom Hintergrund ab.
+
 - 2027-01-01: **0.28.2 · Freigaben und Hauszustand in Home Assistant.**
   - Neue Verbindungen zu Home Assistant lesen zunächst nur den Hauszustand. Unter „Einstellungen › Technik › Freigaben“ erlaubst du je Zugang Abläufe, Rollläden, Sicherheitsereignisse, Passkey-Änderungen und Namen einzeln.
   - Für die Rückverbindung wählst du in Home Assistant „Nur anzeigen“ oder „Anzeigen und steuern“. Bereits verbundene Konten behalten ihre Rechte.

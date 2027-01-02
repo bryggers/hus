@@ -52,8 +52,8 @@
 			/>
 		{:else}
 			<div class="paar" role="group" aria-label={wer}>
-				<button type="button" use:spuerbar class="pille" onclick={() => stellen(100)}>Auf</button>
-				<button type="button" use:spuerbar class="pille" onclick={() => stellen(0)}>Zu</button>
+				<button type="button" use:spuerbar class="kapselknopf" onclick={() => stellen(100)}>Auf</button>
+				<button type="button" use:spuerbar class="kapselknopf" onclick={() => stellen(0)}>Zu</button>
 			</div>
 		{/if}
 	{/if}
@@ -103,7 +103,7 @@
 		gap: var(--raum-2);
 	}
 
-	.paar .pille {
+	.paar .kapselknopf {
 		flex: 1;
 		min-width: 0;
 		font-size: min(var(--unterzeile), 26px);

@@ -176,8 +176,8 @@
 				<div class="zeile umbruch stand" class:lang={!!grund}>
 					<span class="sy {stand.ton}"><Symbol name={stand.symbol} gefuellt groesse="26px" /></span>
 					<span class="inhalt" {...EIN_SATZ}><span class="haupt">{stand.titel}</span><span class="neben">{stand.neben}</span></span>
-					{#if leitung === 'ja'}<button type="button" class="pille" aria-disabled={liest} onclick={() => void einlesen()}>{liest ? 'Liest …' : 'Neu lesen'}</button>
-					{:else if weg}<button type="button" class="pille" aria-disabled={versucht} onclick={() => void erneut()}>{versucht ? 'Einen Moment …' : 'Erneut versuchen'}</button>{/if}
+					{#if leitung === 'ja'}<button type="button" class="kapselknopf" aria-disabled={liest} onclick={() => void einlesen()}>{liest ? 'Liest …' : 'Neu lesen'}</button>
+					{:else if weg}<button type="button" class="kapselknopf" aria-disabled={versucht} onclick={() => void erneut()}>{versucht ? 'Einen Moment …' : 'Erneut versuchen'}</button>{/if}
 				</div>
 			</li>
 			{#if !app}

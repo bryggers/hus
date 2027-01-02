@@ -168,7 +168,7 @@
 
 		/* Heller Schiefer; als Flaeche die gesaettigte Fassung. */
 		--akzent: #a9bdd6; /* 8.9:1 auf --flaeche, 7.3:1 auf --flaeche-hoch */
-		--akzent-leise: #252d38;
+		--akzent-leise: #2c405b;
 		--akzent-voll: #4b6485; /* Weiss darauf 6.1:1 */
 
 		--licht-1: #332d1d;
@@ -1131,11 +1131,6 @@ h2.kopf {
 	}
 }
 
-/* Kapseln in einer Zeile brechen nicht um. Größer liefen sie aus dem Bild. */
-.pille {
-	font-size: min(var(--unterzeile), 34px);
-}
-
 /* --- Treffflächen ----------------------------------------------------------- */
 /* accessibility.md: 44 px, auch wo weniger zu sehen ist. Hinter jedem Feld des
    Umschalters liegen oben und unten 6 px dazu. */
@@ -1666,56 +1661,65 @@ html.einstellungen-offen body {
 }
 
 /* Knopf in einer Zeile: sichtbar 34 px hoch, treffbar 44. */
-.pille {
-	--spuerbar-rand: -6px -4px;
+.kapselknopf {
 	position: relative;
 	flex: none;
-	min-width: 74px;
 	min-height: 34px;
 	padding: 0 var(--raum-4);
 	border: 0;
 	border-radius: var(--radius-rund);
-	background: var(--ruhend);
+	background: var(--akzent-leise);
 	color: var(--akzent);
 	font-size: var(--unterzeile);
 	font-weight: 600;
-	white-space: nowrap;
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 }
 
-.pille::after {
+.kapselknopf::after {
 	content: '';
 	position: absolute;
 	inset: -6px -4px;
 }
 
-/* `aria-disabled`, solange etwas läuft: Mit `disabled` verlöre der Knopf den Fokus, und VoiceOver begänne wieder oben. */
-.pille:is(:disabled, [aria-disabled='true']) {
+/* Meist ist die Antwort da, ehe man es sieht. Ohne den Aufschub blitzten alle Knöpfe der Liste kurz grau auf. */
+.kapselknopf:is(:disabled, [aria-disabled='true']) {
+	background: var(--ruhend);
 	color: var(--text-zweit);
+	transition:
+		background-color 0.2s 0.25s,
+		color 0.2s 0.25s;
 	cursor: default;
 }
 
-/* „Stopp“ ist unterwegs. Noch einmal tippen geht trotzdem. */
-.pille.wartet {
-	opacity: 0.55;
-	animation: pille-wartet 1s ease-in-out infinite alternate;
+/* Auch „Zu“ ist breit genug. Das Label für die Haptik reicht bis zum Rand der Trefffläche. */
+.kapselknopf {
+	--spuerbar-rand: -6px -4px;
+	min-width: 74px;
+	font-size: min(var(--unterzeile), 34px);
+	white-space: nowrap;
 }
 
-@keyframes pille-wartet {
+/* „Stopp“ ist unterwegs. Noch einmal tippen geht trotzdem. */
+.kapselknopf.wartet {
+	opacity: 0.55;
+	animation: kapselknopf-wartet 1s ease-in-out infinite alternate;
+}
+
+@keyframes kapselknopf-wartet {
 	to {
 		opacity: 1;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.pille.wartet {
+	.kapselknopf.wartet {
 		animation: none;
 	}
 }
 
 @media (hover: hover) and (pointer: fine) {
-	.pille:hover:not(:disabled, [aria-disabled='true']) {
+	.kapselknopf:hover:not(:disabled, [aria-disabled='true']) {
 		background: var(--flaeche-gedrueckt);
 	}
 }

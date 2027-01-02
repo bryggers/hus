@@ -208,8 +208,8 @@
 							{/if}
 						{/each}
 					{:else}
-						<ul class="pillen">
-							{#each sortiert(g.apps) as a (a)}<li><button type="button" use:spuerbar class="pille" onclick={() => app_starten(a)}>{a}</button></li>{/each}
+						<ul class="kapselknoepfe">
+							{#each sortiert(g.apps) as a (a)}<li><button type="button" use:spuerbar class="kapselknopf" onclick={() => app_starten(a)}>{a}</button></li>{/each}
 						</ul>
 					{/if}
 				</section>
@@ -429,8 +429,9 @@
 		padding: 0;
 	}
 
-	.pillen {
+	.apps .kapselknoepfe {
 		display: flex;
+		row-gap: var(--raum-3);
 		flex-wrap: wrap;
 	}
 
@@ -456,11 +457,7 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.apps .pille {
-		background: var(--flaeche);
-	}
-
-	.apps .pille:active {
+	.apps .kapselknopf:active {
 		background: var(--flaeche-gedrueckt);
 	}
 </style>

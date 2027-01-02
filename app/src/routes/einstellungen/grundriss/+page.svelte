@@ -207,7 +207,7 @@
 					{@const [, , breit, tief] = p[gewaehlt]}
 					{@const name = name_von(gewaehlt)}
 					<section class="karte" aria-label={name} tabindex="-1" bind:this={karte}>
-						<div class="wer"><b>{name}</b><button type="button" class="pille" onclick={() => void fertig()}>Fertig</button></div>
+						<div class="wer"><b>{name}</b><button type="button" class="kapselknopf" onclick={() => void fertig()}>Fertig</button></div>
 						{#if !raum}<p class="fehlt">Im Plan liegt hier ein Raum, den Hus gerade nicht zeigt. Kommt er wieder, steht er wieder da.</p>{/if}
 						{@render zahl('Breite', 'breite', breit)}
 						{@render zahl('Tiefe', 'tiefe', tief)}

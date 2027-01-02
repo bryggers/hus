@@ -250,7 +250,7 @@
 					{@const r = wahl.r}
 					{@const m = MODELLE[r.modell]}
 					<section class="karte" bind:this={karte} tabindex="-1" aria-label="{name(r)}, {zone(r)}, {wo(wahl.ort)}">
-						<div class="wer"><span class="worte"><b>{name(r)}</b><span>{zone(r)}</span></span><button type="button" class="pille" onclick={() => (gewaehlt = null)}>Fertig</button></div>
+						<div class="wer"><span class="worte"><b>{name(r)}</b><span>{zone(r)}</span></span><button type="button" class="kapselknopf" onclick={() => (gewaehlt = null)}>Fertig</button></div>
 						<div class="nur-vorlesen" role="group" aria-label="Verschieben">{#each Object.values(RICHTUNGEN) as [wohin, x, y] (wohin)}<button type="button" tabindex="-1" onclick={() => schieben(x, y, 0.5)}>Einen halben Meter nach {wohin}</button>{/each}</div>
 						<label class="regler reihe"><span>Zone</span>
 							<select value={r.ventil ?? ''} onchange={(e) => { const { ventil: _, ...ohne } = r; aendern((e.currentTarget.value ? { ...ohne, ventil: e.currentTarget.value } : ohne) as Regner); }}>

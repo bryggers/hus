@@ -31,7 +31,7 @@
 			<Zeile symbol={g.symbol} gefuellt={!!g.an && !g.weg} ton={g.weg ? 'ruhig' : g.stoerung ? 'warnung' : g.an ? 'akzent' : 'ruhig'} titel={g.name} neben={zone_text(g, live.jetzt)}>
 				{#snippet rechts()}
 					{#if darf && !g.weg && (g.an || g.dosiert)}
-						<button type="button" class="pille" use:spuerbar use:griff={{ was: g.an ? 'stopp' : 'an', ruhe: g.an ? 0 : RUHE_MS }} aria-label="{g.an ? 'Stopp' : 'Starten'}: {g.lang}" onclick={() => druecken(g)}>{g.an ? 'Stopp' : 'Starten'}</button>
+						<button type="button" class="kapselknopf" use:spuerbar use:griff={{ was: g.an ? 'stopp' : 'an', ruhe: g.an ? 0 : RUHE_MS }} aria-label="{g.an ? 'Stopp' : 'Starten'}: {g.lang}" onclick={() => druecken(g)}>{g.an ? 'Stopp' : 'Starten'}</button>
 					{/if}
 				{/snippet}
 			</Zeile>

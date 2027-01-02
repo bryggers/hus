@@ -33,6 +33,8 @@ Fehlermeldungen nutzen dasselbe Rot wie Störungen, „verbunden“ und erledigt
 
 Der Hauptknopf trägt weiße Schrift auf kräftigem Schiefer. Bei erhöhtem Kontrast im Dunkeln ist die Schrift dunkel auf hellem Grund. Solange Hus auf eine Antwort wartet, ist der Knopf grau. Das gilt auch beim Start eines Ablaufs und während der Rückblick lädt.
 
+Die Knöpfe in den Zeilen sind leicht schieferblau. Bei normaler Schrift sind sie 34 Punkte hoch, die Trefffläche reicht oben und unten je sechs Punkte weiter. „Stopp“ bleibt auch während des Wartens bedienbar.
+
 ## Ansichten
 
 | Ansicht | Inhalt |

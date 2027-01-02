@@ -26,7 +26,7 @@
 		use:spuerbar
 		use:griff={{ was: k.was, ruhe: k.was === 'stopp' ? 0 : RUHE_MS }}
 		use:beiseite={k.was}
-		class="pille"
+		class="kapselknopf"
 		class:wartet={k.was === 'stopp' && live.haelt.has(g.id)}
 		aria-disabled={ruht(k)}
 		aria-label="{k.x.text}: {g.lang}"
@@ -53,7 +53,7 @@
 	}
 
 	/* Gleich breit. Zu dritt wird der Rand schmaler, und erst wo auch das nicht reicht, bricht die Reihe um. */
-	.paar > .pille {
+	.paar > .kapselknopf {
 		flex: 1 1 0;
 		min-width: max-content;
 		padding-inline: var(--raum-2);
@@ -68,7 +68,7 @@
 			padding-left: 0;
 		}
 
-		.paar > .pille {
+		.paar > .kapselknopf {
 			flex: none;
 			min-width: 74px;
 			padding-inline: var(--raum-4);
