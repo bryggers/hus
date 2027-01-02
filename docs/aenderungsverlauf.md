@@ -2,6 +2,8 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2027-01-02: **0.28.3 · Türen bei großer Schrift und besser lesbare Knöpfe.** „Öffnen“ und „Schließen“ liegen bei großer Schrift nicht mehr übereinander. Hauptknöpfe sind im Dunkeln kräftig und beim Warten grau. Die Einträge darunter beschreiben alles einzeln.
+
 - 2027-01-02: **Rückfragen und Feldnamen.** Nach Escape gilt schon der erste Tipp auf die Rückfrage. VoiceOver nennt Felder in Blättern mit ihrem vollen Namen, etwa „Nachtruhe von“.
 
 - 2027-01-02: **Türen und Tore bei großer Schrift.** „Öffnen“ und „Schließen“ haben untereinander genug Platz. Die Treffflächen überlappen sich nicht.
