@@ -244,7 +244,8 @@
 
 	.antwort {
 		display: flex;
-		gap: var(--raum-2);
+		flex-wrap: wrap;
+		gap: var(--raum-3) var(--raum-2);
 		margin-left: auto;
 	}
 

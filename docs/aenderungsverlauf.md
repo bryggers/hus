@@ -2,6 +2,8 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2027-01-02: **Türen und Tore bei großer Schrift.** „Öffnen“ und „Schließen“ haben untereinander genug Platz. Die Treffflächen überlappen sich nicht.
+
 - 2027-01-02: **Die Suche mit der Tastatur finden.** Ein Rahmen zeigt, wenn du mit Tab, ⌘F oder Strg+F in die Suche springst. Der graue Text hebt sich deutlicher ab.
 
 - 2027-01-02: **Bewegung reduzieren.** Die Zeichen der Leiste bleiben dann auch beim Drücken gleich groß.

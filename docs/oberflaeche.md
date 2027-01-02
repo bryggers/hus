@@ -27,6 +27,8 @@ den Start.
 Alles andere ist ruhig. Akzent ist Schiefer `#3D5573`, dunkel `#A9BDD6`. Rot steht nur da, wo es eilt: ein [Melder](#melder), ein Schloss, das klemmt, ein vergessener
 Backofen, ein Stromausfall.
 
+## Suche, Knöpfe und Zeichen
+
 In den Einstellungen springt ⌘F oder Strg+F in die sichtbare Suche, am iPad und Mac auch links neben der geöffneten Seite. Bei Tab und beim Tastenkürzel bekommt die ganze Kapsel einen Rahmen. Ist ein Blatt offen, sucht das Kürzel nur darin.
 
 Fehlermeldungen nutzen dasselbe Rot wie Störungen, „verbunden“ und erledigte Schritte dasselbe Grün. Ob eine Tür offen steht, zeigt weiter das eigene Orange des Hauses.
@@ -257,7 +259,7 @@ Dabei gilt:
 - **„Alles aus“ meint nicht nur Licht.** Ist ein Schalter an, den Hus zeigt, oder läuft ein Fernseher, heißt es „kein Licht an“, und sind alle weg, steht da, was noch an ist:
   „Alles zu, Heizlüfter an.“ (`sonst_an()` in `lib/jetzt.ts`). Was nur bereitsteht, oft kurz läuft (`leise`) oder einen `zweck` hat, zählt nicht. Ein Apple TV zählt erst, wenn er etwas spielt:
   In Home Assistant heißt er oft noch „an“, wenn er schläft.
-- **Ein Knopf steht rechts in der Zeile, zwei liegen am iPhone gleich breit darunter.** Zwei sind es, wenn niemand weiß, wie es steht, und bei einer
+- **Ein Knopf steht rechts in der Zeile, zwei liegen am iPhone gleich breit darunter.** Bei großer Schrift stehen die Knöpfe untereinander. Zwei sind es, wenn niemand weiß, wie es steht, und bei einer
   Markise, die halb draußen ist. Fährt so ein Tor vielleicht noch, kommt „Stopp“ als dritter dazu. Was der Antrieb nicht kann, hat keinen Knopf: Am fahrenden Tor ohne „Stopp“ steht nur, was es tut.
 - **Mit Torkontakt** steht auch nach einer Fahrt mit dem Handsender „offen“ oder „zu“ am Tor. Fehlt der Kontakt, zeigt Hus das an. Bei ausgefallenem Antrieb fehlen die Knöpfe, der Kontakt meldet die Stellung weiter.
 - **Meldet sich ein Tor ohne Kontakt nicht zurück,** ist sein Zeichen blass, und daneben steht „zuletzt geschlossen, ob es zu ist, meldet niemand“. Darunter

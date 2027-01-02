@@ -47,7 +47,7 @@
 		flex: 1 1 100%;
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--raum-2);
+		gap: var(--raum-3) var(--raum-2);
 		margin-top: 0 !important;
 		padding-left: calc(var(--text-nach-zeichen) - var(--raum-4));
 	}
@@ -80,6 +80,10 @@
 			flex: 1 1 100%;
 			flex-direction: column;
 			padding-left: 0;
+		}
+
+		.paar > .kapselknopf {
+			flex: none;
 		}
 	}
 </style>
