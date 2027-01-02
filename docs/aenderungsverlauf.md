@@ -2,6 +2,8 @@
 
 Neue Einträge oben, `- JJJJ-MM-TT: **Titel.** Text`.
 
+- 2027-01-02: **Doppelt getippt.** Wer beim Öffnen eines Blatts doppelt tippt, trifft auch im ersten Blatt nach dem Laden keinen Knopf darin.
+
 - 2027-01-02: **Musik in offenen Räumen.** Die Wellen des HomePods laufen im Grundriss in den nächsten Raum weiter, wenn keine Wand dazwischen steht. Das Licht des Fernsehers auch.
 
 - 2027-01-02: **0.28.3 · Türen bei großer Schrift und besser lesbare Knöpfe.** „Öffnen“ und „Schließen“ liegen bei großer Schrift nicht mehr übereinander. Hauptknöpfe sind im Dunkeln kräftig und beim Warten grau. Die Einträge darunter beschreiben alles einzeln.
